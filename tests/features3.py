@@ -1,0 +1,83 @@
+import os
+"""v3.9.18: saved searches, renew, rooms, verified, share"""
+import asyncio, subprocess, sys, time, traceback
+from playwright.async_api import async_playwright
+DIST = sys.argv[1]; PORT = sys.argv[2]; B = f'http://127.0.0.1:{PORT}/'
+MOCK = open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','tools','mock_supabase.js'), encoding='utf-8').read() + '\n' + open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'mock_ext.js'), encoding='utf-8').read()
+PNG = '/tmp/house.png'
+R = []; ERR = []
+def ck(name, ok, d=''):
+    R.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + name + (f' -- {d}' if d and not ok else ''), flush=True)
+OWN = '07799999999'; U = '07711111111'
+async def main():
+    srv = subprocess.Popen(['python3', '-m', 'http.server', PORT, '--bind', '127.0.0.1'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
+    async with async_playwright() as p:
+        br = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        ctx = await br.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
+        async def rsb(r):
+            if 'supabase' in r.request.url: await r.fulfill(status=200, content_type='application/javascript', body=MOCK)
+            else: await r.abort()
+        await ctx.route('**/cdn.jsdelivr.net/**', rsb); await ctx.route('**/fonts.g*/**', lambda r: r.abort()); await ctx.route('**/unpkg.com/**', lambda r: r.abort())
+        await ctx.add_init_script("""window.__toasts=[];new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.classList&&n.classList.contains('tst'))window.__toasts.push(n.textContent)}).observe(document,{childList:true,subtree:true})""")
+        ctx.set_default_timeout(8000)
+        async def page(path):
+            pg = await ctx.new_page(); pg.on('pageerror', lambda e: ERR.append(path + ': ' + str(e)))
+            await pg.goto(B + path); await pg.wait_for_timeout(900); return pg
+        W = lambda pg, ms=700: pg.wait_for_timeout(ms)
+        db = lambda pg, expr: pg.evaluate(f"(()=>{{const D=JSON.parse(localStorage.MOCKDB);return {expr}}})()")
+        T = lambda pg: pg.evaluate("window.__toasts.slice(-3)")
+        async def yes(pg):
+            for _ in range(3):
+                await W(pg, 300)
+                if await pg.query_selector('.dlg'): await pg.click('.dlg .dlb button:not(.s)')
+        async def login(pg, ph, pw):
+            await pg.evaluate("LGM='in';SU={};goLogin&&goLogin()"); await W(pg, 300)
+            await pg.fill('#ph', ph); await pg.fill('#pw', pw); await pg.click('button:text-is("دخول")'); await W(pg, 1800)
+
+        u = await page('')
+        await u.evaluate(f"""(()=>{{localStorage.setItem('ejari_ob','1');localStorage.setItem('ejari_tour2','1');const D=JSON.parse(localStorage.MOCKDB);
+          for(const [ph,pw,n] of [['{OWN}','9999','مكتب الفرات'],['{U}','1234','علي']]){{D.auth[ph]={{pw,id:'uid-'+ph}};D.tables.profiles.push({{id:'uid-'+ph,phone:ph,data:{{phone:ph,name:n,role:'user',uid:D.seq++,ban:0,credit:0,ts:Date.now()}}}})}}
+          D.tables.props=D.tables.props||[];for(let i=0;i<3;i++){{const id=1700000000000+i;D.tables.props.push({{id:String(id),data:{{id,t:'apt',st:'a',title:'شقة الفرات '+(i+1),gov:'كركوك',city:'عرفة',price:300000,size:150,phone:'{OWN}',owner:'{OWN}',desc:'-',lat:35.47,lng:44.39,photos:[],photo:'',ok:1,pd:0,rj:0,ts:Date.now()-i}}}})}}
+          localStorage.MOCKDB=JSON.stringify(D)}})()""")
+        await u.reload(); await W(u, 1200)
+        try:
+            await login(u, U, '1234')
+            await u.evaluate("F.t='rent';F.g='';F.c='';F.max='500000';tab='home';draw()"); await W(u, 500)
+            ck('زر «نبّهني» يظهر مع الفلتر', await u.query_selector('button:has-text("نبّهني بإعلانات")'))
+            await u.click('button:has-text("نبّهني بإعلانات")'); await W(u, 1500)
+            ss = await db(u, "(D.tables.searches||[]).map(r=>r.data)")
+            ck('البحث ينحفظ بالسيرفر', len(ss)==1 and ss[0]['u']==U and True, ss)
+            await u.click('button:has-text("نبّهني بإعلانات")') if False else None
+            await u.evaluate("go('ss')"); await W(u, 400)
+            ck('صفحة عمليات البحث المحفوظة تعرضه', await u.evaluate("document.body.innerText.includes('حتى')"))
+            await u.evaluate("go('out')"); await W(u, 800)
+            # owner publishes pending listing, staff approves -> notif ss
+            await u.evaluate("""(()=>{const D=JSON.parse(localStorage.MOCKDB);const id=1800000000000;D.tables.props.push({id:String(id),data:{id,t:'apt',pp:'rent',rm:3,st:'a',title:'شقة جديدة',gov:'كركوك',city:'عرفة',price:300000,size:100,owner:'%s',ok:0,pd:1,rj:0,phone:'07799999999',desc:'x',photos:[],photo:'',ts:Date.now()}});localStorage.MOCKDB=JSON.stringify(D)})()""" % OWN)
+            await login(u, '07705020400', '1234') if False else None
+        except Exception: traceback.print_exc(); ck('features3 exception', False)
+        # state-level checks (no auth needed)
+        try:
+            r = await u.evaluate("""(()=>{S.me={phone:'07705020400',role:'admin',name:'m'};S.users=[{phone:'%s',name:'a'}];S.ss=[{id:'1',u:'%s',ft:'rent',g:'',c:'',max:'500000',x:1,name:'x'}];S.props=[{id:5,t:'apt',pp:'rent',rm:3,st:'a',title:'t',gov:'كركوك',city:'عرفة',price:300000,owner:'%s',ok:0,pd:1}];S.nt=[];window.save=()=>{};approve(5);return S.nt.filter(n=>n.k==='ss').length})()""" % (U,U,OWN))
+            ck('الموافقة تبعث إشعار للبحث المطابق', r==1, r)
+            r = await u.evaluate("""(()=>{const old={id:1,t:'apt',ts:Date.now()-40*864e5};const fr={id:2,t:'apt',ts:Date.now()-5*864e5};const rn={id:3,t:'apt',ts:Date.now()-40*864e5,rn:Date.now()};return [fresh(old),fresh(fr),fresh(rn)]})()""")
+            ck('الإعلان ينتهي بعد 30 يوم ويتجدد', r==[False,True,True], r)
+            r = await u.evaluate("""(()=>{const a={t:'apt',pp:'sale',price:900000,gov:'كركوك',city:'عرفة'};return [ssMatch({ft:'rent'},a),ssMatch({ft:'sale',max:'100'},a),ssMatch({ft:'sale',max:'1000000'},a)]})()""")
+            ck('مطابقة البحث', r==[0,0,1], r)
+            r = await u.evaluate("""(()=>{S.users=[{phone:'07700000001',vf:1},{phone:'07700000002'}];return [vtag('07700000001').includes('موثّق'),vtag('07700000002')==='']})()""")
+            ck('شارة موثّق تظهر للموثّق فقط', r==[True,True], r)
+        except Exception: traceback.print_exc(); ck('features3 state exception', False)
+        try:
+            r = await u.evaluate("""(()=>{S.me={phone:'07705020400',role:'admin',name:'m'};S.cfg={};window.save=()=>{};window.toast=()=>{};window.draw=()=>{};S.nt=[];S.props=[{id:1,t:'apt',ok:1,title:'a',owner:'07700000001'},{id:2,t:'apt',ok:1,title:'b',owner:'07700000002'},{id:3,t:'apt',ok:1,title:'c',owner:'07700000003'}];pinToggle(2);pinToggle(3);const a=S.props.filter(isPin).sort(pinCmp).map(x=>x.id).join();pinMove(3,-1);const b=S.props.filter(isPin).sort(pinCmp).map(x=>x.id).join();const c=S.props.slice().sort(pinCmp).map(x=>x.id).join();pinToggle(3);const d=S.props.filter(isPin).length;return [a,b,c,d,S.nt.filter(n=>n.k==='pn').length,pinPrice(),pinDays()]})()""")
+            ck('التثبيت والترتيب والإلغاء', r==['2,3','3,2','3,2,1',1,2,25000,7], r)
+            r = await u.evaluate("""(()=>{const p={id:9,t:'apt',pin:1,po:1,pe:Date.now()-1000};return [isPin(p),isPin({pin:1,pe:Date.now()+1e6})]})()""")
+            ck('التثبيت ينتهي بعد المدة', r==[False,True], r)
+        except Exception: traceback.print_exc(); ck('pin exception', False)
+        try:
+            r = await u.evaluate("""(()=>{S.me={phone:'07700000009',name:'x'};S.users=[{phone:'07700000009'},{phone:'a',fv:[1]},{phone:'b',fv:[1,2]}];S.dm={'1|07711111111':[{t:'x'}],'1|07722222222':[{t:'y'}],'2|07711111111':[{t:'z'}]};S.props=[{id:1,ok:1,owner:'07700000009'},{id:2,ok:1,owner:'07700000009'}];PST={'1':{v:[5,40],c:[1,4],w:[0,2]}};PSP=30;const a=stv(S.props[0]);PSP=7;const b=stv(S.props[0]);return [a.v,a.c,a.w,a.d,a.f,b.v,b.c,pills(S.props[0]).includes('👁 5'),statSum(S.props).includes('إحصائيات')]})()""")
+            ck('الإحصائيات تحسب المشاهدات والاتصال والمحادثات والمفضلة', r==[40,4,2,2,2,5,1,True,True], r)
+            n0 = await u.evaluate("(window.localStorage.setItem('x','1'),1)")
+        except Exception: traceback.print_exc(); ck('stats exception', False)
+        ck('ماكو أخطاء JavaScript', not ERR, ERR)
+        await br.close()
+    srv.terminate(); print(f'TOTAL {len(R)} PASS {sum(R)}')
+asyncio.run(main())

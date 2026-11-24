@@ -1,0 +1,150 @@
+"""Builds an installable PWA folder (user app at the root, admin/ and cs/ sub-apps) from build/index.html."""
+import sys, os, json, shutil
+from PIL import Image, ImageDraw
+
+SRC, OUT, VER = sys.argv[1], sys.argv[2], sys.argv[3]
+src = open(SRC, encoding='utf-8').read()
+shutil.rmtree(OUT, ignore_errors=True)
+os.makedirs(OUT + '/icons'); os.makedirs(OUT + '/admin'); os.makedirs(OUT + '/cs')
+
+NAVY, GOLD, GOLD2 = (11, 20, 42), (255, 210, 31), (255, 179, 0)
+APPS = {
+    'app':   dict(dir='',       APP='user',  T='إيجاري',          title='إيجاري | EJARI',          full='إيجاري - عقارات العراق', desc='منصة العقارات في العراق: بيوت وشقق ومحلات ومخازن ومزارع وأراضٍ للإيجار والبيع.'),
+    'admin': dict(dir='admin/', APP='admin', T='إدارة إيجاري',    title='إيجاري | الإدارة',        full='إيجاري - الإدارة',      desc='لوحة إدارة تطبيق إيجاري.'),
+    'cs':    dict(dir='cs/',    APP='cs',    T='دعم إيجاري',      title='إيجاري | خدمة العملاء',   full='إيجاري - خدمة العملاء', desc='تطبيق موظفي خدمة العملاء في إيجاري.'),
+}
+
+# ---------- icons (drawn at 4x then scaled down for smooth edges)
+def glyph(dr, kind, cx, cy, u, col, w):
+    L = lambda pts: dr.line(pts, fill=col, width=w, joint='curve')
+    dot = lambda x, y: dr.ellipse([x - w / 2, y - w / 2, x + w / 2, y + w / 2], fill=col)
+    if kind == 'app':      # house
+        pts = [(cx - 9*u, cy - 1*u), (cx, cy - 9*u), (cx + 9*u, cy - 1*u), (cx + 9*u, cy + 9*u), (cx + 3*u, cy + 9*u), (cx + 3*u, cy + 3*u), (cx - 3*u, cy + 3*u), (cx - 3*u, cy + 9*u), (cx - 9*u, cy + 9*u), (cx - 9*u, cy - 1*u)]
+        L(pts); [dot(*q) for q in pts]
+    elif kind == 'admin':  # shield + tick
+        pts = [(cx, cy - 10*u), (cx + 8*u, cy - 7*u), (cx + 8*u, cy - 1*u), (cx + 6*u, cy + 5*u), (cx, cy + 10*u), (cx - 6*u, cy + 5*u), (cx - 8*u, cy - 1*u), (cx - 8*u, cy - 7*u), (cx, cy - 10*u)]
+        L(pts); [dot(*q) for q in pts]
+        t = [(cx - 4*u, cy), (cx - 1*u, cy + 3*u), (cx + 4.5*u, cy - 3*u)]; L(t); [dot(*q) for q in t]
+    else:                  # chat bubble with dots
+        dr.rounded_rectangle([cx - 10*u, cy - 8*u, cx + 10*u, cy + 6*u], radius=5*u, fill=col)
+        dr.polygon([(cx - 6*u, cy + 4*u), (cx - 8*u, cy + 10.5*u), (cx - 0.5*u, cy + 5*u)], fill=col)
+        for k in (-5, 0, 5): r = 1.7*u; dr.ellipse([cx + k*u - r, cy - 1*u - r, cx + k*u + r, cy - 1*u + r], fill=NAVY + (255,))
+
+def icon(kind, size, mode):
+    S = size * 4
+    im = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+    dr = ImageDraw.Draw(im)
+    bg_gold = kind == 'app'
+    # background
+    bg = Image.new('RGBA', (S, S))
+    gd = ImageDraw.Draw(bg)
+    for y in range(S):
+        t = y / S
+        if bg_gold: c = tuple(int(GOLD[i] * (1 - t) + GOLD2[i] * t) for i in range(3))
+        else: c = tuple(int(NAVY[i] * (1 - t) + (29, 53, 107)[i] * t) for i in range(3))
+        gd.line([(0, y), (S, y)], fill=c + (255,))
+    mask = Image.new('L', (S, S), 0); md = ImageDraw.Draw(mask)
+    if mode == 'any': md.rounded_rectangle([0, 0, S - 1, S - 1], radius=int(S * .22), fill=255)
+    else: md.rectangle([0, 0, S, S], fill=255)
+    im.paste(bg, (0, 0), mask)
+    scale = .62 if mode != 'maskable' else .48           # maskable keeps the glyph inside the safe zone
+    u = S * scale / 22
+    col = NAVY + (255,) if bg_gold else GOLD + (255,)
+    glyph(dr, kind, S / 2, S / 2, u, col, max(2, int(u * 2.1)))
+    if not bg_gold and mode != 'maskable':
+        md2 = ImageDraw.Draw(im); md2.rounded_rectangle([S*.03, S*.03, S*.97, S*.97], radius=int(S*.2), outline=GOLD + (90,), width=max(2, S // 90))
+    im = im.resize((size, size), Image.LANCZOS)
+    if mode == 'apple': im = im.convert('RGB')
+    return im
+
+for k in APPS:
+    for sz, mode, name in [(32, 'any', f'{k}-32'), (192, 'any', f'{k}-192'), (512, 'any', f'{k}-512'), (512, 'maskable', f'{k}-maskable-512'), (180, 'apple', f'{k}-180')]:
+        icon(k, sz, mode).save(f'{OUT}/icons/{name}.png')
+
+# ---------- iOS splash / startup images (prevents a blank flash on launch)
+SPLASHES = [
+    (1290,2796,430,932,3),(1179,2556,393,852,3),(1284,2778,428,926,3),
+    (1170,2532,390,844,3),(1125,2436,375,812,3),(1242,2688,414,896,3),
+    (828,1792,414,896,2),(750,1334,375,667,2),(1242,2208,414,736,3),(640,1136,320,568,2),
+]
+for k in APPS:
+    base = Image.open(f'{OUT}/icons/{k}-512.png').convert('RGBA')
+    for (w,h,dw,dh,r) in SPLASHES:
+        cv = Image.new('RGB', (w,h)); d = ImageDraw.Draw(cv)
+        for y in range(h):
+            t = y/h; c = tuple(int(NAVY[i]*(1-t)+(16,28,56)[i]*t) for i in range(3))
+            d.line([(0,y),(w,y)], fill=c)
+        ls = int(min(w,h)*0.34); lg = base.resize((ls,ls), Image.LANCZOS)
+        cv.paste(lg, ((w-ls)//2, (h-ls)//2 - int(h*0.03)), lg)
+        cv.save(f'{OUT}/icons/splash-{k}-{w}x{h}.png')
+
+# ---------- pages + manifests
+for k, a in APPS.items():
+    P = '../' if a['dir'] else ''
+    h = src.replace("const APP='user'", f"const APP='{a['APP']}'", 1).replace('<title>إيجاري | EJARI</title>', f"<title>{a['title']}</title>", 1)
+    splash_block = ''.join(
+        f'<link rel="apple-touch-startup-image" media="(device-width: {dw}px) and (device-height: {dh}px) and (-webkit-device-pixel-ratio: {r}) and (orientation: portrait)" href="{P}icons/splash-{k}-{w}x{h}.png">'
+        for (w,h,dw,dh,r) in SPLASHES)
+    h = h.replace('{SPLASH}', splash_block)
+    h = h.replace('{P}', P).replace('{N}', k).replace('{T}', a['T'])
+    assert '{P}' not in h and '{N}' not in h
+    open(f"{OUT}/{a['dir']}index.html", 'w', encoding='utf-8').write(h)
+    m = dict(id=f"/{a['dir']}", name=a['full'], short_name=a['T'], description=a['desc'], lang='ar', dir='rtl',
+             start_url='./', scope='./', display='standalone', orientation='portrait',
+             background_color='#0b142a', theme_color='#0b142a', categories=['lifestyle', 'business'] if k == 'app' else ['business', 'productivity'],
+             icons=[{'src': f'{P}icons/{k}-192.png', 'sizes': '192x192', 'type': 'image/png', 'purpose': 'any'},
+                    {'src': f'{P}icons/{k}-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any'},
+                    {'src': f'{P}icons/{k}-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}])
+    if k == 'app':
+        m['shortcuts'] = [{'name': 'أضف عقار', 'url': './?a=add', 'icons': [{'src': 'icons/app-192.png', 'sizes': '192x192'}]},
+                          {'name': 'الخريطة', 'url': './?a=map', 'icons': [{'src': 'icons/app-192.png', 'sizes': '192x192'}]},
+                          {'name': 'الرسائل', 'url': './?a=inbox', 'icons': [{'src': 'icons/app-192.png', 'sizes': '192x192'}]}]
+        if os.path.exists('/tmp/shot-home.png'):
+            for n in ('home', 'detail'): shutil.copy(f'/tmp/shot-{n}.png', f'{OUT}/icons/screen-{n}.png')
+            m['screenshots'] = [{'src': f'icons/screen-{n}.png', 'sizes': '780x1688', 'type': 'image/png', 'form_factor': 'narrow', 'label': l} for n, l in (('home', 'الصفحة الرئيسية'), ('detail', 'صفحة العقار'))]
+    json.dump(m, open(f"{OUT}/{a['dir']}manifest.json", 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+
+# ---------- privacy page
+open(f'{OUT}/privacy.html', 'w', encoding='utf-8').write('''<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>سياسة الخصوصية | إيجاري</title><link rel="icon" href="icons/app-32.png">
+<style>body{margin:0;background:#0b142a;color:#f6f4ee;font-family:Tahoma,system-ui,sans-serif;line-height:1.9}main{max-width:720px;margin:auto;padding:20px}h1{color:#ffd21f}h2{color:#ffd21f;font-size:18px;margin-top:26px}a{color:#ffd21f}.m{color:#9da7b8;font-size:13px}</style></head><body><main>
+<h1>سياسة الخصوصية</h1><p class="m">آخر تحديث: ''' + __import__('datetime').date.today().isoformat() + '''</p>
+<p>توضح هذه الصفحة شنو البيانات اللي يجمعها تطبيق إيجاري وشلون نستخدمها.</p>
+<h2>البيانات اللي نجمعها</h2><ul><li>رقم الهاتف والاسم واسم المستخدم وصورة الحساب (اختيارية).</li><li>الإعلانات اللي تنشرها: الصور والفيديو والوصف والسعر وموقع العقار على الخريطة.</li><li>الرسائل ويا المعلنين وويا خدمة العملاء، والتقييمات والمفضلة والمتابعات.</li><li>موقعك الحالي، فقط إذا ضغطت "موقعي" ووافقت، ويُستخدم لحساب المسافة ولا يُحفظ.</li></ul>
+<h2>شلون نستخدمها</h2><ul><li>لعرض إعلانك للناس وتمكينهم من التواصل وياك.</li><li>لمراجعة الإعلانات من خدمة العملاء قبل نشرها.</li><li>للرد على استفساراتك وحل المشاكل.</li></ul><p>ما نبيع بياناتك لأي جهة.</p>
+<h2>اللي يشوفه الناس</h2><p>عنوان الإعلان وصوره وسعره ورقم الهاتف اللي تكتبه بالإعلان واسمك بصفحتك الشخصية تكون ظاهرة لكل مستخدمي التطبيق.</p>
+<h2>حذف حسابك</h2><p>تگدر تحذف حسابك وإعلاناتك ورسائلك من: حسابي ← الإعدادات ← حذف حسابي.</p>
+<h2>تواصل ويانا</h2><p>لأي سؤال عن خصوصيتك تواصل ويا خدمة العملاء من داخل التطبيق.</p>
+<p class="m"><a href="./">← رجوع لإيجاري</a></p></main></body></html>''')
+
+# ---------- service worker
+files = ['./', './index.html', './manifest.json', './privacy.html', './admin/', './admin/index.html', './admin/manifest.json', './cs/', './cs/index.html', './cs/manifest.json'] + ['./icons/' + f for f in sorted(os.listdir(OUT + '/icons'))]
+open(f'{OUT}/sw.js', 'w', encoding='utf-8').write('''/* EJARI service worker: works offline, pages update on the next open */
+const V='ejari-''' + VER + '''';
+const CORE=''' + json.dumps(files) + ''';
+self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)))});\nself.addEventListener('message',e=>{if(e.data&&e.data.type==='SKIP_WAITING')self.skipWaiting()});
+self.addEventListener('push',e=>{let d={};try{d=e.data?e.data.json():{}}catch(_){d={body:e.data&&e.data.text()}}
+ const scope=self.registration.scope,adm=/^(admin|cs)\\//.test(d.url||''),ic=scope+'icons/'+(adm?(d.url||'').split('/')[0]:'app')+'-192.png';
+ e.waitUntil(self.registration.showNotification(d.title||'إيجاري',{body:d.body||'',icon:ic,badge:scope+'icons/app-192.png',tag:d.tag||undefined,renotify:!!d.tag,dir:'rtl',lang:'ar',data:{url:d.url||''}}))});
+self.addEventListener('notificationclick',e=>{e.notification.close();const scope=self.registration.scope,u=new URL((e.notification.data&&e.notification.data.url)||'',scope).href,base=u.split('?')[0];
+ e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>{const c=cs.find(c=>c.url.split('?')[0]===base);if(c)return c.navigate(u).then(w=>(w||c).focus()).catch(()=>c.focus());return self.clients.openWindow(u)}))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
+self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);
+ const fonts=/fonts\\.(googleapis|gstatic)\\.com$/.test(u.hostname)||u.hostname==='cdn.jsdelivr.net';if(u.origin!==location.origin&&!fonts)return;
+ if(r.mode==='navigate'){e.respondWith(fetch(r).then(res=>{const c=res.clone();caches.open(V).then(x=>x.put(r,c));return res}).catch(()=>caches.match(r,{ignoreSearch:true}).then(m=>m||caches.match('./index.html'))));return}
+ e.respondWith(caches.match(r).then(m=>{const net=fetch(r).then(res=>{if(res.ok||res.type==='opaque'){const c=res.clone();caches.open(V).then(x=>x.put(r,c))}return res}).catch(()=>m);return m||net}))});
+''')
+
+open(f'{OUT}/README.txt', 'w', encoding='utf-8').write('''إيجاري - نسخة التثبيت على الموبايل (PWA) v''' + VER + '''
+
+المجلد:
+  index.html        تطبيق المستخدمين (الرابط الرئيسي)
+  admin/            تطبيق الإدارة   ← الرابط/admin/
+  cs/               تطبيق خدمة العملاء ← الرابط/cs/
+  sw.js             يخلي التطبيق يشتغل بدون نت ويحدّث نفسه
+  icons/            الأيقونات
+  privacy.html      سياسة الخصوصية
+
+الرفع: ارفع المجلد كامل (مو ملف واحد) على استضافة HTTPS، مثل Netlify أو GitHub Pages أو Cloudflare Pages.
+التثبيت: افتح الرابط من Chrome بالأندرويد ← يطلع زر "تثبيت"، أو من Safari بالآيفون ← مشاركة ← إضافة إلى الشاشة الرئيسية.
+''')
+print('built', OUT)

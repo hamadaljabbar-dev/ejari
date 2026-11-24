@@ -1,0 +1,19 @@
+# إيجاري / EJARI
+
+منصة عقارات عراقية (PWA) بثلاث واجهات: المستخدم (الجذر) و`admin/` و`cs/`.
+الخلفية: Supabase (مشروع `ekwbasxspwqynfelyhkr`)، والاستضافة: Cloudflare Pages (`ejari-iq`).
+
+## الهيكل
+- `src/index.html` الكود الرئيسي (ملف واحد)
+- `tools/` أدوات البناء (`build_pwa.py`) والتشفير (`pack.py`) ومحاكي Supabase للاختبار
+- `tests/` اختبارات Playwright (تشغيل: `python3 tests/e2e.py dist 8000`)
+- `server/` دوال Supabase Edge (`ejari-auth`, `pay`, `push`, `ai`) ومخطط قاعدة البيانات
+- `deploy/` ملفات الاستضافة (`_redirects`, `assetlinks.json`)
+
+## البناء
+```
+scripts/build.sh 3.9.21      # يطلع dist/ للاختبار و deploy_out/ للنشر
+```
+
+## أسرار (لا تدخل git أبداً)
+تُحفظ في لوحة Supabase فقط: `ANTHROPIC_API_KEY` ومفاتيح الدفع ومفاتيح VAPID الخاصة.

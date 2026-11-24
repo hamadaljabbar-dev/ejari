@@ -1,0 +1,6 @@
+dist/
+deploy_out/
+__pycache__/
+*.zip
+.env
+*.pyc

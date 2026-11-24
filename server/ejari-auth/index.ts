@@ -1,0 +1,272 @@
+// EJARI accounts service: phone + password accounts on top of Supabase Auth.
+// Phones are mapped to internal e-mail addresses that are never shown or mailed.
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const SB_URL = Deno.env.get("SUPABASE_URL")!;
+const SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
+const OWNER = "07705020400";
+const DOMAIN = "phone.ejari.invalid";
+const PH = /^07[3-9]\d{8}$/;
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
+const fail = (code: string, s = 400) => json({ error: code }, s);
+
+const admin = createClient(SB_URL, SRK, { auth: { persistSession: false, autoRefreshToken: false } });
+const email = (ph: string) => `${ph}@${DOMAIN}`;
+const wrap = (pw: string) => `ej:${pw}:ej`;
+
+type Prof = { id: string; phone: string; data: Record<string, any> };
+
+async function byPhone(phone: string): Promise<Prof | null> {
+  const { data } = await admin.from("profiles").select("id,phone,data").eq("phone", phone).maybeSingle();
+  return data as Prof | null;
+}
+async function resolve(q: string): Promise<Prof | null> {
+  q = q.trim().replace(/^[@#]/, "");
+  if (!q) return null;
+  if (/^07\d{9}$/.test(q)) return byPhone(q);
+  if (/^\d+$/.test(q)) {
+    const { data } = await admin.from("profiles").select("id,phone,data").eq("data->>uid", q).maybeSingle();
+    return data as Prof | null;
+  }
+  const { data } = await admin.from("profiles").select("id,phone,data").eq("data->>un", q.toLowerCase()).maybeSingle();
+  return data as Prof | null;
+}
+async function caller(req: Request): Promise<Prof | null> {
+  const t = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!t) return null;
+  const { data } = await admin.auth.getUser(t);
+  if (!data?.user) return null;
+  const { data: p } = await admin.from("profiles").select("id,phone,data").eq("id", data.user.id).maybeSingle();
+  return p as Prof | null;
+}
+async function session(phone: string, pw: string) {
+  const c = createClient(SB_URL, ANON, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data, error } = await c.auth.signInWithPassword({ email: email(phone), password: wrap(pw) });
+  if (error || !data.session) return null;
+  return { access_token: data.session.access_token, refresh_token: data.session.refresh_token };
+}
+async function createAccount(phone: string, pw: string, d: { name: string; role?: string; credit?: number; inv?: string }) {
+  const { data, error } = await admin.auth.admin.createUser({ email: email(phone), password: wrap(pw), email_confirm: true });
+  if (error || !data.user) throw new Error(error?.message || "create_failed");
+  const { data: uid } = await admin.rpc("next_uid");
+  const prof: Record<string, unknown> = { phone, name: d.name, role: d.role || "user", ts: Date.now(), at: new Date().toLocaleDateString("ar-IQ"), uid: Number(uid), ban: 0, credit: d.credit || 0 };
+  if (d.inv) prof.inv = d.inv;
+  const { error: e2 } = await admin.from("profiles").insert({ id: data.user.id, phone, data: prof });
+  if (e2) { await admin.auth.admin.deleteUser(data.user.id); throw new Error(e2.message); }
+  if ((d.role || "user") === "user") { try { await welcome(phone); } catch (_) { /* welcome is best-effort */ } }
+  return data.user.id;
+}
+// Automatic welcome from the administration, placed in the new user's support thread + a notification.
+const WELCOME_DEFAULT =
+  "هلا بيك بإيجاري! 🎉\nحسابك تفعّل بنجاح. تكدر هسة تتصفّح العقارات، تنشر إعلانك، وتتواصل مباشرة ويا المؤجرين.\nأي سؤال أو مساعدة، احنا بخدمتك على مدار الساعة من هنا.\n— إدارة إيجاري";
+async function welcome(phone: string) {
+  const { data: s } = await admin.from("settings").select("data").eq("id", "main").maybeSingle();
+  const txt = String((s?.data?.cfg?.welcome ?? "")).trim() || WELCOME_DEFAULT;
+  const ts = Date.now();
+  await admin.from("msgs").insert({ id: crypto.randomUUID(), data: { f: "a", t: txt, ts, by: "support", th: phone } });
+  await admin.from("notifs").insert({ id: crypto.randomUUID(), data: { k: "s", to: phone, from: "support", t: txt, ts } });
+}
+// ---------- one-time codes (OTPIQ: SMS / WhatsApp for Iraq; test mode while no key is set)
+const OTPIQ_KEY = Deno.env.get("OTPIQ_API_KEY") || "";
+const OTPIQ_PROVIDER = Deno.env.get("OTPIQ_PROVIDER") || "whatsapp-sms";
+async function sha(t: string) {
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
+  return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+const otpHash = (phone: string, purpose: string, code: string) => sha(`${phone}|${purpose}|${code}|${SRK.slice(-24)}`);
+async function sendOtp(phone: string, purpose: string) {
+  const { data: last } = await admin.from("otp").select("sent_at").eq("phone", phone).maybeSingle();
+  if (last && Date.now() - new Date(last.sent_at).getTime() < 60_000) return "wait";
+  const { count } = await admin.from("otp_log").select("id", { count: "exact", head: true }).eq("phone", phone).gte("at", new Date(Date.now() - 3600_000).toISOString());
+  if ((count || 0) >= 5) return "too_many";
+  const n = new Uint32Array(1); crypto.getRandomValues(n);
+  const code = String(100000 + (n[0] % 900000));
+  await admin.from("otp").upsert({ phone, purpose, hash: await otpHash(phone, purpose, code), exp: new Date(Date.now() + 10 * 60_000).toISOString(), tries: 0, sent_at: new Date().toISOString() });
+  if (!OTPIQ_KEY) {
+    await admin.from("otp_test").upsert({ id: phone, data: { code, purpose, at: Date.now() } });
+    await admin.from("otp_log").insert({ phone, purpose, ok: true, info: "test-mode" });
+    return "test";
+  }
+  try {
+    const r = await fetch("https://api.otpiq.com/api/sms", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${OTPIQ_KEY}` },
+      body: JSON.stringify({ phoneNumber: "964" + phone.slice(1), smsType: "verification", verificationCode: code, provider: OTPIQ_PROVIDER }),
+    });
+    const txt = (await r.text()).slice(0, 400);
+    await admin.from("otp_log").insert({ phone, purpose, ok: r.ok, info: `${r.status} ${txt}` });
+    return r.ok ? "sent" : "send_failed";
+  } catch (e) {
+    await admin.from("otp_log").insert({ phone, purpose, ok: false, info: String(e).slice(0, 400) });
+    return "send_failed";
+  }
+}
+async function checkOtp(phone: string, purpose: string, code: string) {
+  const { data: o } = await admin.from("otp").select("*").eq("phone", phone).maybeSingle();
+  if (!o || o.purpose !== purpose || new Date(o.exp).getTime() < Date.now() || o.tries >= 5) return false;
+  if ((await otpHash(phone, purpose, String(code).trim())) !== o.hash) {
+    await admin.from("otp").update({ tries: o.tries + 1 }).eq("phone", phone);
+    return false;
+  }
+  await admin.from("otp").delete().eq("phone", phone);
+  await admin.from("otp_test").delete().eq("id", phone);
+  return true;
+}
+
+// ---------- sign-in throttling: 5 wrong passwords lock that account's sign-in for 15 minutes
+const LOCK_N = 5, LOCK_MS = 15 * 60_000;
+async function lockedFor(key: string) {
+  const { data } = await admin.from("login_fail").select("until").eq("id", key).maybeSingle();
+  return !!(data?.until && new Date(data.until).getTime() > Date.now());
+}
+async function noteFail(key: string) {
+  const { data } = await admin.from("login_fail").select("n,until").eq("id", key).maybeSingle();
+  const expired = !!(data?.until && new Date(data.until).getTime() <= Date.now());
+  const n = (expired ? 0 : Number(data?.n || 0)) + 1;
+  const lock = n >= LOCK_N;
+  await admin.from("login_fail").upsert({ id: key, n: lock ? 0 : n, until: lock ? new Date(Date.now() + LOCK_MS).toISOString() : null, at: new Date().toISOString() });
+}
+
+const setData = (p: Prof, patch: Record<string, unknown>) => admin.from("profiles").update({ data: { ...p.data, ...patch } }).eq("id", p.id);
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  try {
+    const b = await req.json().catch(() => ({}));
+    const a = String(b.action || "");
+    const pw = String(b.pw ?? "");
+
+    if (a === "otp-send") {
+      const phone = String(b.phone || "").trim(), purpose = b.purpose === "reset" ? "reset" : "signup";
+      if (!PH.test(phone)) return fail("bad_phone");
+      const ex = phone === OWNER || await byPhone(phone);
+      if (purpose === "signup" && ex) return fail("exists");
+      if (purpose === "reset" && (!ex || phone === OWNER)) return fail("not_found", 404);
+      const st = await sendOtp(phone, purpose);
+      if (st === "wait" || st === "too_many" || st === "send_failed") return fail(st, 429);
+      return json({ ok: true, test: st === "test" });
+    }
+
+    if (a === "reset-otp") {
+      const phone = String(b.phone || "").trim();
+      const p = await byPhone(phone);
+      if (!p || phone === OWNER) return fail("not_found", 404);
+      if (pw.length < 4) return fail("short_pw");
+      if (!(await checkOtp(phone, "reset", String(b.code || "")))) return fail("bad_code");
+      if (Number(p.data.ban) === 1) return fail("banned", 403);
+      await admin.auth.admin.updateUserById(p.id, { password: wrap(pw) });
+      return json({ session: await session(phone, pw) });
+    }
+
+    if (a === "signup") {
+      const phone = String(b.phone || "").trim(), name = String(b.name || "").trim().slice(0, 40);
+      if (!PH.test(phone)) return fail("bad_phone");
+      if (pw.length < 4) return fail("short_pw");
+      if (!name) return fail("no_name");
+      if (phone === OWNER || await byPhone(phone)) return fail("exists");
+      if (!(await checkOtp(phone, "signup", String(b.code || "")))) return fail("bad_code");
+      let credit = 0, inv: string | undefined;
+      const code = String(b.inv || "").trim().toUpperCase();
+      if (code.startsWith("EJ")) {
+        const ip = await resolve(code.slice(2));
+        if (ip) { credit = 1; inv = ip.phone; await setData(ip, { credit: (Number(ip.data.credit) || 0) + 1 }); }
+      }
+      await createAccount(phone, pw, { name, credit, inv });
+      return json({ session: await session(phone, pw) });
+    }
+
+    if (a === "bootstrap") {
+      // one-time creation of the owner account; does nothing once an admin exists
+      const { count } = await admin.from("profiles").select("id", { count: "exact", head: true }).eq("data->>role", "admin");
+      if ((count || 0) > 0 || await byPhone(OWNER)) return fail("done", 409);
+      if (pw.length < 4) return fail("short_pw");
+      await createAccount(OWNER, pw, { name: "المدير", role: "admin" });
+      return json({ ok: true });
+    }
+
+    if (a === "login") {
+      const p = await resolve(String(b.id || ""));
+      if (!p) return fail("bad_login", 401);
+      if (await lockedFor(p.phone)) return fail("locked", 429);
+      if (Number(p.data.ban) === 1) return fail("banned", 403);
+      const role = p.data.role;
+      if (b.app === "admin" && (p.phone !== OWNER || role !== "admin")) return fail("bad_login", 401);
+      if (b.app === "cs" && !["admin", "cs"].includes(role)) return fail("bad_login", 401);
+      const s = await session(p.phone, pw);
+      if (!s) { await noteFail(p.phone); return fail("bad_login", 401); }
+      await admin.from("login_fail").delete().eq("id", p.phone);
+      return json({ session: s });
+    }
+
+    const me = await caller(req);
+    if (!me) return fail("auth", 401);
+    if (Number(me.data.ban) === 1) return fail("banned", 403);
+    const role = me.data.role, staff = role === "admin" || role === "cs", isAdmin = role === "admin";
+
+    if (a === "change-pw") {
+      if (pw.length < 4) return fail("short_pw");
+      if (b.old !== undefined && !(await session(me.phone, String(b.old)))) return fail("bad_old");
+      await admin.auth.admin.updateUserById(me.id, { password: wrap(pw) });
+      return json({ ok: true });
+    }
+    if (a === "change-phone" || a === "move") {
+      const target = a === "move" ? await byPhone(String(b.old || "")) : me;
+      const n = String(b.phone || "").trim();
+      if (!target) return fail("not_found", 404);
+      if (a === "move" && (!staff || (target.data.role === "admin" && !isAdmin))) return fail("forbidden", 403);
+      if (target.phone === OWNER) return fail("forbidden", 403);
+      if (!PH.test(n)) return fail("bad_phone");
+      if (n === OWNER || await byPhone(n)) return fail("exists");
+      const { error } = await admin.auth.admin.updateUserById(target.id, { email: email(n), email_confirm: true });
+      if (error) throw new Error(error.message);
+      await admin.rpc("migrate_phone", { o: target.phone, n });
+      return json({ ok: true, phone: n });
+    }
+    if (a === "delete-me") {
+      if (me.phone === OWNER) return fail("forbidden", 403);
+      await admin.rpc("purge_phone", { o: me.phone });
+      await admin.auth.admin.deleteUser(me.id);
+      return json({ ok: true });
+    }
+    if (a === "reset-pw") {
+      if (!staff) return fail("forbidden", 403);
+      const t = await byPhone(String(b.phone || ""));
+      if (!t) return fail("not_found", 404);
+      if (t.phone === OWNER || (t.data.role === "admin" && !isAdmin)) return fail("forbidden", 403);
+      if (pw.length < 4) return fail("short_pw");
+      await admin.auth.admin.updateUserById(t.id, { password: wrap(pw) });
+      return json({ ok: true });
+    }
+    if (a === "staff-create") {
+      if (!isAdmin) return fail("forbidden", 403);
+      const phone = String(b.phone || "").trim(), name = String(b.name || "").trim().slice(0, 40);
+      if (!PH.test(phone)) return fail("bad_phone");
+      if (pw.length < 4) return fail("short_pw");
+      if (phone === OWNER) return fail("forbidden", 403);
+      const ex = await byPhone(phone);
+      if (ex) {
+        if (ex.data.role === "admin") return fail("forbidden", 403);
+        await admin.auth.admin.updateUserById(ex.id, { password: wrap(pw) });
+        await setData(ex, { role: "cs", ...(name ? { name } : {}) });
+      } else await createAccount(phone, pw, { name: name || "موظف", role: "cs" });
+      return json({ ok: true });
+    }
+    if (a === "staff-remove") {
+      if (!isAdmin) return fail("forbidden", 403);
+      const t = await byPhone(String(b.phone || ""));
+      if (!t || t.data.role !== "cs") return fail("not_found", 404);
+      await setData(t, { role: "user" });
+      return json({ ok: true });
+    }
+    return fail("unknown_action");
+  } catch (e) {
+    return json({ error: String((e as Error)?.message || e) }, 500);
+  }
+});

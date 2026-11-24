@@ -1,0 +1,118 @@
+// Test double for supabase-js + the ejari-auth function. Data lives in localStorage['MOCKDB'] so all three apps share it.
+(function () {
+  const OWNER = '07705020400';
+  const load = () => JSON.parse(localStorage.getItem('MOCKDB') || 'null') || { tables: {}, auth: {}, seq: 100001, files: {} };
+  const store = (db, tables) => { localStorage.setItem('MOCKDB', JSON.stringify(db)); (tables || []).forEach(t => { try { localStorage.setItem('MOCKEV', JSON.stringify({ t, n: Math.random() })) } catch (_) {} }); };
+  const T = (db, t) => (db.tables[t] = db.tables[t] || []);
+  const listeners = [];
+  addEventListener('storage', e => { if (e.key === 'MOCKEV' && e.newValue) { const t = JSON.parse(e.newValue).t; listeners.forEach(f => f({ table: t })); } });
+  // seed owner
+  (function () { const db = load(); if (!db.auth[OWNER]) { db.auth[OWNER] = { pw: '0770', id: 'uid-' + OWNER }; T(db, 'profiles').push({ id: 'uid-' + OWNER, phone: OWNER, data: { phone: OWNER, name: 'المدير', role: 'admin', uid: 100001, ban: 0, credit: 0, ts: Date.now() } }); db.seq = 100002; T(db, 'settings').push({ id: 'main', data: { cfg: { contact: OWNER }, banners: ['', '', '', '', '', ''], guide: 'دليل', movers: [], adv: [], sales: OWNER } }); T(db, 'secret').push({ id: 'main', data: { promo: '' } }); store(db); } })();
+
+  function meOf(key) { try { const s = JSON.parse(localStorage.getItem(key) || 'null'); return s && s.phone; } catch (_) { return null; } }
+  function prof(db, ph) { return T(db, 'profiles').find(r => r.phone === ph); }
+
+  function createClient(url, k, opts) {
+    const key = (opts && opts.auth && opts.auth.storageKey) || 'sb';
+    const myPhone = () => meOf(key);
+    const role = () => { const p = prof(load(), myPhone()); return p && p.data.role; };
+    const staff = () => ['admin', 'cs'].includes(role());
+    const sessionOf = ph => ph ? { access_token: 'tok:' + ph, refresh_token: 'r', user: { id: 'uid-' + ph } } : null;
+    function q(t) {
+      const st = { t, op: 'select', filters: [], rng: null };
+      const api = {
+        select() { return api; },
+        range(a, b) { st.rng = [a, b]; return api; },
+        eq(c, v) { st.filters.push(r => (c === 'phone' ? r.phone : r.id) === v); return api; },
+        in(c, vs) { st.filters.push(r => vs.includes(r.id)); return api; },
+        insert(rows) { st.op = 'insert'; st.rows = rows; return api; },
+        update(v) { st.op = 'update'; st.val = v; return api; },
+        delete() { st.op = 'delete'; return api; },
+        then(res, rej) { return Promise.resolve(run()).then(res, rej); }
+      };
+      function run() {
+        const db = load(), rows = T(db, t), me = myPhone();
+        if (st.op === 'select') {
+          let out = rows.filter(r => {
+            if (t === 'props') return r.data.ok == 1 || r.data.owner === me || staff();
+            if (t === 'notifs') return r.data.to === me || r.data.from === me;
+            if (t === 'msgs') return r.data.th === me || staff();
+            if (t === 'dms') return r.data.a === me || r.data.b === me;
+            if (t === 'reads') return r.data.by === me || r.data.to === me || staff();
+            if (t === 'pays' || t === 'activity' || t === 'logs' || t === 'secret') return role() === 'admin' || r.data.user === me || r.data.p === me;
+            return true;
+          });
+          if (st.rng) out = out.slice(st.rng[0], st.rng[1] + 1);
+          return { data: JSON.parse(JSON.stringify(out)), error: null };
+        }
+        if (!me) return { error: { message: 'not signed in' } };
+        if (st.op === 'insert') {
+          for (const r of st.rows) {
+            if (rows.some(x => x.id === r.id)) return { error: { code: '23505', message: 'dup' } };
+            const d = JSON.parse(JSON.stringify(r.data));
+            if (t === 'props' && !staff()) Object.assign(d, { owner: me, ok: 0, pd: 1, rj: 0 });
+            if (t === 'msgs') { if (staff() && d.th !== me) Object.assign(d, { f: 'a', by: me }); else Object.assign(d, { f: 'u', th: me }); }
+            if (t === 'notifs' && !staff()) d.from = me;
+            if (t === 'reads') Object.assign(d, { by: me, ts: Date.now() });
+            rows.push({ id: r.id, data: d });
+          }
+          store(db, [t]); return { error: null };
+        }
+        const hit = rows.filter(r => st.filters.every(f => f(r)));
+        if (st.op === 'update') {
+          for (const r of hit) {
+            const d = JSON.parse(JSON.stringify(st.val.data));
+            if (t === 'profiles' && r.phone === me) Object.assign(d, { role: r.data.role, ban: r.data.ban, uid: r.data.uid });
+            if (t === 'props' && !staff()) Object.assign(d, { ok: r.data.ok, owner: r.data.owner });
+            if (t === 'reads') Object.assign(d, { by: me, ts: Date.now() });
+            r.data = d;
+          }
+          store(db, [t]); return { error: null };
+        }
+        if (st.op === 'delete') { db.tables[t] = rows.filter(r => !hit.includes(r)); store(db, [t]); return { error: null }; }
+      }
+      return api;
+    }
+    return {
+      auth: {
+        async getSession() { return { data: { session: sessionOf(myPhone()) } }; },
+        async getUser() { const p = myPhone(); return { data: { user: p ? { id: 'uid-' + p } : null } }; },
+        async setSession(s) { localStorage.setItem(key, JSON.stringify({ phone: s.access_token.slice(4) })); return { data: {} }; },
+        async signOut() { localStorage.removeItem(key); return {}; },
+        onAuthStateChange() { return { data: { subscription: { unsubscribe() {} } } }; }
+      },
+      from: q,
+      async rpc(n, a) { const db = load(); if (n === 'check_promo') { const p = (T(db, 'secret')[0] || {}).data || {}; return { data: !!p.promo && a.code === p.promo }; } return { data: null }; },
+      storage: { from() { return { async upload(path, blob) { window.__uploads = (window.__uploads || 0) + 1; return { error: null }; }, getPublicUrl(path) { return { data: { publicUrl: 'https://mock.storage/' + path } }; } }; } },
+      channel() { const c = { on(_, __, f) { listeners.push(f); return c; }, subscribe() { return c; } }; return c; },
+      __key: key
+    };
+  }
+
+  // ---- edge function double
+  const realFetch = window.fetch.bind(window);
+  window.fetch = async function (u, o) {
+    if (typeof u === 'string' && u.includes('/functions/v1/ejari-auth')) {
+      const b = JSON.parse(o.body), db = load(), tok = (o.headers.Authorization || '').replace('Bearer ', ''), me = tok.startsWith('tok:') ? tok.slice(4) : null;
+      const out = x => new Response(JSON.stringify(x), { status: x.error ? 400 : 200 });
+      const mk = (ph, pw, data) => { db.auth[ph] = { pw, id: 'uid-' + ph }; T(db, 'profiles').push({ id: 'uid-' + ph, phone: ph, data: Object.assign({ phone: ph, ban: 0, credit: 0, uid: db.seq++, ts: Date.now(), role: 'user' }, data) }); };
+      const resolve = id => { id = String(id || '').replace(/^[@#]/, ''); return T(db, 'profiles').find(r => r.phone === id || String(r.data.uid) === id || r.data.un === id.toLowerCase()); };
+      const session = ph => ({ access_token: 'tok:' + ph, refresh_token: 'r' });
+      const P = me && prof(db, me), role = P && P.data.role;
+      switch (b.action) {
+        case 'otp-send': { if (b.purpose === 'signup' && db.auth[b.phone]) return out({ error: 'exists' }); if (b.purpose === 'reset' && !db.auth[b.phone]) return out({ error: 'not_found' }); const code = String(100000 + Math.floor(Math.random() * 900000)); db.otp = db.otp || {}; db.otp[b.phone] = { code, purpose: b.purpose }; T(db, 'otp_test').push({ id: b.phone, data: { code, purpose: b.purpose, at: Date.now() } }); store(db, ['otp_test']); return out({ ok: true, test: true }); }
+        case 'reset-otp': { const o = (db.otp || {})[b.phone]; if (!o || o.code !== b.code || o.purpose !== 'reset') return out({ error: 'bad_code' }); delete db.otp[b.phone]; db.auth[b.phone].pw = b.pw; store(db); return out({ session: session(b.phone) }); }
+        case 'signup': if (db.auth[b.phone]) return out({ error: 'exists' }); { const o = (db.otp || {})[b.phone]; if (!o || o.code !== b.code || o.purpose !== 'signup') return out({ error: 'bad_code' }); delete db.otp[b.phone]; }
+        { let credit = 0, inv; const ip = (b.inv || '').toUpperCase().startsWith('EJ') && resolve(b.inv.slice(2)); if (ip) { credit = 1; inv = ip.phone; ip.data.credit = (ip.data.credit || 0) + 1; } mk(b.phone, b.pw, { name: b.name, credit, inv }); } store(db, ['profiles']); return out({ session: session(b.phone) });
+        case 'login': { const p = resolve(b.id); if (!p || db.auth[p.phone].pw !== b.pw) return out({ error: 'bad_login' }); if (p.data.ban == 1) return out({ error: 'banned' }); if (b.app === 'admin' && (p.phone !== OWNER || p.data.role !== 'admin')) return out({ error: 'bad_login' }); if (b.app === 'cs' && !['admin', 'cs'].includes(p.data.role)) return out({ error: 'bad_login' }); return out({ session: session(p.phone) }); }
+        case 'staff-create': if (role !== 'admin') return out({ error: 'forbidden' }); if (db.auth[b.phone]) { db.auth[b.phone].pw = b.pw; prof(db, b.phone).data.role = 'cs'; } else mk(b.phone, b.pw, { name: b.name, role: 'cs' }); store(db, ['profiles']); return out({ ok: true });
+        case 'staff-remove': if (role !== 'admin') return out({ error: 'forbidden' }); prof(db, b.phone).data.role = 'user'; store(db, ['profiles']); return out({ ok: true });
+        case 'reset-pw': if (!['admin', 'cs'].includes(role)) return out({ error: 'forbidden' }); db.auth[b.phone].pw = b.pw; store(db); return out({ ok: true });
+        case 'change-pw': if (b.old !== undefined && db.auth[me].pw !== b.old) return out({ error: 'bad_old' }); db.auth[me].pw = b.pw; store(db); return out({ ok: true });
+        default: return out({ error: 'unknown_action' });
+      }
+    }
+    return realFetch(u, o);
+  };
+  window.supabase = { createClient };
+})();
