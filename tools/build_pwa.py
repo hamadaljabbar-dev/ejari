@@ -91,7 +91,7 @@ for k, a in APPS.items():
     open(f"{OUT}/{a['dir']}index.html", 'w', encoding='utf-8').write(h)
     m = dict(id=f"/{a['dir']}", name=a['full'], short_name=a['T'], description=a['desc'], lang='ar', dir='rtl',
              start_url='./', scope='./', display='standalone', orientation='portrait',
-             background_color='#0b142a', theme_color='#0b142a', categories=['lifestyle', 'business'] if k == 'app' else ['business', 'productivity'],
+             background_color='#0a2b33', theme_color='#0a2b33', categories=['lifestyle', 'business'] if k == 'app' else ['business', 'productivity'],
              icons=[{'src': f'{P}icons/{k}-192.png', 'sizes': '192x192', 'type': 'image/png', 'purpose': 'any'},
                     {'src': f'{P}icons/{k}-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any'},
                     {'src': f'{P}icons/{k}-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}])
@@ -106,7 +106,7 @@ for k, a in APPS.items():
 
 # ---------- privacy page
 open(f'{OUT}/privacy.html', 'w', encoding='utf-8').write('''<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>سياسة الخصوصية | إيجاري</title><link rel="icon" href="icons/app-32.png">
-<style>body{margin:0;background:#0b142a;color:#f6f4ee;font-family:Tahoma,system-ui,sans-serif;line-height:1.9}main{max-width:720px;margin:auto;padding:20px}h1{color:#ffd21f}h2{color:#ffd21f;font-size:18px;margin-top:26px}a{color:#ffd21f}.m{color:#9da7b8;font-size:13px}</style></head><body><main>
+<style>body{margin:0;background:#0a2b33;color:#f6f4ee;font-family:Tahoma,system-ui,sans-serif;line-height:1.9}main{max-width:720px;margin:auto;padding:20px}h1{color:#C9A96A}h2{color:#C9A96A;font-size:18px;margin-top:26px}a{color:#C9A96A}.m{color:#9da7b8;font-size:13px}</style></head><body><main>
 <h1>سياسة الخصوصية</h1><p class="m">آخر تحديث: ''' + __import__('datetime').date.today().isoformat() + '''</p>
 <p>توضح هذه الصفحة شنو البيانات اللي يجمعها تطبيق إيجاري وشلون نستخدمها.</p>
 <h2>البيانات اللي نجمعها</h2><ul><li>رقم الهاتف والاسم واسم المستخدم وصورة الحساب (اختيارية).</li><li>الإعلانات اللي تنشرها: الصور والفيديو والوصف والسعر وموقع العقار على الخريطة.</li><li>الرسائل ويا المعلنين وويا خدمة العملاء، والتقييمات والمفضلة والمتابعات.</li><li>موقعك الحالي، فقط إذا ضغطت "موقعي" ووافقت، ويُستخدم لحساب المسافة ولا يُحفظ.</li></ul>
