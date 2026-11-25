@@ -47,6 +47,7 @@ async def main():
             ap = await db(u, "(D.tables.apps||[]).map(r=>r.data)")
             ck('الطلب انحفظ مع المؤجر', len(ap)==1 and ap[0]['lo']==OWN and ap[0]['u']==U and ap[0]['fam']==3, ap)
             ck('إشعار للمؤجر', await db(u, "(D.tables.notifs||[]).some(r=>r.data.k==='ap'&&r.data.to==='%s')" % OWN))
+            ck('رقم وهوية صاحب العائلة الخاصة مخفية عن المتقدم', await u.evaluate("(()=>{const p=S.props.find(x=>x.id==1700000000000);return !!p&&!p.owner&&!p.phone})()"))
             ck('رجوع لصفحة الطلبات (طلباتي)', 'طلباتي' in await u.evaluate("document.body.innerText"))
             # service request
             await u.evaluate("go('svc')"); await W(u, 400)

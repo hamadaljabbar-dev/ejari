@@ -18,7 +18,8 @@
     const role = () => { const p = prof(load(), myPhone()); return p && p.data.role; };
     const staff = () => ['admin', 'cs'].includes(role());
     const sessionOf = ph => ph ? { access_token: 'tok:' + ph, refresh_token: 'r', user: { id: 'uid-' + ph } } : null;
-    function q(t) {
+    function q(t0) {
+      const view = t0 === 'props_public', t = view ? 'props' : t0;
       const st = { t, op: 'select', filters: [], rng: null };
       const api = {
         select() { return api; },
@@ -34,7 +35,7 @@
         const db = load(), rows = T(db, t), me = myPhone();
         if (st.op === 'select') {
           let out = rows.filter(r => {
-            if (t === 'props') return r.data.ok == 1 || r.data.owner === me || staff();
+            if (t === 'props') return view ? (r.data.ok == 1 || r.data.owner === me || staff()) : ((r.data.ok == 1 && r.data.pv != 1) || r.data.owner === me || staff());
             if (t === 'notifs') return r.data.to === me || r.data.from === me;
             if (t === 'msgs') return r.data.th === me || staff();
             if (t === 'dms') return r.data.a === me || r.data.b === me;
@@ -45,7 +46,9 @@
             return true;
           });
           if (st.rng) out = out.slice(st.rng[0], st.rng[1] + 1);
-          return { data: JSON.parse(JSON.stringify(out)), error: null };
+          out = JSON.parse(JSON.stringify(out));
+          if (view) out.forEach(r => { if (r.data.pv == 1 && r.data.owner !== me && !staff()) { delete r.data.owner; delete r.data.phone; } });
+          return { data: out, error: null };
         }
         if (!me) return { error: { message: 'not signed in' } };
         if (st.op === 'insert') {
@@ -55,7 +58,7 @@
             if (t === 'props' && !staff()) Object.assign(d, { owner: me, ok: 0, pd: 1, rj: 0 });
             if (t === 'msgs') { if (staff() && d.th !== me) Object.assign(d, { f: 'a', by: me }); else Object.assign(d, { f: 'u', th: me }); }
             if (t === 'notifs' && !staff()) d.from = me;
-            if (t === 'apps') { const pr = T(db, 'props').find(x => x.id === String(d.pid)); if (!pr) continue; Object.assign(d, { u: me, lo: pr.data.owner, st: 'new' }); }
+            if (t === 'apps') { const pr = T(db, 'props').find(x => x.id === String(d.pid)); if (!pr) continue; Object.assign(d, { u: me, lo: pr.data.owner, st: 'new' }); T(db, 'notifs').push({ id: 'ap_' + r.id, data: { k: 'ap', to: d.lo, from: me, pid: d.pid, ts: Date.now() } }); }
             if (t === 'svc') Object.assign(d, { u: me, st: 'new' });
             if (t === 'reads') Object.assign(d, { by: me, ts: Date.now() });
             rows.push({ id: r.id, data: d });
