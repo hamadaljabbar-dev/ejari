@@ -69,8 +69,6 @@ async def main():
             await u.evaluate("go('out')"); await W(u, 800)
             # movers
             await login(u, '07705020400', '1234') if False else None
-            await u.evaluate("S.movers=[{id:1,name:'نقل الفرات',phones:['07701111111','07802222222'],phone:'07701111111',area:'كركوك',desc:'نقل أثاث',img:''}];tab='move';draw()"); await W(u, 400)
-            ck('صفحة النقل تعرض كل الأرقام', await u.evaluate("document.querySelectorAll('a[href^=\"tel:\"]').length")>=2)
             ck('ما بقى قسم رموز التحقق', 'otpAdm' not in await u.evaluate("document.documentElement.outerHTML") and await u.evaluate("typeof otpAdm")=='undefined')
         except Exception: traceback.print_exc(); ck('features2 exception', False)
         ck('ماكو أخطاء JavaScript', not ERR, ERR)

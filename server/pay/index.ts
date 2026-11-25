@@ -103,10 +103,10 @@ Deno.serve(async (req) => {
       const rec = rows?.[0] as { data: Record<string, unknown> } | undefined;
       if (!rec) return J({ error: "not_found" }, 404);
       const p = rec.data as Record<string, unknown>;
-      // Demo approval only while that payment's gateway has no live keys; once keys are set,
+      // Demo approval only when ALLOW_DEMO_PAY=1 and the gateway has no live keys; once keys are set,
       // a client-sent "demo" flag must never mark a payment as paid.
       const live = (p.gateway === "zaincash" && zcReady) || (p.gateway === "qi" && qiReady);
-      if (body.demo && !live) paid = true;
+      if (body.demo && !live && env("ALLOW_DEMO_PAY") === "1") paid = true; // off in production: demo approval would give free VIP ads
       if (paid && p.st !== "مدفوع") {
         p.st = "مدفوع";
         await sb.from("pays").update({ data: p }).eq("id", ref);

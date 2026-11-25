@@ -91,6 +91,19 @@ async def main():
         except Exception: pass
         ck('صفحة النقل القديمة محذوفة وزر الخدمات موجود', await u.evaluate("typeof techSheet==='function'&&!document.body.innerText.includes('النقل والتحميل')"))
         ck('عقار بكل سطر', await u.evaluate("(()=>{go('home');return getComputedStyle($('list')).gridTemplateColumns.trim().split(' ').length})()")==1)
+        # hostile rows written straight to the DB must not execute or render
+        try:
+            await u.evaluate("""(()=>{const D=JSON.parse(localStorage.MOCKDB);window.__x=0;
+              D.tables.profiles.find(r=>r.phone==='%s').data.photo='x)" onerror="window.__x=1" a="';
+              D.tables.notifs=D.tables.notifs||[];D.tables.notifs.push({id:'h1',data:{k:'f',to:'%s',from:'%s',pid:'1" onmouseover="window.__x=2" x="',ts:Date.now()}});
+              D.tables.dms=D.tables.dms||[];D.tables.dms.push({id:'h2',data:{k:"1';window.__x=3;'|%s",a:'%s',b:'%s',f:'%s',t:'hi',ts:Date.now()}});
+              D.tables.props.push({id:'h3',data:{id:'1);window.__x=4;(',t:'house',st:'a',title:'x',ok:1,owner:'%s',price:1,photos:[],lat:35,lng:44}});
+              localStorage.MOCKDB=JSON.stringify(D)})()""" % (OWN,U,OWN,U,OWN,U,OWN,OWN))
+            await u.reload(); await W(u, 1500); await login(u, U, '1234'); await u.evaluate("go('notif')"); await W(u, 600); await u.evaluate("go('inbox')"); await W(u, 600); await u.evaluate("go('home')"); await W(u, 600)
+            print(await u.evaluate("JSON.stringify([window.__x,S.props.map(p=>p.id),Object.keys(S.dm),S.nt.map(n=>n.pid)])"))
+            ck('صفوف خبيثة ما تنفذ ولا تنعرض', await u.evaluate("!window.__x&&!S.props.some(p=>String(p.id).includes('window'))&&!Object.keys(S.dm).some(k=>k.includes('window'))&&!S.nt.some(n=>String(n.pid).includes('window'))"))
+            ck('رابط صورة خبيث ينشال', await u.evaluate("(S.users.find(x=>x.phone==='%s')||{}).photo===''" % OWN))
+        except Exception: traceback.print_exc(); ck('hostile rows exception', False)
         ck('لا أخطاء JS', not ERR, ERR)
         await br.close()
     srv.terminate(); print(f'{sum(R)}/{len(R)}'); sys.exit(0 if all(R) else 1)
