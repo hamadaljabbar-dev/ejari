@@ -50,9 +50,9 @@ async def main():
             ck('رجوع لصفحة الطلبات (طلباتي)', 'طلباتي' in await u.evaluate("document.body.innerText"))
             # service request
             await u.evaluate("go('svc')"); await W(u, 400)
-            await u.click('button:has-text("ماء")'); await u.fill('#sv_a', 'كركوك - عرفة'); await u.fill('#sv_n', 'تسريب'); await u.click('button:has-text("إرسال الطلب")'); await W(u, 1500)
+            await u.click('.chips button:has-text("ماء")'); await u.fill('#sv_a', 'كركوك - عرفة'); await u.fill('#sv_n', 'تسريب'); await u.click('.chips button:has-text("كهرباء")'); await u.evaluate("$('la').value='35.47';$('lo').value='44.39'"); await W(u,200); await u.click('button:has-text("إرسال الطلب")'); await W(u, 1500)
             sv = await db(u, "(D.tables.svc||[]).map(r=>r.data)")
-            ck('طلب الصيانة انحفظ', len(sv)==1 and sv[0]['t']=='wt' and sv[0]['st']=='new', sv)
+            ck('طلب الصيانة انحفظ', len(sv)==1 and sv[0]['ks']==['wt','el'] or sv[0]['ks']==['el','wt'] and sv[0]['st']=='new', sv)
             await u.evaluate("go('out')"); await W(u, 800)
             # landlord
             await login(u, OWN, '9999')
@@ -89,6 +89,8 @@ async def main():
             await a.evaluate("go&&0"); await W(a, 300)
             await login(a, '07705020400', '0770') if False else None
         except Exception: pass
+        ck('صفحة النقل القديمة محذوفة وزر الخدمات موجود', await u.evaluate("typeof techSheet==='function'&&!document.body.innerText.includes('النقل والتحميل')"))
+        ck('عقار بكل سطر', await u.evaluate("(()=>{go('home');return getComputedStyle($('list')).gridTemplateColumns.trim().split(' ').length})()")==1)
         ck('لا أخطاء JS', not ERR, ERR)
         await br.close()
     srv.terminate(); print(f'{sum(R)}/{len(R)}'); sys.exit(0 if all(R) else 1)
