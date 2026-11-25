@@ -105,6 +105,12 @@ async def main():
             ck('صفوف خبيثة ما تنفذ ولا تنعرض', await u.evaluate("!window.__x&&!S.props.some(p=>String(p.id).includes('window'))&&!Object.keys(S.dm).some(k=>k.includes('window'))&&!S.nt.some(n=>String(n.pid).includes('window'))"))
             ck('رابط صورة خبيث ينشال', await u.evaluate("(S.users.find(x=>x.phone==='%s')||{}).photo===''" % OWN))
         except Exception: traceback.print_exc(); ck('hostile rows exception', False)
+        try:
+            await u.evaluate("S.cfg.minVer='9.0.0';draw()"); await W(u, 300)
+            ck('نسخة قديمة تنحجب بشاشة تحديث', 'تحديث مطلوب' in await u.evaluate("document.body.innerText"))
+            await u.evaluate("S.cfg.minVer=VER;draw()"); await W(u, 300)
+            ck('النسخة الحالية ما تنحجب', 'تحديث مطلوب' not in await u.evaluate("document.body.innerText"))
+        except Exception: traceback.print_exc(); ck('minVer exception', False)
         ck('لا أخطاء JS', not ERR, ERR)
         await br.close()
     srv.terminate(); print(f'{sum(R)}/{len(R)}'); sys.exit(0 if all(R) else 1)
