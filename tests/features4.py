@@ -1,0 +1,95 @@
+import os
+"""v3.9.24: private family listing, services, maintenance mode, promo keep"""
+import subprocess, sys, time, traceback
+from playwright.async_api import async_playwright
+import asyncio
+DIST = sys.argv[1]; PORT = sys.argv[2]; B = f'http://127.0.0.1:{PORT}/'
+MOCK = open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','tools','mock_supabase.js'), encoding='utf-8').read() + '\n' + open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'mock_ext.js'), encoding='utf-8').read()
+R = []; ERR = []
+def ck(name, ok, d=''):
+    R.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + name + (f' -- {d}' if d and not ok else ''), flush=True)
+OWN = '07799999999'; U = '07711111111'
+async def main():
+    srv = subprocess.Popen(['python3', '-m', 'http.server', PORT, '--bind', '127.0.0.1'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
+    async with async_playwright() as p:
+        br = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        ctx = await br.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
+        async def rsb(r):
+            if 'supabase' in r.request.url: await r.fulfill(status=200, content_type='application/javascript', body=MOCK)
+            else: await r.abort()
+        await ctx.route('**/cdn.jsdelivr.net/**', rsb); await ctx.route('**/fonts.g*/**', lambda r: r.abort()); await ctx.route('**/unpkg.com/**', lambda r: r.abort())
+        ctx.set_default_timeout(8000)
+        async def page(path):
+            pg = await ctx.new_page(); pg.on('pageerror', lambda e: ERR.append(path + ': ' + str(e)))
+            await pg.goto(B + path); await pg.wait_for_timeout(900); return pg
+        W = lambda pg, ms=700: pg.wait_for_timeout(ms)
+        db = lambda pg, expr: pg.evaluate(f"(()=>{{const D=JSON.parse(localStorage.MOCKDB);return {expr}}})()")
+        async def login(pg, ph, pw):
+            await pg.evaluate("LGM='in';SU={};goLogin&&goLogin()"); await W(pg, 300)
+            await pg.fill('#ph', ph); await pg.fill('#pw', pw); await pg.click('button:text-is("دخول")'); await W(pg, 1800)
+        u = await page('')
+        await u.evaluate(f"""(()=>{{localStorage.setItem('ejari_ob','1');localStorage.setItem('ejari_tour2','1');const D=JSON.parse(localStorage.MOCKDB);
+          for(const [ph,pw,n] of [['{OWN}','9999','مكتب الفرات'],['{U}','1234','علي']]){{D.auth[ph]={{pw,id:'uid-'+ph}};D.tables.profiles.push({{id:'uid-'+ph,phone:ph,data:{{phone:ph,name:n,role:'user',uid:D.seq++,ban:0,credit:0,ts:Date.now()}}}})}}
+          D.tables.props=[{{id:'1700000000000',data:{{id:1700000000000,t:'house',st:'a',title:'بيت عائلي',gov:'كركوك',city:'عرفة',price:400000,size:200,phone:'',pv:1,mm:5,mi:1,owner:'{OWN}',desc:'-',lat:35.47,lng:44.39,photos:[],photo:'',ok:1,pd:0,rj:0,ts:Date.now()}}}}];
+          localStorage.MOCKDB=JSON.stringify(D)}})()""")
+        await u.reload(); await W(u, 1200)
+        try:
+            await login(u, U, '1234')
+            await u.evaluate("detail=1700000000000;draw()"); await W(u, 500)
+            txt = await u.evaluate("document.body.innerText")
+            ck('العقار الخاص: زر قدّم طلب', 'قدّم طلب' in txt)
+            ck('العقار الخاص: لا اتصال ولا واتساب', 'اتصال' not in await u.evaluate("document.querySelector('.act').innerText") and not await u.query_selector('.act a[href^="tel:"]') and not await u.query_selector('.act a[href*="wa.me"]'))
+            await u.click('.act button:has-text("قدّم طلب")'); await W(u, 500)
+            await u.fill('#ap_f', '3'); await u.fill('#ap_j', 'معلم'); await u.select_option('#ap_s', '2')
+            await u.click('#sht button:has-text("إرسال الطلب")'); await W(u, 400)
+            ck('يرفض بدون موافقة', not await db(u, "(D.tables.apps||[]).length"))
+            await u.fill('#ap_n', 'علي'); await u.check('#ap_c'); await u.click('#sht button:has-text("إرسال الطلب")'); await W(u, 1500)
+            ap = await db(u, "(D.tables.apps||[]).map(r=>r.data)")
+            ck('الطلب انحفظ مع المؤجر', len(ap)==1 and ap[0]['lo']==OWN and ap[0]['u']==U and ap[0]['fam']==3, ap)
+            ck('إشعار للمؤجر', await db(u, "(D.tables.notifs||[]).some(r=>r.data.k==='ap'&&r.data.to==='%s')" % OWN))
+            ck('رجوع لصفحة الطلبات (طلباتي)', 'طلباتي' in await u.evaluate("document.body.innerText"))
+            # service request
+            await u.evaluate("go('svc')"); await W(u, 400)
+            await u.click('button:has-text("ماء")'); await u.fill('#sv_a', 'كركوك - عرفة'); await u.fill('#sv_n', 'تسريب'); await u.click('button:has-text("إرسال الطلب")'); await W(u, 1500)
+            sv = await db(u, "(D.tables.svc||[]).map(r=>r.data)")
+            ck('طلب الصيانة انحفظ', len(sv)==1 and sv[0]['t']=='wt' and sv[0]['st']=='new', sv)
+            await u.evaluate("go('out')"); await W(u, 800)
+            # landlord
+            await login(u, OWN, '9999')
+            await u.evaluate("go('apps')"); await W(u, 800)
+            ck('المؤجر يشوف الطلب', 'ملاءمة' in await u.evaluate("document.body.innerText"))
+            await u.click('button:has-text("مهتم")'); await W(u, 1500)
+            ap = await db(u, "(D.tables.apps||[]).map(r=>r.data)")
+            ck('المؤجر صار مهتم', ap[0]['st']=='int', ap)
+            ck('رقم المتقدم يظهر بعد الاهتمام', await u.query_selector('a[href="tel:%s"]' % U))
+            await u.evaluate("go('out')"); await W(u, 800)
+            await login(u, U, '1234'); await u.evaluate("go('apps')"); await W(u, 800)
+            ck('المستأجر يشوف الحالة', 'المؤجر مهتم' in await u.evaluate("document.body.innerText"))
+            await u.evaluate("go('notif')"); await W(u, 500)
+            ck('إشعار ردّ المؤجر', 'ردّ المؤجر' in await u.evaluate("document.body.innerText"))
+            # promo keep
+            await u.evaluate("go('add')"); await W(u, 400)
+            await u.fill('#ti', 'عنوان محفوظ'); await u.fill('#pr', '123000')
+            await u.evaluate("keepAdd();go('earn')"); await W(u, 300); await u.evaluate("go('add')"); await W(u, 400)
+            ck('بيانات النشر تبقى بعد البرومو', await u.input_value('#ti')=='عنوان محفوظ' and await u.input_value('#pr')=='123000')
+            # private option in publish form
+            await u.evaluate("togPv()"); ck('خيار عائلة خاصة يفتح حقول', await u.evaluate("$('pvx').style.display")=='block')
+            # maintenance
+            await u.evaluate("S.cfg.maint=1;draw()"); await W(u, 300)
+            ck('رسالة الصيانة تظهر', 'تحت الصيانة' in await u.evaluate("document.body.innerText") and not await u.query_selector('#nav button'))
+            await u.evaluate("S.cfg.maint=0;draw()"); await W(u, 300)
+            ck('رجوع التطبيق بعد الإيقاف', await u.query_selector('#nav button'))
+            # sound toggle
+            await u.evaluate("localStorage.ejari_snd='0'"); ck('الصوت يتوقف', not await u.evaluate("SND()"))
+            await u.evaluate("localStorage.ejari_snd='1'"); ck('الصوت يشتغل', await u.evaluate("SND()"))
+        except Exception: traceback.print_exc(); ck('features4 exception', False)
+        # staff queue
+        try:
+            a = await page('cs/'); await a.evaluate("localStorage.setItem('ejari_ob','1')")
+            await a.evaluate("go&&0"); await W(a, 300)
+            await login(a, '07705020400', '0770') if False else None
+        except Exception: pass
+        ck('لا أخطاء JS', not ERR, ERR)
+        await br.close()
+    srv.terminate(); print(f'{sum(R)}/{len(R)}'); sys.exit(0 if all(R) else 1)
+asyncio.run(main())

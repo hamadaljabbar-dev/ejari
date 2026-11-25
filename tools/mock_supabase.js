@@ -40,6 +40,8 @@
             if (t === 'dms') return r.data.a === me || r.data.b === me;
             if (t === 'reads') return r.data.by === me || r.data.to === me || staff();
             if (t === 'pays' || t === 'activity' || t === 'logs' || t === 'secret') return role() === 'admin' || r.data.user === me || r.data.p === me;
+            if (t === 'apps') return r.data.u === me || r.data.lo === me || staff();
+            if (t === 'svc') return r.data.u === me || staff();
             return true;
           });
           if (st.rng) out = out.slice(st.rng[0], st.rng[1] + 1);
@@ -53,6 +55,8 @@
             if (t === 'props' && !staff()) Object.assign(d, { owner: me, ok: 0, pd: 1, rj: 0 });
             if (t === 'msgs') { if (staff() && d.th !== me) Object.assign(d, { f: 'a', by: me }); else Object.assign(d, { f: 'u', th: me }); }
             if (t === 'notifs' && !staff()) d.from = me;
+            if (t === 'apps') { const pr = T(db, 'props').find(x => x.id === String(d.pid)); if (!pr) continue; Object.assign(d, { u: me, lo: pr.data.owner, st: 'new' }); }
+            if (t === 'svc') Object.assign(d, { u: me, st: 'new' });
             if (t === 'reads') Object.assign(d, { by: me, ts: Date.now() });
             rows.push({ id: r.id, data: d });
           }
@@ -64,6 +68,8 @@
             const d = JSON.parse(JSON.stringify(st.val.data));
             if (t === 'profiles' && r.phone === me) Object.assign(d, { role: r.data.role, ban: r.data.ban, uid: r.data.uid });
             if (t === 'props' && !staff()) Object.assign(d, { ok: r.data.ok, owner: r.data.owner });
+            if (t === 'apps') { const o = r.data; if (o.lo === me) Object.assign(d, o, { st: d.st, rs: d.rs || '' }); else Object.assign(d, o, { sh: d.sh || o.sh }); }
+            if (t === 'svc') { const o = r.data; if (staff()) Object.assign(d, o, { st: d.st }); else Object.assign(d, o, { st: d.st === 'cx' ? 'cx' : o.st }); }
             if (t === 'reads') Object.assign(d, { by: me, ts: Date.now() });
             r.data = d;
           }
