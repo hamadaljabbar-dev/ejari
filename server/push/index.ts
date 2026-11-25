@@ -30,6 +30,7 @@ const TITLE: Record<string, string> = {
   a: "✅ تمت الموافقة على إعلانك", x: "❌ إعلانك يحتاج تعديل", s: "💬 رد من خدمة العملاء", m: "💬 رسالة جديدة",
   l: "❤️ أحد أعجبه إعلانك", f: "👤 متابع جديد", n: "🏠 إعلان جديد ممن تتابعهم",
   msg: "💬 رسالة دعم جديدة", pend: "🕒 إعلان ينتظر المراجعة", rep: "🚩 بلاغ جديد على إعلان", ann: "📣 إيجاري", ss: "🔔 إعلان جديد يطابق بحثك",
+  ap: "👨‍👩‍👧 طلب جديد على عقارك", as: "📩 ردّ المؤجر على طلبك", sv: "🛠️ تحديث طلب الصيانة", svn: "🛠️ طلب صيانة جديد",
 };
 const BODY: Record<string, string> = {
   a: "صار إعلانك منشور ويشوفه الكل", m: "افتح التطبيق حتى تشوف الرسالة", l: "افتح التطبيق للتفاصيل", f: "افتح التطبيق للتفاصيل", n: "افتح التطبيق حتى تشوفه",
@@ -62,7 +63,10 @@ Deno.serve(async (req) => {
     const { data: subs } = await q;
     if (!subs?.length) return json({ sent: 0 });
     const list = subs as any[];
-    let body = String(p.t || BODY[k] || "افتح التطبيق للتفاصيل");
+    let body = String((k === "as" || k === "sv") ? "" : (p.t || BODY[k] || "افتح التطبيق للتفاصيل"));
+    if (k === "ap") body = "افتح طلبات العائلة الخاصة حتى تشوف المتقدم";
+    if (k === "as") body = "افتح التطبيق حتى تشوف الرد";
+    if (k === "sv") body = p.t === "done" ? "تم إنجاز طلبك" : "بدأنا بتنفيذ طلبك";
     if ((k === "m" || k === "f" || k === "l") && p.from) { const n = (await names([p.from]))[p.from]; if (n) body = (k === "m" ? "من " + n + ": افتح التطبيق حتى تشوف الرسالة" : n + " — " + body); }
     if (k === "msg" && p.th) { const n = (await names([p.th]))[p.th]; if (n) body = n + ": " + body; }
     const title = String(p.title ? "📣 " + p.title : TITLE[k] || "إيجاري");
@@ -70,7 +74,7 @@ Deno.serve(async (req) => {
     let sent = 0;
     await Promise.all(list.map(async (r) => {
       const base = p.staff ? (r.sub?.app || "cs/") : "";
-      const url = base + (k === "s" ? "?a=chat" : k === "m" ? "?a=inbox" : k === "msg" ? "?a=chat" : k === "pend" || k === "rep" ? "?a=rev" : p.pid ? "?p=" + p.pid : "");
+      const url = base + (k === "s" ? "?a=chat" : k === "m" ? "?a=inbox" : k === "msg" ? "?a=chat" : k === "ap" || k === "as" ? "?a=apps" : k === "sv" ? "?a=svc" : k === "svn" ? "?a=svq" : k === "pend" || k === "rep" ? "?a=rev" : p.pid ? "?p=" + p.pid : "");
       const msg = JSON.stringify({ title, body: body.slice(0, 180), url, tag: k + (p.pid || p.th || "") });
       try {
         await s.subscribe({ endpoint: r.sub.endpoint, keys: r.sub.keys }).pushTextMessage(msg, { ttl: 86400 } as any);
