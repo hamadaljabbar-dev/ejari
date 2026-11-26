@@ -24,6 +24,8 @@
       const api = {
         select() { return api; },
         range(a, b) { st.rng = [a, b]; return api; },
+        gte(c, v) { st.filters.push(r => (r.updated_at || '') >= v); return api; },
+        order() { return api; },
         eq(c, v) { st.filters.push(r => (c === 'phone' ? r.phone : r.id) === v); return api; },
         in(c, vs) { st.filters.push(r => vs.includes(r.id)); return api; },
         insert(rows) { st.op = 'insert'; st.rows = rows; return api; },
@@ -61,7 +63,7 @@
             if (t === 'apps') { const pr = T(db, 'props').find(x => x.id === String(d.pid)); if (!pr) continue; Object.assign(d, { u: me, lo: pr.data.owner, st: 'new' }); T(db, 'notifs').push({ id: 'ap_' + r.id, data: { k: 'ap', to: d.lo, from: me, pid: d.pid, ts: Date.now() } }); }
             if (t === 'svc') Object.assign(d, { u: me, st: 'new' });
             if (t === 'reads') Object.assign(d, { by: me, ts: Date.now() });
-            rows.push({ id: r.id, data: d });
+            rows.push({ id: r.id, data: d, updated_at: new Date().toISOString() });
           }
           store(db, [t]); return { error: null };
         }
@@ -74,7 +76,7 @@
             if (t === 'apps') { const o = r.data; if (o.lo === me) Object.assign(d, o, { st: d.st, rs: d.rs || '' }); else Object.assign(d, o, { sh: d.sh || o.sh }); }
             if (t === 'svc') { const o = r.data; if (staff()) Object.assign(d, o, { st: d.st }); else Object.assign(d, o, { st: d.st === 'cx' ? 'cx' : o.st }); }
             if (t === 'reads') Object.assign(d, { by: me, ts: Date.now() });
-            r.data = d;
+            r.data = d; r.updated_at = new Date().toISOString();
           }
           store(db, [t]); return { error: null };
         }

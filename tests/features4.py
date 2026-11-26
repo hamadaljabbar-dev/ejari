@@ -122,6 +122,20 @@ async def main():
             await u.evaluate("bioOff();draw()"); await W(u, 300)
             ck('بدون قفل يرجع التطبيق', await u.query_selector('#nav button') is not None)
         except Exception: traceback.print_exc(); ck('ui exception', False)
+        try:
+            # delta sync: after a full pull only changed rows come back, and untouched rows survive
+            await u.evaluate("(()=>{const D=JSON.parse(localStorage.MOCKDB);D.tables.props.forEach(r=>r.updated_at='2020-01-01T00:00:00.000Z');localStorage.MOCKDB=JSON.stringify(D)})()")
+            await u.evaluate("window.__fa=[];const o=fetchAll;fetchAll=async function(t,s){window.__fa.push([t,s||'']);return o(t,s)};pull('props',true)"); await W(u, 800)
+            await u.evaluate("window.__fa=[]"); 
+            await u.evaluate("(()=>{const D=JSON.parse(localStorage.MOCKDB);D.tables.props.push({id:'1800000000001',data:{id:1800000000001,t:'house',st:'a',title:'جديد دلتا',gov:'كركوك',city:'عرفة',price:1,size:1,phone:'07700000000',owner:'%s',desc:'-',lat:35,lng:44,photos:[],photo:'',ok:1,pd:0,rj:0,ts:Date.now()},updated_at:new Date(Date.now()+5000).toISOString()});localStorage.MOCKDB=JSON.stringify(D)})()" % OWN)
+            n0 = await u.evaluate("S.props.length")
+            await u.evaluate("pull('props')"); await W(u, 800)
+            fa = await u.evaluate("window.__fa")
+            ck('السحب التالي دلتا (مع علامة وقت)', fa and fa[0][0]=='props' and fa[0][1]!='', fa)
+            ck('الصف الجديد انضاف والباقي بقى', await u.evaluate("S.props.length")==n0+1 and await u.evaluate("S.props.some(p=>p.id==1800000000001)"))
+            await u.evaluate("dropRow('props','1800000000001')")
+            ck('حذف لحظي بدون سحب', not await u.evaluate("S.props.some(p=>p.id==1800000000001)"))
+        except Exception: traceback.print_exc(); ck('delta exception', False)
         ck('لا أخطاء JS', not ERR, ERR)
         await br.close()
     srv.terminate(); print(f'{sum(R)}/{len(R)}'); sys.exit(0 if all(R) else 1)
