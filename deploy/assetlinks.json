@@ -1,8 +1,11 @@
 [{
-      "relation": ["delegate_permission/common.handle_all_urls"],
-      "target": {
-        "namespace": "android_app",
-        "package_name": "iq.ejari.app",
-        "sha256_cert_fingerprints": ["8A:7B:25:2C:54:83:2D:B1:6B:83:7E:5F:AC:78:40:BB:BE:73:A0:A8:06:36:1A:6E:98:EE:C3:28:CE:D7:9D:A0"]
-      }
-    }]
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "iq.ejari.app",
+    "sha256_cert_fingerprints": [
+      "69:71:5C:11:17:E8:41:00:88:2D:B4:4E:0F:84:9F:72:C7:A6:99:27:D4:0D:23:E6:A2:B9:9A:DE:C0:3A:11:4D",
+      "8A:7B:25:2C:54:83:2D:B1:6B:83:7E:5F:AC:78:40:BB:BE:73:A0:A8:06:36:1A:6E:98:EE:C3:28:CE:D7:9D:A0"
+    ]
+  }
+}]
