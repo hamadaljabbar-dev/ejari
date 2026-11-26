@@ -245,16 +245,16 @@ main,.ro,#shl,.npp{-webkit-overflow-scrolling:touch}
 @media (max-width:480px){.card{box-shadow:0 4px 14px #00000022,inset 0 1px 0 var(--glasshi)}}
 
 .stk{position:relative;height:340px;margin:26px 8px 0}.stc{position:absolute;inset-inline:0;top:calc(var(--i)*92px);height:150px;border-radius:26px;padding:18px 20px;display:flex;align-items:flex-start;justify-content:space-between;box-shadow:0 8px 26px #0005;animation:stcin .6s cubic-bezier(.2,1.2,.4,1) both;animation-delay:calc(var(--i)*.14s);z-index:calc(var(--i) + 1)}.stc h3{margin:0 0 2px;font-size:30px;text-align:end}.stc span{font-size:13px;opacity:.8;display:block;text-align:end}.stn{font-size:34px;font-family:var(--fh)}@keyframes stcin{from{opacity:0;transform:translateY(40px) scale(.94)}}
-nav.nv2{inset-inline:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));height:62px;border-radius:26px;background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border:1px solid #C9A96A44;box-shadow:0 10px 30px #0007;padding:0;align-items:center;pointer-events:auto}
+nav.nv2{inset-inline:22px;bottom:calc(8px + env(safe-area-inset-bottom,0px));height:50px;border-radius:22px;background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border:1px solid #C9A96A44;box-shadow:0 10px 30px #0007;padding:0;align-items:center;pointer-events:auto}
 nav.nv2 button{flex:1;height:100%;justify-content:center;padding:0;gap:0;position:relative;color:#9da7b8;overflow:visible}
-nav.nv2 button span:not(.bdg){position:absolute;bottom:5px;font-size:10px;opacity:0;transform:translateY(4px);transition:.25s;white-space:nowrap}
+nav.nv2 button span:not(.bdg){position:absolute;bottom:3px;font-size:9px;opacity:0;transform:translateY(4px);transition:.25s;white-space:nowrap}
 nav.nv2 button svg{transition:transform .3s cubic-bezier(.3,1.4,.5,1),background .25s,box-shadow .25s;border-radius:50%;box-sizing:border-box;filter:none}
 nav.nv2 button.on{color:#C9A96A;text-shadow:none}
 nav.nv2 button.on::before{display:none}
 nav.nv2 button.on span:not(.bdg){opacity:1;transform:none}
-nav.nv2 button.on svg{width:50px;height:50px;padding:13px;transform:translateY(-20px);background:linear-gradient(145deg,#E6C885,#C9A96A);color:#2e220c;box-shadow:0 0 0 6px var(--bg),0 8px 18px #0007}
+nav.nv2 button.on svg{width:42px;height:42px;padding:11px;transform:translateY(-15px);background:linear-gradient(145deg,#E6C885,#C9A96A);color:#2e220c;box-shadow:0 0 0 5px var(--bg),0 6px 14px #0007}
 nav.nv2 button.pl:not(.on) svg{color:#C9A96A;animation:none}
-nav.nv2 .bdg{top:8px}
+nav.nv2 .bdg{top:4px}nav.nv2 button svg{width:20px;height:20px}
 [data-theme=light] nav.nv2{background:color-mix(in srgb,#fff 88%,transparent);border-color:#8a6d2f33;box-shadow:0 10px 28px #0a2b3322}
 [data-theme=light] nav.nv2 button{color:#6b7280}[data-theme=light] nav.nv2 button.on{color:#8a6d2f}
 </style></head><body><main id="app"></main><nav id="nav"></nav><header id="tb" class="tbar"></header><div id="np"></div>
@@ -442,7 +442,7 @@ function dismissN(r){const me=S.me.phone,k=r.dataset.k,p=r.dataset.p,f=r.dataset
 const sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone,D=L('ejari_devs');if(!D[id]||(sa&&!D[id].i)){D[id]=Object.assign(D[id]||{t:Date.now()},{i:sa?1:0});Sv('ejari_devs',D)}
 addEventListener('appinstalled',()=>{const D=L('ejari_devs');(D[id]=D[id]||{t:Date.now()}).i=1;Sv('ejari_devs',D)});
 const hb=()=>{if(document.hidden)return;const H=L('ejari_hb'),n=Date.now();Object.keys(H).forEach(k=>{if(n-H[k].t>6e5)delete H[k]});H[id]={t:n,u:(typeof S!=='undefined'&&S.me&&!S.me.guest)?S.me.phone:''};Sv('ejari_hb',H)};hb();setInterval(hb,30000);document.addEventListener('visibilitychange',hb)}catch(_){}})();
-const VER='3.9.41',GOV=['بغداد','البصرة','نينوى','أربيل','السليمانية','دهوك','كركوك','الأنبار','ديالى','صلاح الدين','بابل','كربلاء','النجف','واسط','ميسان','ذي قار','المثنى','القادسية'];let OBS=ADMINAPP||localStorage.getItem('ejari_ob')?0:1,TS=0,TL=[],TLR=0;
+const VER='3.9.42',GOV=['بغداد','البصرة','نينوى','أربيل','السليمانية','دهوك','كركوك','الأنبار','ديالى','صلاح الدين','بابل','كربلاء','النجف','واسط','ميسان','ذي قار','المثنى','القادسية'];let OBS=ADMINAPP||localStorage.getItem('ejari_ob')?0:1,TS=0,TL=[],TLR=0;
 const LC={ar:['AR','Arabic'],ku:['KU','Kurdish'],tr:['TR','Turkish'],en:['EN','English']};let OBP=0;
 function obIntro(){const C=[['01','ابحث','آلاف العقارات بكل المحافظات','#dbeee9','#0a2b33'],['02','تواصل','قدّم طلبك وتحدّث مع المؤجر مباشرة','#12474f','#f6f4ee'],['03','خدمات','صيانة ونقل لبيتك بطلب واحد','#C9A96A','#2e220c']];return `<div class="ob"><div class="obh"><h1>شنو تلكى بإيجاري</h1></div><div class="stk">${C.map((c,i)=>`<div class="stc" style="background:${c[3]};color:${c[4]};--i:${i}"><b class="stn">${c[0]}</b><div><h3>${c[1]}</h3><span>${c[2]}</span></div></div>`).join('')}</div><div class="obf"><button onclick="obDone()">ابدأ</button></div></div>`}
 function ob(){if(OBI)return obIntro();const an=OBP!==OBS?' an':'',cur=S.lang||'ar',lg=S.cfg.logo?`<img src="${S.cfg.logo}" alt="">`:`<span class="em">${ic('home',34)}</span>`;return `<div class="ob${an}"><div class="obh">${lg}<h1>إيجاري</h1><p class="m">منصة العقارات في العراق</p></div><h2>اختر لغتك</h2><p class="m" translate="no">Choose your language</p><div class="lcs">${LANGS.map(([k,v])=>`<div class="lc ${cur==k?'on':''}" onclick="obL('${k}')"><span class="lb" translate="no">${LC[k][0]}</span><div translate="no"><b>${v}</b><small>${LC[k][1]}</small></div><i class="ck">${ic('chk',16)}</i></div>`).join('')}</div><div class="obf"><button onclick="obDone()">متابعة</button></div></div>`}
