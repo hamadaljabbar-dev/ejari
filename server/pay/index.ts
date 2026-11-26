@@ -51,10 +51,19 @@ Deno.serve(async (req) => {
 
   try {
     if (action === "init") {
+      // must be a signed-in, non-banned user; the payer identity comes from the token, never from the body
+      const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      const { data: au } = await sb.auth.getUser(tok);
+      if (!au?.user) return J({ error: "auth" }, 401);
+      const { data: pf } = await sb.from("profiles").select("phone,data").eq("id", au.user.id).maybeSingle();
+      if (!pf || Number((pf.data as Record<string, unknown>)?.ban) === 1) return J({ error: "auth" }, 401);
+      const { count: recent } = await sb.from("pays").select("id", { count: "exact", head: true })
+        .eq("data->>user", pf.phone).gt("data->>ts", String(Date.now() - 3600e3));
+      if ((recent || 0) >= 5) return J({ error: "rate" }, 429);
       const amount = Math.floor(Number(body.amount) || 0);
       const name = String(body.name || "").slice(0, 80);
       const phone = String(body.phone || "");
-      const user = String(body.user || phone);
+      const user = String(pf.phone);
       const gateway = body.gateway === "qi" ? "qi" : "zaincash";
       if (amount < 1000 || !name || !/^07\d{9}$/.test(phone)) return J({ error: "invalid" }, 400);
       const ref = "P" + Date.now() + Math.random().toString(36).slice(2, 6);
