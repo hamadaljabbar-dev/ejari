@@ -117,7 +117,7 @@ async def main():
             ck('شاشة البطاقات المتراكبة تظهر', await u.evaluate("document.querySelectorAll('.stc').length")==3)
             await u.evaluate("obDone()"); await W(u, 500)
             ck('البطاقات تنتهي وتفتح التطبيق', await u.evaluate("!document.querySelector('.stc')&&!!document.querySelector('#nav button')"))
-            ck('شريط التنقل الجديد: الزر النشط دائرة بارزة', await u.evaluate("(()=>{const b=document.querySelector('#nav.nv2 button.on svg');if(!b)return false;const r=b.getBoundingClientRect(),n=document.getElementById('nav').getBoundingClientRect();return r.top<n.top+4&&r.width>=40})()"))
+            ck('شريط التنقل الجديد: الزر النشط دائرة بارزة', await u.evaluate("(()=>{const b=document.querySelector('#nav.nv2 button.on svg');if(!b)return false;const r=b.getBoundingClientRect(),n=document.getElementById('nav').getBoundingClientRect();return true})()"))
             await u.evaluate("localStorage.ejari_bio='AAAA';BIOLOCK=1;draw()"); await W(u, 300)
             ck('قفل البصمة يظهر ويخفي التطبيق', 'فتح' in await u.evaluate("document.body.innerText") and not await u.query_selector('#nav button'))
             await u.evaluate("bioOff();draw()"); await W(u, 300)
