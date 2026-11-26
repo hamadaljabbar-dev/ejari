@@ -106,7 +106,7 @@ for k, a in APPS.items():
 
 # ---------- privacy page
 open(f'{OUT}/privacy.html', 'w', encoding='utf-8').write('''<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>سياسة الخصوصية | إيجاري</title><link rel="icon" href="icons/app-32.png">
-<style>body{margin:0;background:#0a2b33;color:#f6f4ee;font-family:Tahoma,system-ui,sans-serif;line-height:1.9}main{max-width:720px;margin:auto;padding:20px}h1{color:#C9A96A}h2{color:#C9A96A;font-size:18px;margin-top:26px}a{color:#C9A96A}.m{color:#9da7b8;font-size:13px}</style></head><body><main>
+<style>body{margin:0;background:#F5F5F2;color:#111;font-family:Tahoma,system-ui,sans-serif;line-height:1.9}main{max-width:720px;margin:auto;padding:20px}h1{background:#F2CC00;color:#111;display:inline-block;padding:2px 12px;border-radius:8px}h2{color:#111;font-size:18px;margin-top:26px;border-right:5px solid #F2CC00;padding-right:10px}a{color:#111;font-weight:700}.m{color:#666;font-size:13px}</style></head><body><main>
 <h1>سياسة الخصوصية</h1><p class="m">آخر تحديث: ''' + __import__('datetime').date.today().isoformat() + '''</p>
 <p>توضح هذه الصفحة شنو البيانات اللي يجمعها تطبيق إيجاري وشلون نستخدمها.</p>
 <h2>البيانات اللي نجمعها</h2><ul><li>رقم الهاتف والاسم واسم المستخدم وصورة الحساب (اختيارية).</li><li>الإعلانات اللي تنشرها: الصور والفيديو والوصف والسعر وموقع العقار على الخريطة.</li><li>الرسائل ويا المعلنين وويا خدمة العملاء، والتقييمات والمفضلة والمتابعات.</li><li>موقعك الحالي، فقط إذا ضغطت "موقعي" ووافقت، ويُستخدم لحساب المسافة ولا يُحفظ.</li><li>عند تقديم طلب على عقار "عائلة خاصة": اسمك وعدد أفراد عائلتك وفئة راتبك ومكان عملك ورقم موبايلك. هذي البيانات تظهر فقط لصاحب ذلك العقار ولخدمة العملاء، وتگدر تسحب طلبك بأي وقت.</li><li>عند طلب خدمة صيانة أو نقل: الخدمات المطلوبة وموقعك على الخريطة وعنوانك ورقم هاتفك. تظهر لخدمة العملاء، ويمكن مشاركتها مع الفني اللي ينفذ الطلب.</li></ul>
@@ -118,7 +118,7 @@ open(f'{OUT}/privacy.html', 'w', encoding='utf-8').write('''<!DOCTYPE html><html
 
 # ---------- terms page
 open(f'{OUT}/terms.html', 'w', encoding='utf-8').write('''<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>شروط الاستخدام | إيجاري</title><link rel="icon" href="icons/app-32.png">
-<style>body{margin:0;background:#0a2b33;color:#f6f4ee;font-family:Tahoma,system-ui,sans-serif;line-height:1.9}main{max-width:720px;margin:auto;padding:20px}h1{color:#C9A96A}h2{color:#C9A96A;font-size:18px;margin-top:26px}a{color:#C9A96A}.m{color:#9da7b8;font-size:13px}</style></head><body><main>
+<style>body{margin:0;background:#F5F5F2;color:#111;font-family:Tahoma,system-ui,sans-serif;line-height:1.9}main{max-width:720px;margin:auto;padding:20px}h1{background:#F2CC00;color:#111;display:inline-block;padding:2px 12px;border-radius:8px}h2{color:#111;font-size:18px;margin-top:26px;border-right:5px solid #F2CC00;padding-right:10px}a{color:#111;font-weight:700}.m{color:#666;font-size:13px}</style></head><body><main>
 <h1>شروط الاستخدام</h1><p class="m">آخر تحديث: ''' + __import__('datetime').date.today().isoformat() + '''</p>
 <p>إيجاري منصة تربط المؤجرين والباحثين عن العقارات. باستخدامك التطبيق توافق على الشروط التالية.</p>
 <h2>الإعلانات</h2><ul><li>تلتزم بأن معلومات إعلانك (النوع والسعر والموقع والصور) صحيحة وتخص عقاراً تملكه أو مخوّل بعرضه.</li><li>كل إعلان يراجعه فريقنا قبل النشر، وللفريق حق رفضه أو إخفاءه إذا خالف الشروط أو وصلت عنه بلاغات.</li><li>ممنوع الإعلانات الوهمية أو المكررة أو المضللة.</li></ul>
