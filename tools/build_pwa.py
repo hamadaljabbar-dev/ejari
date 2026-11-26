@@ -91,7 +91,7 @@ for k, a in APPS.items():
     open(f"{OUT}/{a['dir']}index.html", 'w', encoding='utf-8').write(h)
     m = dict(id=f"/{a['dir']}", name=a['full'], short_name=a['T'], description=a['desc'], lang='ar', dir='rtl',
              start_url='./', scope='./', display='standalone', orientation='portrait',
-             background_color='#0a2b33', theme_color='#0a2b33', categories=['lifestyle', 'business'] if k == 'app' else ['business', 'productivity'],
+             background_color='#F5F5F2', theme_color='#F2CC00', categories=['lifestyle', 'business'] if k == 'app' else ['business', 'productivity'],
              icons=[{'src': f'{P}icons/{k}-192.png', 'sizes': '192x192', 'type': 'image/png', 'purpose': 'any'},
                     {'src': f'{P}icons/{k}-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any'},
                     {'src': f'{P}icons/{k}-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}])
