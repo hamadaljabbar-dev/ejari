@@ -47,6 +47,15 @@ async def main():
             await u.evaluate("document.getElementById('gch').remove()")
             css=await u.evaluate("[...document.querySelectorAll('style')].map(s=>s.textContent).join('').match(/html\\.rlm \\.tbar \\.backb\\{[^}]*\\}/)[0]")
             ck('سهم الريلز فوق مو تحت', 'bottom:auto' in css and 'safe-area-inset-top' in css, css)
+            await u.evaluate("S.me={phone:'07711111111',role:'user',name:'ت'};detail=null;tab='home';draw()");await u.wait_for_timeout(400)
+            async def sw(dx,y=500):
+                await u.evaluate(f"(()=>{{const t=document.querySelector('main')||document.body;const mk=(ty,x)=>{{const o=new Touch({{identifier:1,target:t,clientX:x,clientY:{y},pageX:x,pageY:{y}}});t.dispatchEvent(new TouchEvent(ty,{{touches:ty=='touchend'?[]:[o],changedTouches:[o],bubbles:true,cancelable:true}}))}};mk('touchstart',200);mk('touchmove',{200+dx}/1);mk('touchend',{200+dx})}})()");await u.wait_for_timeout(500)
+            await sw(-120);ck('سحب لليسار يفتح الصفحة التالية ', await u.evaluate("tab")!='home', await u.evaluate("tab"))
+            await u.evaluate("tab='fav';draw()");await u.wait_for_timeout(300)
+            await sw(120);ck('سحب لليمين يرجع للسابقة', await u.evaluate("tab")=='inbox', await u.evaluate("tab"))
+            await u.evaluate("tab='fav';draw()");await u.wait_for_timeout(300)
+            await sw(-30);ck('سحبة قصيرة ما تنتقل', await u.evaluate("tab")=='fav')
+            await sw(-120,y=500)
         except Exception:
             ck('سيناريو',False,traceback.format_exc()[-500:])
         ck('لا أخطاء JS',not ERR,str(ERR))
