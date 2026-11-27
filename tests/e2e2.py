@@ -61,7 +61,7 @@ async def main():
         async def logout(pg): await pg.evaluate("go('out')"); await W(pg, 900)
         async def publish(pg, title, price, promo=''):
             await pg.evaluate("go('add')"); await W(pg, 500)
-            await pg.fill('#ti', title); await pg.fill('#pr', str(price))
+            await pg.fill('#ti', title); await pg.evaluate("if(document.getElementById('pt')&&!document.getElementById('pt').disabled)document.getElementById('pt').value='o'"); await pg.fill('#pr', str(price))
             await pg.set_input_files('label.btn:has-text("من المعرض") input', PNG); await W(pg, 1200)
             if promo: await pg.fill('#pc', promo)
             await pg.click('button:has-text("وانشر")'); await yes(pg); await W(pg, 2200)
@@ -114,7 +114,7 @@ async def main():
         try:
             before = await db(u, "D.tables.props.length")
             await u.evaluate("go('add')"); await W(u, 500)
-            await u.fill('#ti', 'ضغط مزدوج'); await u.fill('#pr', '100000')
+            await u.fill('#ti', 'ضغط مزدوج'); await u.evaluate("if(document.getElementById('pt')&&!document.getElementById('pt').disabled)document.getElementById('pt').value='o'"); await u.fill('#pr', '100000')
             await u.evaluate("pub();pub();pub();0"); await yes(u); await W(u, 2500)
             n = await db(u, "D.tables.props.filter(r=>r.data.title==='ضغط مزدوج').length")
             ck('publish', 'الضغط المتكرر على «انشر» ما يكرر الإعلان', n <= 1, n)
@@ -124,12 +124,12 @@ async def main():
         # ---------------------------------------------------------------- validation
         try:
             await u.evaluate("go('add')"); await W(u, 400)
-            await u.fill('#ti', ''); await u.fill('#pr', '100000'); await u.click('button:has-text("وانشر")'); await W(u, 600)
+            await u.fill('#ti', ''); await u.evaluate("if(document.getElementById('pt')&&!document.getElementById('pt').disabled)document.getElementById('pt').value='o'"); await u.fill('#pr', '100000'); await u.click('button:has-text("وانشر")'); await W(u, 600)
             ck('publish', 'رفض النشر بدون عنوان', any('أكمل' in t for t in await T(u)), await T(u))
-            await u.fill('#ti', 'بدون صور'); await u.fill('#pr', '120000'); await u.click('button:has-text("وانشر")'); await yes(u); await W(u, 2200)
+            await u.fill('#ti', 'بدون صور'); await u.evaluate("if(document.getElementById('pt')&&!document.getElementById('pt').disabled)document.getElementById('pt').value='o'"); await u.fill('#pr', '120000'); await u.click('button:has-text("وانشر")'); await yes(u); await W(u, 2200)
             ck('publish', 'النشر بدون صور ممكن (اختياري)', await db(u, "D.tables.props.some(r=>r.data.title==='بدون صور')"))
             await u.evaluate("go('add')"); await W(u, 400)
-            await u.fill('#ti', 'سعر سالب'); await u.fill('#pr', '-5'); await u.click('button:has-text("وانشر")'); await yes(u); await W(u, 1800)
+            await u.fill('#ti', 'سعر سالب'); await u.evaluate("if(document.getElementById('pt')&&!document.getElementById('pt').disabled)document.getElementById('pt').value='o'"); await u.fill('#pr', '-5'); await u.click('button:has-text("وانشر")'); await yes(u); await W(u, 1800)
             ck('publish', 'رفض السعر السالب', not await db(u, "D.tables.props.some(r=>r.data.title==='سعر سالب')"))
         except Exception:
             ck('publish', 'سيناريو التحقق من الحقول', False, traceback.format_exc()[-300:])

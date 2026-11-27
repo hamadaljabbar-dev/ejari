@@ -4,6 +4,7 @@ DIST=sys.argv[1]; PORT=sys.argv[2]; B=f'http://127.0.0.1:{PORT}/'
 D=os.path.dirname(os.path.abspath(__file__))
 MOCK=open(D+'/../tools/mock_supabase.js',encoding='utf-8').read()+'\n'+open(D+'/mock_ext.js',encoding='utf-8').read()
 R=[];ERR=[]
+subprocess.run(['ffmpeg','-loglevel','error','-y','-f','lavfi','-i','testsrc=size=320x160:rate=10','-t','3','-pix_fmt','yuv420p',os.path.join(DIST,'t.mp4')])
 def ck(n,ok,d=''):
     R.append(bool(ok));print(('PASS ' if ok else 'FAIL ')+n+(f' -- {d}' if d and not ok else ''),flush=True)
 async def main():
@@ -60,5 +61,5 @@ async def main():
             ck('سيناريو',False,traceback.format_exc()[-500:])
         ck('لا أخطاء JS',not ERR,str(ERR))
         await br.close()
-    srv.terminate();print(f"{sum(R)}/{len(R)}")
+    srv.terminate();os.path.exists(os.path.join(DIST,'t.mp4')) and os.remove(os.path.join(DIST,'t.mp4'));print(f"{sum(R)}/{len(R)}")
 asyncio.run(main())

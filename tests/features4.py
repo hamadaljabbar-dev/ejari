@@ -70,7 +70,7 @@ async def main():
             ck('إشعار ردّ المؤجر', 'ردّ المؤجر' in await u.evaluate("document.body.innerText"))
             # promo keep
             await u.evaluate("go('add')"); await W(u, 400)
-            await u.fill('#ti', 'عنوان محفوظ'); await u.fill('#pr', '123000')
+            await u.fill('#ti', 'عنوان محفوظ'); await u.evaluate("if(document.getElementById('pt')&&!document.getElementById('pt').disabled)document.getElementById('pt').value='o'"); await u.fill('#pr', '123000')
             await u.evaluate("keepAdd();go('earn')"); await W(u, 300); await u.evaluate("go('add')"); await W(u, 400)
             ck('بيانات النشر تبقى بعد البرومو', await u.input_value('#ti')=='عنوان محفوظ' and await u.input_value('#pr')=='123000')
             # private option in publish form

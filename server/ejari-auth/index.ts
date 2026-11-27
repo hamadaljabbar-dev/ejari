@@ -210,6 +210,13 @@ Deno.serve(async (req) => {
     if (Number(me.data.ban) === 1) return fail("banned", 403);
     const role = me.data.role, staff = role === "admin" || role === "cs", isAdmin = role === "admin";
 
+    if (a === "verify-pw") {
+      // re-authentication before signing a contract; shares the sign-in lockout
+      if (await lockedFor(me.phone)) return fail("locked", 429);
+      if (!(await session(me.phone, pw))) { await noteFail(me.phone); return fail("bad_old"); }
+      await admin.from("login_fail").delete().eq("id", me.phone);
+      return json({ ok: true });
+    }
     if (a === "change-pw") {
       if (pw.length < 4) return fail("short_pw");
       if (b.old !== undefined && !(await session(me.phone, String(b.old)))) return fail("bad_old");

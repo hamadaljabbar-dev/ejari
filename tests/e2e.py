@@ -65,7 +65,7 @@ async def main():
         me = lambda pg: pg.evaluate("S.me&&!S.me.guest?S.me.phone:null")
         async def publish(pg, title, price):
             await pg.evaluate("go('add')"); await W(pg, 500)
-            await pg.fill('#ti', title); await pg.fill('#pr', str(price))
+            await pg.fill('#ti', title); await pg.evaluate("if(document.getElementById('pt')&&!document.getElementById('pt').disabled)document.getElementById('pt').value='o'"); await pg.fill('#pr', str(price))
             await pg.set_input_files('label.btn:has-text("من المعرض") input', PNG); await W(pg, 1200)
             await pg.click('button[onclick="pub()"]'); await yes(pg); await W(pg, 2200)
 
