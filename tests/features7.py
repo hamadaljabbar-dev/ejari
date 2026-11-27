@@ -45,15 +45,15 @@ async def main():
               S.props=[mk(1,'o'),mk(2,'f'),mk(3,'b',{pp:'sale',sd:'m',wa:'',el:''}),mk(4,'')];S.me={guest:1};tab='home';detail=null;F.pt='';draw()})()""");await W(700)
             t=await u.evaluate("document.querySelector('#list').innerText")
             ck('شارات المالك/المكتب/الدلال على البطاقات', 'مالك' in t and 'مكتب عقاري' in t and 'دلال' in t, t[:200])
-            await u.evaluate("document.querySelectorAll('#pchips button')[1].click()");await W(300)
+            await u.evaluate("fOpen()");await W(500);await u.evaluate("document.querySelectorAll('#shl .chips')[0].querySelectorAll('button')[1].click()");await W(300);await u.evaluate("closeSheet()");await W(300)
             ck('فلتر مالك فقط', await u.evaluate("document.querySelectorAll('#list .card').length==1&&document.querySelector('#list').innerText.includes('عقار 1')"))
-            await u.evaluate("document.querySelectorAll('#pchips button')[0].click()");await W(300)
+            await u.evaluate("fSet('pt','')");await W(300)
             ck('رجوع للكل', await u.evaluate("document.querySelectorAll('#list .card').length==4"))
             await u.evaluate("detail=1;draw()");await W(400)
             dt=await u.evaluate("document.querySelector('.xr').innerText")
             ck('تفاصيل الإيجار: ماء على المؤجر وكهرباء على المستأجر', 'الماء: على المؤجر' in dt and 'الكهرباء: على المستأجر' in dt, dt)
             await u.evaluate("detail=3;draw()");await W(400)
-            ck('تفاصيل البيع: نوع السند ملك صرف', 'ملك صرف' in await u.evaluate("document.querySelector('.xr').innerText"))
+            ck('تفاصيل البيع: نوع السند الطابو الصرف', 'الطابو الصرف' in await u.evaluate("document.querySelector('.xr').innerText"))
             # ---- contracts (client)
             await u.evaluate("""(()=>{const f=window.fetch;window.fetch=(x,o)=>{if(String(x).includes('ejari-auth')&&o&&o.body&&JSON.parse(o.body).action==='verify-pw')return Promise.resolve(new Response(JSON.stringify(JSON.parse(o.body).pw==='1234'?{ok:true}:{error:'bad_old'}),{headers:{'Content-Type':'application/json'}}));return f(x,o)};
               window.__db=[{id:'11111111-aaaa',title:'عقد إيجار بيت عرفة',kind:'rent',pid:null,pdf_path:'t.pdf',pdf_hash:null,a_phone:'07711111111',b_phone:'07722222222',a_name:null,b_name:null,a_sig:null,b_sig:null,a_at:null,b_at:null,status:'pending',done_at:null,exp:null,created_at:new Date().toISOString()}];
