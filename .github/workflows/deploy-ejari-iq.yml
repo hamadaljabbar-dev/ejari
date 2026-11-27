@@ -1,0 +1,22 @@
+name: Deploy ejari-iq (Cloudflare Pages)
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build
+        run: bash scripts/build.sh
+      - name: Deploy to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || '52f79c57d3cc0ff831f113b915ea95ab' }}
+        run: |
+          npx --yes wrangler@3 pages project create ejari-iq --production-branch=main || true
+          npx --yes wrangler@3 pages deploy deploy_out --project-name=ejari-iq --branch=main --commit-dirty=true
