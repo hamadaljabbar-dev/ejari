@@ -9,6 +9,9 @@ const OWNER = "07705020400";
 const DOMAIN = "phone.ejari.invalid";
 const PH = /^07[3-9]\d{8}$/;
 const MIN_PW = 6;
+// Reject the most common / trivially guessable passwords.
+const COMMON = new Set(["123456","1234567","12345678","123456789","1234567890","654321","111111","000000","222222","333333","444444","555555","666666","777777","888888","999999","121212","112233","123123","123321","abc123","abcdef","qwerty","qwerty123","password","password1","passw0rd","iloveyou","admin123","letmein","welcome","monkey","111222","147258","159753","789456","456789","987654","987654321","0123456","01234567","ejari","ejari123","iraq123","baghdad"]);
+const weak = (pw: string) => COMMON.has(pw.toLowerCase()) || /^(.)\1+$/.test(pw) || /^\d{6,}$/.test(pw) && "0123456789".includes(pw);
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -184,6 +187,7 @@ Deno.serve(async (req) => {
       const p = await byPhone(phone);
       if (!p || phone === OWNER) return fail("not_found", 404);
       if (pw.length < MIN_PW) return fail("short_pw");
+      if (weak(pw)) return fail("weak_pw");
       if (!(await checkOtp(phone, "reset", String(b.code || "")))) return fail("bad_code");
       if (Number(p.data.ban) === 1) return fail("banned", 403);
       await admin.auth.admin.updateUserById(p.id, { password: wrap(pw) });
@@ -194,6 +198,7 @@ Deno.serve(async (req) => {
       const phone = String(b.phone || "").trim(), name = String(b.name || "").trim().slice(0, 40);
       if (!PH.test(phone)) return fail("bad_phone");
       if (pw.length < MIN_PW) return fail("short_pw");
+      if (weak(pw)) return fail("weak_pw");
       if (!name) return fail("no_name");
       if (phone === OWNER || await byPhone(phone)) return fail("exists");
       if (!(await checkOtp(phone, "signup", String(b.code || "")))) return fail("bad_code");
@@ -244,6 +249,7 @@ Deno.serve(async (req) => {
     }
     if (a === "change-pw") {
       if (pw.length < MIN_PW) return fail("short_pw");
+      if (weak(pw)) return fail("weak_pw");
       // the current password is always required (a stolen session alone must not be able to take the account)
       if (b.old === undefined || String(b.old) === "") return fail("bad_old");
       if (await lockedFor(me.phone)) return fail("locked", 429);
