@@ -71,14 +71,14 @@ async def main():
         a = await page('admin/', 'admin')
         await a.fill('#ph', '07705020400'); await a.fill('#pw', '0770'); await a.click('button:has-text("دخول")'); await W(a, 1800)
         await a.evaluate("tab='aset';AGO['الموظفين']=1;AGO['إعدادات التطبيق']=1;draw()"); await W(a, 500)
-        await a.fill('#sn', 'علي'); await a.fill('#sp', '07733333333'); await a.fill('#spw', '4321'); await a.click('text=إنشاء الحساب'); await W(a, 1500)
+        await a.fill('#sn', 'علي'); await a.fill('#sp', '07733333333'); await a.fill('#spw', '432100'); await a.click('text=إنشاء الحساب'); await W(a, 1500)
         c = await page('cs/', 'cs')
-        await c.fill('#ph', '07733333333'); await c.fill('#pw', '4321'); await c.click('button:has-text("دخول")'); await W(c, 1800)
+        await c.fill('#ph', '07733333333'); await c.fill('#pw', '432100'); await c.click('button:has-text("دخول")'); await W(c, 1800)
 
         # ---------------------------------------------------------------- XSS everywhere
         U1 = '07711111111'
         try:
-            await signup(u, XSS, U1, '1234')
+            await signup(u, XSS, U1, '123456')
             await publish(u, 'بيت ' + XSS, 500000)
             await u.evaluate("go('chat')"); await W(u, 300); await u.fill('#mi', XSS); await u.click('button:has-text("إرسال")'); await W(u, 1200)
             pid = await u.evaluate("(S.props.find(p=>/بيت/.test(p.title))||{}).id")
@@ -147,7 +147,7 @@ async def main():
             ck('promo', 'برومو كود غلط ينرفض', not await db(u, "D.tables.props.some(r=>r.data.title==='برومو غلط')"), await T(u))
             uid1 = await u.evaluate("S.me.uid")
             await logout(u)
-            await signup(u, 'مدعو', '07744444444', '4444', inv='EJ' + str(uid1))
+            await signup(u, 'مدعو', '07744444444', '444444', inv='EJ' + str(uid1))
             ck('invite', 'المدعو يحصل رصيد نشر مجاني', await u.evaluate("S.me.credit") == 1, await u.evaluate("S.me.credit"))
             ck('invite', 'الداعي يحصل رصيد نشر مجاني', await db(u, f"D.tables.profiles.find(r=>r.phone==='{U1}').data.credit") >= 1)
             await publish(u, 'نشر برصيد الدعوة', 300000)
@@ -161,30 +161,32 @@ async def main():
             ck('ban', 'المدير يحظر حساب', await db(a, "D.tables.profiles.find(r=>r.phone==='07744444444').data.ban") == 1)
             await W(u, 2500)
             ck('ban', 'الحساب المحظور ينطرد من جلسته المفتوحة', await me(u) is None, await me(u))
-            await login(u, '07744444444', '4444')
+            await login(u, '07744444444', '444444')
             ck('ban', 'المحظور ما يكدر يدخل', await me(u) is None, await T(u))
             await a.evaluate("rmStaff('07733333333');0"); await yes(a); await W(a, 1800)
             await c.reload(); await W(c, 1500)
             await c.evaluate("LGM='in'");
             if await c.query_selector('#ph'):
-                await c.fill('#ph', '07733333333'); await c.fill('#pw', '4321'); await c.click('button:has-text("دخول")'); await W(c, 1500)
+                await c.fill('#ph', '07733333333'); await c.fill('#pw', '432100'); await c.click('button:has-text("دخول")'); await W(c, 1500)
             ck('staff', 'الموظف المُزال ما يكدر يدخل تطبيق خدمة العملاء', await c.evaluate("!(S.me&&['admin','cs'].includes(S.me.role))"), await c.evaluate("S.me&&S.me.role"))
         except Exception:
             ck('ban', 'سيناريو الحظر', False, traceback.format_exc()[-300:])
 
         # ---------------------------------------------------------------- change phone + delete account
         try:
-            await login(u, U1, '1234')
+            await login(u, U1, '123456')
             await u.evaluate("go('chph')"); await W(u, 400)
-            await u.fill('#np', '07755555555'); await u.evaluate("chPhone();0"); await W(u, 2500)
+            await u.fill('#np', '07755555555'); await u.fill('#cpw', 'wrongpw'); await u.evaluate("chPhone();0"); await W(u, 1200)
+            ck('account', 'تغيير الرقم يحتاج كلمة السر الصحيحة', await me(u) == U1, await me(u))
+            await u.fill('#cpw', '123456'); await u.evaluate("chPhone();0"); await W(u, 2500)
             ck('account', 'تغيير رقم الهاتف', await me(u) == '07755555555', await me(u))
             ck('account', 'الإعلانات تنتقل للرقم الجديد', await db(u, "D.tables.props.filter(r=>r.data.owner==='07755555555').length") >= 1)
-            await logout(u); await login(u, '07755555555', '1234')
+            await logout(u); await login(u, '07755555555', '123456')
             ck('account', 'الدخول بالرقم الجديد', await me(u) == '07755555555')
             await u.evaluate("delAcc();0"); await yes(u); await W(u, 2500)
             ck('account', 'حذف الحساب يطلّع المستخدم', await me(u) is None)
             ck('account', 'حذف الحساب يمسح إعلاناته', await db(u, "D.tables.props.filter(r=>r.data.owner==='07755555555').length") == 0)
-            await login(u, '07755555555', '1234')
+            await login(u, '07755555555', '123456')
             ck('account', 'الحساب المحذوف ما يكدر يدخل', await me(u) is None)
         except Exception:
             ck('account', 'سيناريو الحساب', False, traceback.format_exc()[-300:])
@@ -222,7 +224,7 @@ async def main():
             ck('update', 'التطبيق يفتح بدون إنترنت', await pg.evaluate("typeof VER!=='undefined'"))
             await ctx2.set_offline(False)
             # publish "new version"
-            nv = v1 + '.9'
+            _p = v1.split('.'); _p[2] = str(int(_p[2]) + 1); nv = '.'.join(_p)
             for f in ['index.html', 'admin/index.html', 'cs/index.html']:
                 s = open(f'{upd}/{f}', encoding='utf-8').read().replace(f"VER='{v1}'", f"VER='{nv}'"); open(f'{upd}/{f}', 'w', encoding='utf-8').write(s)
             s = open(f'{upd}/sw.js', encoding='utf-8').read().replace(f"ejari-{v1}", f"ejari-{nv}"); open(f'{upd}/sw.js', 'w', encoding='utf-8').write(s)

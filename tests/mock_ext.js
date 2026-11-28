@@ -46,6 +46,7 @@
       }
       if (b.action === 'change-phone') {
         const db = L(), n = String(b.phone || '').trim();
+        if (!db.auth[me] || db.auth[me].pw !== b.pw) return J({ error: 'bad_old' });
         if (!/^07[3-9]\d{8}$/.test(n)) return J({ error: 'bad_phone' });
         if (db.auth[n]) return J({ error: 'exists' });
         const p = T(db, 'profiles').find(r => r.phone === me); if (!p) return J({ error: 'auth' }, 401);

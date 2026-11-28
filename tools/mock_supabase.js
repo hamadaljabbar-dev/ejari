@@ -119,7 +119,7 @@
         case 'staff-create': if (role !== 'admin') return out({ error: 'forbidden' }); if (db.auth[b.phone]) { db.auth[b.phone].pw = b.pw; prof(db, b.phone).data.role = 'cs'; } else mk(b.phone, b.pw, { name: b.name, role: 'cs' }); store(db, ['profiles']); return out({ ok: true });
         case 'staff-remove': if (role !== 'admin') return out({ error: 'forbidden' }); prof(db, b.phone).data.role = 'user'; store(db, ['profiles']); return out({ ok: true });
         case 'reset-pw': if (!['admin', 'cs'].includes(role)) return out({ error: 'forbidden' }); db.auth[b.phone].pw = b.pw; store(db); return out({ ok: true });
-        case 'change-pw': if (b.old !== undefined && db.auth[me].pw !== b.old) return out({ error: 'bad_old' }); db.auth[me].pw = b.pw; store(db); return out({ ok: true });
+        case 'change-pw': if (b.old === undefined || db.auth[me].pw !== b.old) return out({ error: 'bad_old' }); db.auth[me].pw = b.pw; store(db); return out({ ok: true });
         default: return out({ error: 'unknown_action' });
       }
     }

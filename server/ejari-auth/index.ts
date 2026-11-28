@@ -8,6 +8,7 @@ const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const OWNER = "07705020400";
 const DOMAIN = "phone.ejari.invalid";
 const PH = /^07[3-9]\d{8}$/;
+const MIN_PW = 6;
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -158,7 +159,7 @@ Deno.serve(async (req) => {
       const phone = String(b.phone || "").trim();
       const p = await byPhone(phone);
       if (!p || phone === OWNER) return fail("not_found", 404);
-      if (pw.length < 4) return fail("short_pw");
+      if (pw.length < MIN_PW) return fail("short_pw");
       if (!(await checkOtp(phone, "reset", String(b.code || "")))) return fail("bad_code");
       if (Number(p.data.ban) === 1) return fail("banned", 403);
       await admin.auth.admin.updateUserById(p.id, { password: wrap(pw) });
@@ -168,7 +169,7 @@ Deno.serve(async (req) => {
     if (a === "signup") {
       const phone = String(b.phone || "").trim(), name = String(b.name || "").trim().slice(0, 40);
       if (!PH.test(phone)) return fail("bad_phone");
-      if (pw.length < 4) return fail("short_pw");
+      if (pw.length < MIN_PW) return fail("short_pw");
       if (!name) return fail("no_name");
       if (phone === OWNER || await byPhone(phone)) return fail("exists");
       if (!(await checkOtp(phone, "signup", String(b.code || "")))) return fail("bad_code");
@@ -186,7 +187,7 @@ Deno.serve(async (req) => {
       // one-time creation of the owner account; does nothing once an admin exists
       const { count } = await admin.from("profiles").select("id", { count: "exact", head: true }).eq("data->>role", "admin");
       if ((count || 0) > 0 || await byPhone(OWNER)) return fail("done", 409);
-      if (pw.length < 4) return fail("short_pw");
+      if (pw.length < MIN_PW) return fail("short_pw");
       await createAccount(OWNER, pw, { name: "المدير", role: "admin" });
       return json({ ok: true });
     }
@@ -218,8 +219,12 @@ Deno.serve(async (req) => {
       return json({ ok: true });
     }
     if (a === "change-pw") {
-      if (pw.length < 4) return fail("short_pw");
-      if (b.old !== undefined && !(await session(me.phone, String(b.old)))) return fail("bad_old");
+      if (pw.length < MIN_PW) return fail("short_pw");
+      // the current password is always required (a stolen session alone must not be able to take the account)
+      if (b.old === undefined || String(b.old) === "") return fail("bad_old");
+      if (await lockedFor(me.phone)) return fail("locked", 429);
+      if (!(await session(me.phone, String(b.old)))) { await noteFail(me.phone); return fail("bad_old"); }
+      await admin.from("login_fail").delete().eq("id", me.phone);
       await admin.auth.admin.updateUserById(me.id, { password: wrap(pw) });
       return json({ ok: true });
     }
@@ -229,6 +234,12 @@ Deno.serve(async (req) => {
       if (!target) return fail("not_found", 404);
       if (a === "move" && (!staff || (target.data.role === "admin" && !isAdmin))) return fail("forbidden", 403);
       if (target.phone === OWNER) return fail("forbidden", 403);
+      if (a === "change-phone") {
+        // changing your own number needs your current password
+        if (await lockedFor(me.phone)) return fail("locked", 429);
+        if (!(await session(me.phone, pw))) { await noteFail(me.phone); return fail("bad_old"); }
+        await admin.from("login_fail").delete().eq("id", me.phone);
+      }
       if (!PH.test(n)) return fail("bad_phone");
       if (n === OWNER || await byPhone(n)) return fail("exists");
       const { error } = await admin.auth.admin.updateUserById(target.id, { email: email(n), email_confirm: true });
@@ -247,7 +258,7 @@ Deno.serve(async (req) => {
       const t = await byPhone(String(b.phone || ""));
       if (!t) return fail("not_found", 404);
       if (t.phone === OWNER || (t.data.role === "admin" && !isAdmin)) return fail("forbidden", 403);
-      if (pw.length < 4) return fail("short_pw");
+      if (pw.length < MIN_PW) return fail("short_pw");
       await admin.auth.admin.updateUserById(t.id, { password: wrap(pw) });
       return json({ ok: true });
     }
@@ -255,7 +266,7 @@ Deno.serve(async (req) => {
       if (!isAdmin) return fail("forbidden", 403);
       const phone = String(b.phone || "").trim(), name = String(b.name || "").trim().slice(0, 40);
       if (!PH.test(phone)) return fail("bad_phone");
-      if (pw.length < 4) return fail("short_pw");
+      if (pw.length < MIN_PW) return fail("short_pw");
       if (phone === OWNER) return fail("forbidden", 403);
       const ex = await byPhone(phone);
       if (ex) {

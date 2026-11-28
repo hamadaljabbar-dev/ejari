@@ -117,7 +117,7 @@ async def main():
             await u.evaluate("goLogin();LGM='up';SU={};draw()"); await W(u, 300)
             await u.fill('#su_n', 'أحمد'); await u.fill('#ph', U1)
             await u.click('button:has-text("إرسال رمز التحقق")'); await W(u, 700)
-            await u.fill('#otp', '000000'); await u.fill('#pw', '1234'); await u.click('button:has-text("إنشاء الحساب")'); await W(u, 900)
+            await u.fill('#otp', '000000'); await u.fill('#pw', '123456'); await u.click('button:has-text("إنشاء الحساب")'); await W(u, 900)
             ck('auth', 'رمز OTP غلط ينرفض', not await me(u), await T(u))
             code = await db(u, f"D.otp['{U1}'].code")
             await u.fill('#otp', code); await u.click('button:has-text("إنشاء الحساب")'); await W(u, 2000)
@@ -135,7 +135,7 @@ async def main():
             await u.evaluate("goLogin();LGM='up';SU={};draw()"); await W(u, 300)
             await u.fill('#su_n', 'تكرار'); await u.fill('#ph', U1); await u.click('button:has-text("إرسال رمز التحقق")'); await W(u, 700)
             ck('auth', 'رقم مسجل ما يكدر يسجل مرة ثانية', any('مسجل' in a for a in await T(u)), await T(u))
-            await login(u, U1, '1234')
+            await login(u, U1, '123456')
             ck('auth', 'تسجيل الدخول بالرقم وكلمة السر', await me(u) == U1)
         except Exception:
             ck('auth', 'سيناريو التسجيل', False, traceback.format_exc()[-300:])
@@ -170,7 +170,7 @@ async def main():
             await a.fill('#ph', '07705020400'); await a.fill('#pw', '0770'); await a.click('button:has-text("دخول")'); await W(a, 2000)
             ck('admin', 'دخول المدير', await me(a) == '07705020400')
             await a.evaluate("tab='aset';AGO['الموظفين']=1;AGO['رسالة الترحيب للمستخدم الجديد']=1;AGO['إرسال تنبيه للمستخدمين']=1;draw()"); await W(a, 600)
-            await a.fill('#sn', 'سارة'); await a.fill('#sp', CS); await a.fill('#spw', '4321'); await a.click('text=إنشاء الحساب'); await W(a, 1500)
+            await a.fill('#sn', 'سارة'); await a.fill('#sp', CS); await a.fill('#spw', '432100'); await a.click('text=إنشاء الحساب'); await W(a, 1500)
             ck('admin', 'إنشاء حساب موظف خدمة عملاء', await db(a, f"(D.tables.profiles.find(r=>r.phone==='{CS}')||{{data:{{}}}}).data.role") == 'cs')
             await a.fill('#wel', 'أهلاً وسهلاً بيك بإيجاري — نص مخصص من الإدارة'); await a.click('button:has-text("حفظ") >> nth=0')
             await a.evaluate("saveWel()"); await W(a, 1500)
@@ -185,7 +185,7 @@ async def main():
         # ------------------------------------------------------------------ CS: approve + reply
         c = await page('cs/', 'cs')
         try:
-            await c.fill('#ph', CS); await c.fill('#pw', '4321'); await c.click('button:has-text("دخول")'); await W(c, 2000)
+            await c.fill('#ph', CS); await c.fill('#pw', '432100'); await c.click('button:has-text("دخول")'); await W(c, 2000)
             ck('cs', 'دخول موظف خدمة العملاء', await me(c) == CS)
             pend = await c.evaluate("S.props.filter(p=>p.pd).map(p=>p.title)")
             ck('cs', 'الإعلان المعلّق يظهر بقائمة المراجعة', 'بيت للإيجار في عرفة' in pend, pend)
@@ -244,7 +244,7 @@ async def main():
         U2 = '07722222222'
         try:
             await logout(u)
-            await signup(u, 'زينب', U2, '2222')
+            await signup(u, 'زينب', U2, '222222')
             ck('auth', 'تسجيل مستخدم ثاني', await me(u) == U2)
             wl2 = await u.evaluate(f"(S.chats['{U2}']||[]).map(m=>m.t)")
             ck('welcome', 'نص الترحيب المعدّل من المدير يوصل للمستخدم الجديد', any('نص مخصص' in t for t in wl2), wl2)
@@ -266,7 +266,7 @@ async def main():
 
         # ------------------------------------------------------------------ U1 replies to DM, U2 sees it
         try:
-            await logout(u); await login(u, U1, '1234')
+            await logout(u); await login(u, U1, '123456')
             ck('dm', 'المؤجر يرجع يدخل', await me(u) == U1)
             await u.evaluate("go('inbox')"); await W(u, 700)
             ib = await u.inner_text('#app')
@@ -278,7 +278,7 @@ async def main():
             await u.evaluate("go('notif')"); await W(u, 700)
             nt = await u.inner_text('#app')
             ck('notif', 'المؤجر يشوف إشعارات الإعجاب والمتابعة والرسالة', ('أعجب' in nt) and ('بدأ بمتابعتك' in nt) and ('أرسل لك رسالة' in nt), nt[:300])
-            await logout(u); await login(u, U2, '2222')
+            await logout(u); await login(u, U2, '222222')
             await W(u, 800)
             ck('dm', 'المستأجر يستلم رد المؤجر', await u.evaluate("Object.values(S.dm).flat().some(m=>/إي متوفر/.test(m.t))"))
         except Exception:
@@ -286,7 +286,7 @@ async def main():
 
         # ------------------------------------------------------------------ reject + edit returns to review
         try:
-            await logout(u); await login(u, U1, '1234')
+            await logout(u); await login(u, U1, '123456')
             await publish(u, 'محل مخالف للتجربة', 250000)
             pid2 = await u.evaluate("(S.props.find(p=>p.title==='محل مخالف للتجربة')||{}).id")
             await W(c, 2500)
@@ -315,10 +315,10 @@ async def main():
             await u.evaluate("togFx()"); await W(u, 300); await u.evaluate("togFx()"); await W(u, 300)
             ck('settings', 'تبديل الثيم والنيون', not [e for e in ERRS['user'] if 'pageerror' in e])
             await u.evaluate("myPwSheet()"); await W(u, 500)
-            await u.fill('#opw', '0000'); await u.fill('#npw', '5678'); await u.evaluate("chMyPw()"); await W(u, 1000)
-            ck('settings', 'كلمة السر الحالية الغلط ترفض التغيير', await db(u, f"D.auth['{U1}'].pw") == '1234', await T(u))
-            await u.fill('#opw', '1234'); await u.fill('#npw', '5678'); await u.evaluate("chMyPw()"); await W(u, 1200)
-            ck('settings', 'تغيير كلمة السر', await db(u, f"D.auth['{U1}'].pw") == '5678', await db(u, f"D.auth['{U1}'].pw"))
+            await u.fill('#opw', '0000'); await u.fill('#npw', '567890'); await u.evaluate("chMyPw()"); await W(u, 1000)
+            ck('settings', 'كلمة السر الحالية الغلط ترفض التغيير', await db(u, f"D.auth['{U1}'].pw") == '123456', await T(u))
+            await u.fill('#opw', '123456'); await u.fill('#npw', '567890'); await u.evaluate("chMyPw()"); await W(u, 1200)
+            ck('settings', 'تغيير كلمة السر', await db(u, f"D.auth['{U1}'].pw") == '567890', await db(u, f"D.auth['{U1}'].pw"))
         except Exception:
             ck('settings', 'سيناريو الإعدادات', False, traceback.format_exc()[-300:])
 
