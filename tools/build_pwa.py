@@ -130,11 +130,11 @@ open(f'{OUT}/terms.html', 'w', encoding='utf-8').write('''<!DOCTYPE html><html l
 <p class="m"><a href="./">← رجوع لإيجاري</a> · <a href="privacy.html">سياسة الخصوصية</a></p></main></body></html>''')
 
 # ---------- service worker
-files = ['./', './index.html', './manifest.json', './privacy.html', './terms.html', './admin/', './admin/index.html', './admin/manifest.json', './cs/', './cs/index.html', './cs/manifest.json'] + ['./icons/' + f for f in sorted(os.listdir(OUT + '/icons'))]
+files = ['./', './index.html', './manifest.json', './icons/app-192.png', './icons/app-180.png']  # essentials only: everything else is cached when first used (keeps updates fast on slow networks)
 open(f'{OUT}/sw.js', 'w', encoding='utf-8').write('''/* EJARI service worker: works offline, pages update on the next open */
 const V='ejari-''' + VER + '''';
 const CORE=''' + json.dumps(files) + ''';
-self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)))});\nself.addEventListener('message',e=>{if(e.data&&e.data.type==='SKIP_WAITING')self.skipWaiting()});
+self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>Promise.all(CORE.map(u=>c.add(u).catch(()=>{})))))});\nself.addEventListener('message',e=>{if(e.data&&e.data.type==='SKIP_WAITING')self.skipWaiting()});
 self.addEventListener('push',e=>{let d={};try{d=e.data?e.data.json():{}}catch(_){d={body:e.data&&e.data.text()}}
  const scope=self.registration.scope,adm=/^(admin|cs)\\//.test(d.url||''),ic=scope+'icons/'+(adm?(d.url||'').split('/')[0]:'app')+'-192.png';
  e.waitUntil(self.registration.showNotification(d.title||'إيجاري',{body:d.body||'',icon:ic,badge:scope+'icons/app-192.png',tag:d.tag||undefined,renotify:!!d.tag,dir:'rtl',lang:'ar',data:{url:d.url||''}}))});
