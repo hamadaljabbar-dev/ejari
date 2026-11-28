@@ -65,6 +65,24 @@ async def main():
             ck('الرئيسية تقترح حسب البحوث المحفوظة فقط، والفلتر اليدوي وعرض الكل والإيقاف يشتغلون', r==['1','2','1,2','1,2'], r)
             r = await u.evaluate("""(()=>{localStorage.removeItem('ejari_allv');S.me={phone:'%s',name:'a'};S.users=[];for(const k of ['t','c','max','pt','wa','el','sd','q','g'])F[k]='';S.props=[{id:1,t:'house',pp:'rent',gov:'كركوك',city:'الواسطي',vid:'a.mp4',ok:1,title:'w'},{id:2,t:'house',pp:'rent',gov:'كركوك',city:'عرفة',vid:'b.mp4',ok:1,title:'x'}];S.ss=[{id:'a',u:'%s',c:'الواسطي'}];const a=(reels().match(/<video/g)||[]).length;S.ss=[{id:'a',u:'%s',c:'الشورجة'}];const b=(reels().match(/<video/g)||[]).length;S.ss=[];return [a,b]})()""" % (U,U,U))
             ck('الريلز تطلع حسب البحوث المحفوظة، وإذا ماكو تطابق تعرض الكل', r==[1,2], r)
+            r = await u.evaluate("""(()=>{window.save=()=>{};window.toast=()=>{};window.draw=()=>{};window.go=t=>{tab=t};window.pushSub=()=>{};
+              const LL='07722222222',TT='%s';S.users=[{phone:LL,name:'مؤجر'},{phone:TT,name:'مستأجر'}];S.dm={};S.nt=[];F.g='';
+              S.props=[{id:11,t:'house',pp:'rent',gov:'كركوك',city:'الواسطي',price:250,rm:3,ok:1,st:'a',owner:LL,title:'بيت الواسطي'},{id:12,t:'shop',pp:'rent',gov:'كركوك',city:'عرفة',price:100,ok:1,st:'a',owner:LL,title:'محل'}];
+              S.me={phone:TT,name:'مستأجر'};S.wt=[];WE=null;
+              document.body.insertAdjacentHTML('beforeend','<div id=wtest></div>');$('wtest').innerHTML=wForm();
+              $('wg').value='كركوك';document.querySelector('#wcs [data-a="الواسطي"]').click();$('wt').value='house';$('wmx').value='300';$('wrm').value='2';$('wnt').value='عائلة';wSave();
+              const w=S.wt[0],a=[S.wt.length,w.pd,w.ok,w.cs.join(),w.t,+w.max,tab];
+              S.me={phone:LL,name:'مؤجر'};a.push(wantsPage().includes('عندي عقار يناسبك'));          // pending: hidden
+              Object.assign(w,{ok:1,pd:0});a.push(wForMe().length, wantsPage().includes('يناسب عقارك'));
+              a.push(wFits(w,S.props[0]), wFits(w,S.props[1]));
+              wSend(w.id,11);const k='11|'+TT;a.push(!!S.dm[k]&&S.dm[k][0].a===LL&&S.dm[k][0].b===TT, S.nt.some(n=>n.k==='m'&&n.to===TT), tab);
+              S.me={phone:TT,name:'مستأجر'};S.wt.push({id:'2',u:TT,ok:0,pd:1,rj:0,ts:Date.now()});const al=window.alert;let msg='';window.alert=m=>msg=m;WE=null;$('wtest').innerHTML=wForm();wSave();window.alert=al;a.push(S.wt.length, msg.includes('طلبين'));
+              S.me={phone:'07705020400',role:'admin',name:'m'};RF='w';const rv=rev();a.push(rv.includes('طلبات السكن'), rv.includes('wOk'));
+              wOk('2');a.push(S.wt[1].ok,S.wt[1].pd);$('wtest').innerHTML='<input id="wr2" value="ناقص">';wRej('2');a.push(S.wt[1].rj,S.wt[1].rr);
+              $('wtest').remove();S.wt=[];S.dm={};RF='p';return a})()""" % U)
+            ck('طلب سكن: نشر، مراجعة، مطابقة، اقتراح عقار بالرسائل، حد الطلبين', r==[1,1,0,'الواسطي','house',300,'wmine',False,1,True,True,False,True,True,'dm',2,True,True,True,1,0,1,'ناقص'], r)
+            r = await u.evaluate("""(()=>{S.me={phone:'%s',name:'a'};addPick();const h=($('sht')||{}).innerHTML||'';closeSheet(1);return [h.includes('أنشر عقار'),h.includes('أدوّر على سكن')]})()""" % U)
+            ck('زر أضف يعرض خيار نشر عقار أو طلب سكن', r==[True,True], r)
             r = await u.evaluate("""(()=>{const old={id:1,t:'apt',ts:Date.now()-40*864e5};const fr={id:2,t:'apt',ts:Date.now()-5*864e5};const rn={id:3,t:'apt',ts:Date.now()-40*864e5,rn:Date.now()};return [fresh(old),fresh(fr),fresh(rn)]})()""")
             ck('الإعلان ينتهي بعد 30 يوم ويتجدد', r==[False,True,True], r)
             r = await u.evaluate("""(()=>{const a={t:'apt',pp:'sale',price:900000,gov:'كركوك',city:'عرفة'};return [ssMatch({ft:'rent'},a),ssMatch({ft:'sale',max:'100'},a),ssMatch({ft:'sale',max:'1000000'},a)]})()""")

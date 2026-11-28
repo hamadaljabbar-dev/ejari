@@ -1,0 +1,5 @@
+-- Applied to production 2026-11-29 via Supabase migration "housing_wants".
+-- public.wants: tenant housing requests (data: u,g,cs[],t,max,rm,wh,note,ts,rn,ok,pd,rj,rr).
+-- wants_guard: users can only create (max 2 active) and edit their own; edits go back to review; only staff publish/reject.
+-- wants_notify: on approval -> 'wa' to tenant + 'wm' to landlords with a matching live rental (dedup in wm_sent);
+--               on rejection -> 'wx' to tenant; new/edited request -> staff push 'wpend'.
