@@ -17,7 +17,7 @@
     const myPhone = () => meOf(key);
     const role = () => { const p = prof(load(), myPhone()); return p && p.data.role; };
     const staff = () => ['admin', 'cs'].includes(role());
-    const sessionOf = ph => ph ? { access_token: 'tok:' + ph, refresh_token: 'r', user: { id: 'uid-' + ph } } : null;
+    const sessionOf = ph => ph ? { access_token: 'tok:' + ph, refresh_token: 'r', user: { id: ((load().auth[ph]) || {}).id || 'uid-' + ph } } : null;
     function q(t0) {
       const view = t0 === 'props_public', t = view ? 'props' : t0;
       const st = { t, op: 'select', filters: [], rng: null };
@@ -87,7 +87,7 @@
     return {
       auth: {
         async getSession() { return { data: { session: sessionOf(myPhone()) } }; },
-        async getUser() { const p = myPhone(); return { data: { user: p ? { id: 'uid-' + p } : null } }; },
+        async getUser() { const p = myPhone(); return { data: { user: p ? { id: ((load().auth[p]) || {}).id || 'uid-' + p } : null } }; },
         async setSession(s) { localStorage.setItem(key, JSON.stringify({ phone: s.access_token.slice(4) })); return { data: {} }; },
         async signOut() { localStorage.removeItem(key); return {}; },
         onAuthStateChange() { return { data: { subscription: { unsubscribe() {} } } }; }

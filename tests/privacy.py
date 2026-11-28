@@ -24,7 +24,7 @@ async def main():
             await u.evaluate("goLogin();LGM='up';SU={};draw()"); await W(300)
             await u.fill('#su_n', name); await u.fill('#ph', ph); await u.click('button:has-text("إرسال رمز التحقق")'); await W(700)
             code = await u.evaluate(f"JSON.parse(localStorage.MOCKDB).otp['{ph}'].code")
-            await u.fill('#otp', code); await u.fill('#pw', '1234'); await u.click('button:has-text("إنشاء الحساب")'); await W(1800)
+            await u.fill('#otp', code); await u.fill('#pw', '123456'); await u.click('button:has-text("إنشاء الحساب")'); await W(1800)
         async def login(ph, pw):
             await u.evaluate("LGM='in';SU={};goLogin()"); await W(300); await u.fill('#ph', ph); await u.fill('#pw', pw); await u.click('button:text-is("دخول")'); await W(1800)
         async def say(t):
