@@ -4,3 +4,5 @@
 -- wants_notify: on approval -> 'wa' to tenant + 'wm' to landlords with a matching live rental (dedup in wm_sent);
 --               on rejection -> 'wx' to tenant; new/edited request -> staff push 'wpend'.
 -- 2026-11-29 notifs_guard: users may send 'wc' (chat about a housing request) only when one side owns the request.
+-- 2026-11-29 "wants_near_results_and_painting": svc type 'pt' (painting); want_near() (budget +20%);
+--   on approval the tenant gets 'wr' if near listings exist; zz_wr_match on props sends 'wr' once per (request, listing) (wr_sent).

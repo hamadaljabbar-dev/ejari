@@ -83,6 +83,11 @@ async def main():
             ck('طلب سكن: نشر، مراجعة، مطابقة، دردشة، مشاركة إعلان، واتساب بالموافقة، حد الطلبين', r==[1,1,0,'الواسطي','house',300,'wmine',False,1,True,True,False,True,'dm',True,True,True,True,True,True,True,True,True,True,True,True,True,False,2,True,True,True,1,0,1,'ناقص'], r)
             r = await u.evaluate("""(()=>{S.me={phone:'%s',name:'a'};addPick();const h=($('sht')||{}).innerHTML||'';closeSheet(1);return [h.includes('أنشر عقار'),h.includes('أدوّر على سكن')]})()""" % U)
             ck('زر أضف يعرض خيار نشر عقار أو طلب سكن', r==[True,True], r)
+            r = await u.evaluate("""(()=>{const TT='%s';S.users=[];S.me={phone:TT,name:'a'};const now=Date.now();
+              S.props=[{id:21,t:'house',pp:'rent',gov:'كركوك',city:'عرفة',price:230,ok:1,st:'a',owner:'07733333333',title:'قريب',ts:now},{id:22,t:'house',pp:'rent',gov:'كركوك',city:'عرفة',price:400,ok:1,st:'a',owner:'07733333333',title:'بعيد',ts:now},{id:23,t:'apt',pp:'rent',gov:'كركوك',city:'عرفة',price:100,ok:1,st:'a',owner:'07733333333',title:'نوع ثاني',ts:now}];
+              S.wt=[{id:'1800000000001',u:TT,g:'كركوك',cs:[],t:'house',max:200,ok:1,pd:0,rj:0,ts:now}];window.go=t=>{tab=t};wResOpen('1800000000001');const h=wResPage();
+              const svc=Object.keys(SVT).includes('pt');S.me={phone:'07744444444',name:'b'};const home1=home();return [tab,h.includes('قريب'),h.includes('بعيد'),h.includes('نوع ثاني'),svc,home1.includes('wrc')]})()""" % U)
+            ck('النتائج المقاربة تعرض بس القريب من الطلب، وخيار الصبغ، وزر الطلبات الأحمر', r==['wres',True,False,False,True,True], r)
             r = await u.evaluate("""(()=>{const old={id:1,t:'apt',ts:Date.now()-40*864e5};const fr={id:2,t:'apt',ts:Date.now()-5*864e5};const rn={id:3,t:'apt',ts:Date.now()-40*864e5,rn:Date.now()};return [fresh(old),fresh(fr),fresh(rn)]})()""")
             ck('الإعلان ينتهي بعد 30 يوم ويتجدد', r==[False,True,True], r)
             r = await u.evaluate("""(()=>{const a={t:'apt',pp:'sale',price:900000,gov:'كركوك',city:'عرفة'};return [ssMatch({ft:'rent'},a),ssMatch({ft:'sale',max:'100'},a),ssMatch({ft:'sale',max:'1000000'},a)]})()""")
