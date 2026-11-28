@@ -1,0 +1,3 @@
+-- Applied to production 2026-11-28 via Supabase migration "saved_search_server_matching".
+-- See ss_match_tg(): matches public.searches against an ad the moment it becomes published,
+-- one 'ss' notification per (ad, user), dedup in public.ss_sent. Push is sent by the existing push_notifs trigger.

@@ -58,7 +58,9 @@ async def main():
         # state-level checks (no auth needed)
         try:
             r = await u.evaluate("""(()=>{S.me={phone:'07705020400',role:'admin',name:'m'};S.users=[{phone:'%s',name:'a'}];S.ss=[{id:'1',u:'%s',ft:'rent',g:'',c:'',max:'500000',x:1,name:'x'}];S.props=[{id:5,t:'apt',pp:'rent',rm:3,st:'a',title:'t',gov:'كركوك',city:'عرفة',price:300000,owner:'%s',ok:0,pd:1}];S.nt=[];window.save=()=>{};approve(5);return S.nt.filter(n=>n.k==='ss').length})()""" % (U,U,OWN))
-            ck('الموافقة تبعث إشعار للبحث المطابق', r==1, r)
+            ck('مطابقة البحث صارت بالسيرفر (ما تتكرر من جهاز المدير)', r==0, r)
+            r = await u.evaluate("""(()=>{S.me={phone:'%s',name:'a'};S.ss=[];window.save=()=>{};window.toast=()=>{};window.pushSub=()=>{};window.draw=()=>{};F.t='rent';F.g='كركوك';F.c='';F.max='300';F.pt='o';F.wa='o';saveSearch();const q=S.ss[0];const a=[q.pt,q.wa,q.name.includes('مالك')];ssOff(q.id);a.push(q.off);ssOff(q.id);a.push(q.off);F.pt=F.wa='';return a})()""" % U)
+            ck('البحث المحفوظ يحفظ الفلاتر الإضافية ويتوقف ويرجع', r==['o','o',True,1,0], r)
             r = await u.evaluate("""(()=>{const old={id:1,t:'apt',ts:Date.now()-40*864e5};const fr={id:2,t:'apt',ts:Date.now()-5*864e5};const rn={id:3,t:'apt',ts:Date.now()-40*864e5,rn:Date.now()};return [fresh(old),fresh(fr),fresh(rn)]})()""")
             ck('الإعلان ينتهي بعد 30 يوم ويتجدد', r==[False,True,True], r)
             r = await u.evaluate("""(()=>{const a={t:'apt',pp:'sale',price:900000,gov:'كركوك',city:'عرفة'};return [ssMatch({ft:'rent'},a),ssMatch({ft:'sale',max:'100'},a),ssMatch({ft:'sale',max:'1000000'},a)]})()""")
