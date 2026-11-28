@@ -3,3 +3,4 @@
 -- wants_guard: users can only create (max 2 active) and edit their own; edits go back to review; only staff publish/reject.
 -- wants_notify: on approval -> 'wa' to tenant + 'wm' to landlords with a matching live rental (dedup in wm_sent);
 --               on rejection -> 'wx' to tenant; new/edited request -> staff push 'wpend'.
+-- 2026-11-29 notifs_guard: users may send 'wc' (chat about a housing request) only when one side owns the request.
