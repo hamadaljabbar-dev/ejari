@@ -135,6 +135,18 @@ async function noteFail(key: string) {
   await admin.from("login_fail").upsert({ id: key, n: lock ? 0 : n, until: lock ? new Date(Date.now() + LOCK_MS).toISOString() : null, at: new Date().toISOString() });
 }
 
+const TS_SECRET = Deno.env.get("TURNSTILE_SECRET") || "";
+async function tsOk(token: string, ip: string): Promise<boolean> {
+  if (!token || token.length > 2048) return false;
+  try {
+    const f = new URLSearchParams({ secret: TS_SECRET, response: token });
+    if (ip) f.set("remoteip", ip);
+    const r = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: f });
+    const j = await r.json();
+    return !!j.success;
+  } catch (_) { return false; }
+}
+
 const setData = (p: Prof, patch: Record<string, unknown>) => admin.from("profiles").update({ data: { ...p.data, ...patch } }).eq("id", p.id);
 
 Deno.serve(async (req) => {
@@ -143,6 +155,12 @@ Deno.serve(async (req) => {
     const b = await req.json().catch(() => ({}));
     const a = String(b.action || "");
     const pw = String(b.pw ?? "");
+
+    // Cloudflare Turnstile (bot protection) on abuse-prone endpoints. Enforced only when TURNSTILE_SECRET is set.
+    if (TS_SECRET && (a === "otp-send" || a === "login")) {
+      const ok = await tsOk(String(b.ts || ""), req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "");
+      if (!ok) return fail("bot", 403);
+    }
 
     if (a === "otp-send") {
       const phone = String(b.phone || "").trim(), purpose = b.purpose === "reset" ? "reset" : "signup";
