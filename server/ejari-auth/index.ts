@@ -136,6 +136,7 @@ async function noteFail(key: string) {
 }
 
 const TS_SECRET = Deno.env.get("TURNSTILE_SECRET") || "";
+const TS_GRACE = Date.parse("2026-12-05T00:00:00Z");
 async function tsOk(token: string, ip: string): Promise<boolean> {
   if (!token || token.length > 2048) return false;
   try {
@@ -157,9 +158,14 @@ Deno.serve(async (req) => {
     const pw = String(b.pw ?? "");
 
     // Cloudflare Turnstile (bot protection) on abuse-prone endpoints. Enforced only when TURNSTILE_SECRET is set.
+    // Grace period (until TS_GRACE): older app versions / very slow networks send no token, so a missing token is allowed;
+    // a token that IS sent must still verify. After the grace period a valid token is mandatory.
     if (TS_SECRET && (a === "otp-send" || a === "login")) {
-      const ok = await tsOk(String(b.ts || ""), req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "");
-      if (!ok) return fail("bot", 403);
+      const tok = String(b.ts || "");
+      if (tok || Date.now() >= TS_GRACE) {
+        const ok = await tsOk(tok, req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "");
+        if (!ok) return fail("bot", 403);
+      }
     }
 
     if (a === "otp-send") {
