@@ -165,10 +165,11 @@ Deno.serve(async (req) => {
     // a token that IS sent must still verify. After the grace period a valid token is mandatory.
     if (TS_SECRET && (a === "otp-send" || a === "login")) {
       const tok = String(b.ts || "");
-      if (tok || Date.now() >= TS_GRACE) {
-        const ok = await tsOk(tok, req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "");
-        if (!ok) return fail("bot", 403);
-      }
+      let ok: boolean | null = null;
+      if (tok || Date.now() >= TS_GRACE) ok = await tsOk(tok, req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "");
+      // audit line (no personal data): lets us confirm real clients send a valid token before the grace period ends
+      console.log(JSON.stringify({ ts_audit: a, token: tok ? "yes" : "no", valid: ok }));
+      if (ok === false) return fail("bot", 403);
     }
 
     if (a === "otp-send") {
