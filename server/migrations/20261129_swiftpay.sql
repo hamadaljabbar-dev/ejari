@@ -3,3 +3,5 @@
 -- "pay":"due" marker allowed only at insert and fixed afterwards.
 -- Edge function: server/swiftpay (verify_jwt=false). Secrets: SWIFTPAY_KEY, SWIFTPAY_WEBHOOK_SECRET.
 -- Webhook URL: https://ekwbasxspwqynfelyhkr.supabase.co/functions/v1/swiftpay?hook=1
+-- v1.0.30: wants_guard_payment (housing requests carry pay:'due' when cfg.wantPrice>0, default 1000; paid/payRef server-only),
+-- wants_notify_after_payment (staff alerted only once paid), props_guard protects pinRef. Pinning paid via kind "pin" auto-pins.

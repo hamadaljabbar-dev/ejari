@@ -68,7 +68,7 @@ async def main():
             r = await u.evaluate("""(()=>{window.save=()=>{};window.toast=()=>{};window.draw=()=>{};window.go=t=>{tab=t};window.pushSub=()=>{};
               const LL='07722222222',TT='%s';S.users=[{phone:LL,name:'مؤجر'},{phone:TT,name:'مستأجر'}];S.dm={};S.nt=[];F.g='';
               S.props=[{id:11,t:'house',pp:'rent',gov:'كركوك',city:'الواسطي',price:250,rm:3,ok:1,st:'a',owner:LL,title:'بيت الواسطي'},{id:12,t:'shop',pp:'rent',gov:'كركوك',city:'عرفة',price:100,ok:1,st:'a',owner:LL,title:'محل'}];
-              S.me={phone:TT,name:'مستأجر'};S.wt=[];WE=null;
+              S.me={phone:TT,name:'مستأجر'};S.wt=[];WE=null;S.cfg.wantPrice=0;
               document.body.insertAdjacentHTML('beforeend','<div id=wtest></div>');$('wtest').innerHTML=wForm();
               $('wg').value='كركوك';document.querySelector('#wcs [data-a="الواسطي"]').click();$('wt').value='house';$('wmx').value='300';$('wrm').value='2';$('wnt').value='عائلة';wSave();
               const w=S.wt[0],a=[S.wt.length,w.pd,w.ok,w.cs.join(),w.t,+w.max,tab];

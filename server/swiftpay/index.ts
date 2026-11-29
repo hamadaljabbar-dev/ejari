@@ -1,4 +1,4 @@
-// EJARI × SwiftPayIQ: paid listing publishing.
+// EJARI × SwiftPayIQ: paid listing publishing (kind "pub"), front-page pinning ("pin") and housing requests ("want").
 //  - action "init"   (signed-in user): creates a single-use payment link for one of the caller's pending listings.
 //                      The amount is computed here from settings (+ a server-verified promo), never taken from the client.
 //  - action "status" (signed-in user): returns the caller's payment state for a ref.
@@ -12,6 +12,7 @@ const BASE = env("SWIFTPAY_BASE") || "https://api.swiftpayiq.com/api/v1";
 // tolerate a secret saved with stray spaces in its name
 const KEY = (env("SWIFTPAY_KEY") || Object.entries(Deno.env.toObject()).find(([k]) => k.trim().toUpperCase() === "SWIFTPAY_KEY")?.[1] || "").trim();
 const WHSEC = env("SWIFTPAY_WEBHOOK_SECRET");
+const RETURN_URL = env("SWIFTPAY_RETURN_URL") || "https://ejari-iq.pages.dev/?sp=1";
 const db = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -33,9 +34,12 @@ function safeEq(a: string, b: string) {
 }
 const ji = (v: unknown) => (v === 1 || v === "1" || v === true ? 1 : 0);
 
-async function priceFor(user: string, promoCode: string) {
+const numOr = (v: unknown, d: number) => (v === undefined || v === null || v === "" || isNaN(Number(v)) ? d : Math.max(0, Math.round(Number(v))));
+async function priceFor(kind: string, promoCode: string) {
   const { data: s } = await db.from("settings").select("data").eq("id", "main").maybeSingle();
   const cfg = (s?.data?.cfg || {}) as Record<string, unknown>;
+  if (kind === "pin") return numOr(cfg.pinPrice, 25000);
+  if (kind === "want") return numOr(cfg.wantPrice, 1000);
   if (cfg.freePub) return 0;
   const base = typeof cfg.price === "number" ? cfg.price : 5000;
   if (!promoCode) return base;
@@ -44,6 +48,31 @@ async function priceFor(user: string, promoCode: string) {
   if (!real || promoCode !== real) return base;
   const pct = Math.min(100, Math.max(1, Math.round(Number(cfg.promoPct) || 100)));
   return Math.round(base * (100 - pct) / 100);
+}
+
+// what a confirmed payment unlocks
+async function fulfil(kind: string, pid: string, user: string, ref: string) {
+  const ts = Date.now();
+  if (kind === "want") {
+    const { data: w } = await db.from("wants").select("id,data").eq("id", pid).maybeSingle();
+    if (w) await db.from("wants").update({ data: { ...(w.data as Record<string, unknown>), paid: 1, payRef: ref } }).eq("id", w.id);
+    await db.from("notifs").insert({ id: crypto.randomUUID(), data: { k: "wpd", to: user, from: "support", pid, ts } });
+    return;
+  }
+  const { data: pr } = await db.from("props").select("id,data").eq("id", pid).maybeSingle();
+  if (!pr) return;
+  const d = pr.data as Record<string, unknown>;
+  if (kind === "pin") {
+    const { data: s } = await db.from("settings").select("data").eq("id", "main").maybeSingle();
+    const days = numOr((s?.data?.cfg || {}).pinDays, 7);
+    const { data: pins } = await db.from("props").select("data->po").eq("data->>pin", "1");
+    const mx = Math.max(0, ...((pins || []) as any[]).map((x) => Number(x.po) || 0));
+    await db.from("props").update({ data: { ...d, pin: 1, po: mx + 1, pe: days ? ts + days * 864e5 : 0, pq: 0, pinRef: ref } }).eq("id", pr.id);
+    await db.from("notifs").insert({ id: crypto.randomUUID(), data: { k: "pn", to: user, from: "support", pid, t: "تم تثبيت إعلانك بالواجهة", ts } });
+    return;
+  }
+  await db.from("props").update({ data: { ...d, paid: 1, payRef: ref } }).eq("id", pr.id);
+  await db.from("notifs").insert({ id: crypto.randomUUID(), data: { k: "pd", to: user, from: "support", pid, ts } });
 }
 
 async function markPaid(link: string, amount: string, paymentId: string, provider: string, live: boolean) {
@@ -60,11 +89,7 @@ async function markPaid(link: string, amount: string, paymentId: string, provide
   const { data: won } = await db.from("pays").update({ data: { ...p, st: "مدفوع", unv: 0, gwId: paymentId, provider, live, paidAt: Date.now() } })
     .eq("id", rec.id).eq("data->>st", String(p.st)).select("id");
   if (!won?.length) return "already";
-  if (p.pid) {
-    const { data: pr } = await db.from("props").select("id,data").eq("id", String(p.pid)).maybeSingle();
-    if (pr) await db.from("props").update({ data: { ...(pr.data as Record<string, unknown>), paid: 1, payRef: rec.id } }).eq("id", pr.id);
-  }
-  await db.from("notifs").insert({ id: crypto.randomUUID(), data: { k: "pd", to: p.user, from: "support", pid: String(p.pid || ""), ts: Date.now() } });
+  if (p.pid) await fulfil(String(p.kind || "pub"), String(p.pid), String(p.user), rec.id);
   return "paid";
 }
 
@@ -130,33 +155,52 @@ Deno.serve(async (req) => {
     if (body.action === "init") {
       if (!KEY) return J({ error: "not_configured" }, 503);
       const pid = String(body.pid || "");
-      const { data: pr } = await db.from("props").select("id,data").eq("id", pid).maybeSingle();
-      const pd = (pr?.data || {}) as Record<string, unknown>;
-      if (!pr || pd.owner !== user) return J({ error: "not_found" }, 404);
-      if (ji(pd.paid)) return J({ error: "already_paid" }, 409);
+      const kind = ["pin", "want"].includes(String(body.kind)) ? String(body.kind) : "pub";
+      let label = "";
+      if (kind === "want") {
+        const { data: w } = await db.from("wants").select("id,data").eq("id", pid).maybeSingle();
+        const wd = (w?.data || {}) as Record<string, unknown>;
+        if (!w || wd.u !== user) return J({ error: "not_found" }, 404);
+        if (ji(wd.paid)) return J({ error: "already_paid" }, 409);
+        label = `إيجاري · نشر طلب سكن #${pid.slice(-6)}`;
+      } else {
+        const { data: pr } = await db.from("props").select("id,data").eq("id", pid).maybeSingle();
+        const pd = (pr?.data || {}) as Record<string, unknown>;
+        if (!pr || pd.owner !== user) return J({ error: "not_found" }, 404);
+        if (kind === "pub" && ji(pd.paid)) return J({ error: "already_paid" }, 409);
+        if (kind === "pin" && (!ji(pd.ok) || ji(pd.pd))) return J({ error: "not_live" }, 409);
+        if (kind === "pin" && ji(pd.pin) && (!Number(pd.pe) || Number(pd.pe) > Date.now())) return J({ error: "already_paid" }, 409);
+        label = kind === "pin" ? `إيجاري · تثبيت إعلان #${pid.slice(-6)}` : `إيجاري · نشر إعلان #${pid.slice(-6)}`;
+      }
       const { count: recent } = await db.from("pays").select("id", { count: "exact", head: true })
         .eq("data->>user", user).gt("data->>ts", String(Date.now() - 3600e3));
       if ((recent || 0) >= 6) return J({ error: "rate" }, 429);
-      const amount = await priceFor(user, String(body.promo || "").trim());
+      const amount = await priceFor(kind, kind === "pub" ? String(body.promo || "").trim() : "");
       if (amount <= 0) return J({ error: "free" }, 400);
       // reuse an open link for the same listing instead of creating a new one each tap
-      const { data: open } = await db.from("pays").select("id,data").eq("data->>pid", pid).eq("data->>st", "بالانتظار").limit(1);
+      const { data: open } = await db.from("pays").select("id,data").eq("data->>pid", pid).eq("data->>kind", kind).eq("data->>st", "بالانتظار").gt("data->>ts", String(Date.now() - 3600e3 * 1.5)).limit(1);
       if (open?.[0] && String((open[0].data as Record<string, unknown>).amt) === String(amount) && (open[0].data as Record<string, unknown>).url) {
         const o = open[0].data as Record<string, unknown>;
         return J({ url: o.url, ref: open[0].id, amount });
       }
-      const r = await fetch(`${BASE}/payment-links`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: `إيجاري · نشر إعلان #${pid.slice(-6)}`,
-          amount: String(amount),
-          isReusable: false,
-          expiresAt: new Date(Date.now() + 2 * 3600e3).toISOString(),
-          customerName: String((pf.data as Record<string, unknown>)?.name || "").slice(0, 60) || "عميل إيجاري",
-          customerPhone: "+964" + user.slice(1),
-        }),
+      const payload: Record<string, unknown> = {
+        title: label,
+        amount: String(amount),
+        isReusable: false,
+        expiresAt: new Date(Date.now() + 2 * 3600e3).toISOString(),
+        customerName: String((pf.data as Record<string, unknown>)?.name || "").slice(0, 60) || "عميل إيجاري",
+        customerPhone: "+964" + user.slice(1),
+        returnUrl: RETURN_URL,
+      };
+      const create = () => fetch(`${BASE}/payment-links`, {
+        method: "POST", headers: { Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" }, body: JSON.stringify(payload),
       });
+      let r = await create();
+      if (r.status === 400) { // older API without returnUrl: retry without it (dashboard redirects still apply)
+        const t = await r.text();
+        if (/returnUrl/i.test(t)) { delete payload.returnUrl; r = await create(); }
+        else r = new Response(t, { status: 400 });
+      }
       const j = await r.json().catch(() => ({})) as Record<string, unknown>;
       const link = (j.data && typeof j.data === "object" ? j.data : j) as Record<string, unknown>;
       const payUrl = String(link.payPageUrl || "");
@@ -167,7 +211,7 @@ Deno.serve(async (req) => {
       const ref = "SP" + Date.now() + Math.random().toString(36).slice(2, 6);
       await db.from("pays").insert({
         id: ref,
-        data: { ref, user, amt: amount, gateway: "swiftpay", pid, link: String(link.id), url: payUrl, st: "بالانتظار", unv: 1,
+        data: { ref, user, amt: amount, gateway: "swiftpay", kind, pid, link: String(link.id), url: payUrl, st: "بالانتظار", unv: 1,
           at: new Date().toISOString().slice(0, 10), ts: Date.now() },
       });
       return J({ url: payUrl, ref, amount });
@@ -182,9 +226,9 @@ Deno.serve(async (req) => {
         await verifyLink(String(p.link));
         const { data: r2 } = await db.from("pays").select("data").eq("id", ref).maybeSingle();
         const p2 = (r2?.data || p) as Record<string, unknown>;
-        return J({ ref, st: p2.st, paid: p2.st === "مدفوع", pid: p2.pid || null });
+        return J({ ref, st: p2.st, paid: p2.st === "مدفوع", pid: p2.pid || null, kind: p2.kind || "pub" });
       }
-      return J({ ref, st: p.st, paid: p.st === "مدفوع", pid: p.pid || null });
+      return J({ ref, st: p.st, paid: p.st === "مدفوع", pid: p.pid || null, kind: p.kind || "pub" });
     }
 
     return J({ error: "unknown_action" }, 400);
