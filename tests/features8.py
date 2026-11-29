@@ -1,0 +1,72 @@
+"""SwiftPayIQ payment flow (client side)"""
+import os, subprocess, sys, time, traceback, asyncio, shutil
+from playwright.async_api import async_playwright
+DIST=sys.argv[1]; PORT=sys.argv[2]; B=f'http://127.0.0.1:{PORT}/'
+D=os.path.dirname(os.path.abspath(__file__))
+MOCK=open(D+'/../tools/mock_supabase.js',encoding='utf-8').read()+'\n'+open(D+'/mock_ext.js',encoding='utf-8').read()
+PDFLIB=''
+R=[];ERR=[]
+def ck(n,ok,d=''):
+    R.append(bool(ok));print(('PASS ' if ok else 'FAIL ')+n+(f' -- {d}' if d and not ok else ''),flush=True)
+async def main():
+    srv=subprocess.Popen(['python3','-m','http.server',PORT,'--bind','127.0.0.1'],cwd=DIST,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
+    async with async_playwright() as p:
+        br=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+        ctx=await br.new_context(viewport={'width':390,'height':844},service_workers='block',accept_downloads=True)
+        async def rsb(r):
+            u=r.request.url
+            if 'pdf-lib' in u: await r.fulfill(status=200,content_type='application/javascript',body=PDFLIB)
+            elif 'supabase' in u: await r.fulfill(status=200,content_type='application/javascript',body=MOCK)
+            else: await r.abort()
+        await ctx.route('**/cdn.jsdelivr.net/**',rsb);await ctx.route('**/fonts.g*/**',lambda r:r.abort());await ctx.route('**/unpkg.com/**',lambda r:r.abort())
+        ctx.set_default_timeout(8000)
+        u=await ctx.new_page();u.on('pageerror',lambda e:ERR.append(str(e)))
+        await u.goto(B);await u.wait_for_timeout(900)
+        await u.evaluate("(()=>{localStorage.setItem('ejari_ob','1');localStorage.setItem('ejari_tour2','1')})()");await u.reload();await u.wait_for_timeout(1000)
+        W=lambda ms=500:u.wait_for_timeout(ms)
+        try:
+            await u.evaluate("""(()=>{S.me={phone:'07799999999',role:'user',name:'مالك'};window.alert=m=>{window.__al=m};window.__ask=null;window.ask=async q=>{window.__ask=q;return window.__askR!==false};
+              window.SPR={};window.spFn=async(a,b)=>{(window.SPC=window.SPC||[]).push([a,b]);return typeof SPR[a]==='function'?SPR[a](b):(SPR[a]||{error:'net'})};
+              S.props=[{id:5551,t:'house',st:'a',title:'بيت مدفوع؟',gov:'كركوك',city:'عرفة',price:1,owner:'07799999999',ok:0,pd:1,rj:0,pay:'due',ts:Date.now()},{id:5552,t:'house',st:'a',title:'بيت عادي',gov:'كركوك',city:'عرفة',price:1,owner:'07799999999',ok:0,pd:1,rj:0,ts:Date.now()}];tab='mine';detail=null;draw()})()""");await W(500)
+            t=await u.evaluate("document.body.innerText")
+            ck('إعلاناتي: بانتظار الدفع + زر الدفع', 'بانتظار الدفع' in t and 'ادفع لإكمال النشر' in t, t[:300])
+            ck('زر الدفع بس للإعلان غير المدفوع', await u.evaluate("document.querySelectorAll('button[onclick*=spPay]').length==1"))
+            await u.evaluate("SPR.init={error:'gateway_failed'};window.__al=''");await u.evaluate("spPay(5551)");await W(300)
+            ck('فشل البوابة يطلع رسالة واضحة', await u.evaluate("__al.includes('تعذر فتح بوابة الدفع')"))
+            await u.evaluate("SPR.init={error:'rate'};window.__al=''");await u.evaluate("spPay(5551)");await W(300)
+            ck('حد المحاولات', await u.evaluate("__al.includes('محاولات دفع كثيرة')"))
+            await u.evaluate("SPR.init={url:location.pathname+'#pay',ref:'SPX1',amount:5000};localStorage.removeItem('ejari_sp')");await u.evaluate("spPay(5551)");await W(400)
+            ck('ينقل لرابط الدفع ويحفظ المرجع', await u.evaluate("location.hash=='#pay'&&JSON.parse(localStorage.getItem('ejari_sp')).ref=='SPX1'&&SPC.some(c=>c[0]=='init'&&c[1].pid=='5551')"))
+            await u.evaluate("SPR.status={paid:true,st:'مدفوع'};window.pull=async()=>1;window.__al=''");await u.evaluate("spCheck(0)");await W(400)
+            ck('الرجوع بعد الدفع: رسالة نجاح ويمسح المرجع', await u.evaluate("__al.includes('تم استلام الدفع')&&!localStorage.getItem('ejari_sp')&&tab=='mine'"))
+            await u.evaluate("localStorage.setItem('ejari_sp',JSON.stringify({ref:'SPX2',pid:5551,ts:Date.now()}));SPR.status={paid:false,st:'بالانتظار'};window.__al=''");await u.evaluate("spCheck(1)");await W(300)
+            ck('دفع غير مكتمل: يبقى المرجع بدون إزعاج', await u.evaluate("!!localStorage.getItem('ejari_sp')&&__al==''"))
+            await u.evaluate("localStorage.setItem('ejari_sp',JSON.stringify({ref:'SPX3',pid:5551,ts:Date.now()-4*36e5}))");await u.evaluate("spCheck(1)");await W(300)
+            ck('مرجع قديم ينمسح', await u.evaluate("!localStorage.getItem('ejari_sp')"))
+            # staff review
+            await u.evaluate("S.me={phone:'07700000009',role:'admin',name:'مدير'};window.__askR=false;window.__ask=null;S.nt=[];S.props=[{id:5551,t:'house',st:'a',title:'x',owner:'07799999999',ok:0,pd:1,rj:0,pay:'due'},{id:5552,t:'house',st:'a',title:'y',owner:'07799999999',ok:0,pd:1,rj:0}]");await u.evaluate("approve(5551)");await W(300)
+            ck('الموافقة على غير المدفوع تطلب تأكيد', await u.evaluate("(__ask||'').includes('ما مدفوع')&&S.props.find(p=>p.id==5551).ok==0"))
+            await u.evaluate("window.__ask=null");await u.evaluate("approve(5552)");await W(300)
+            ck('الإعلان العادي ينشر بدون تأكيد', await u.evaluate("__ask===null&&S.props.find(p=>p.id==5552).ok==1"))
+            await u.evaluate("S.props.find(p=>p.id==5551).paid=1;window.__askR=true;window.__ask=null");await u.evaluate("approve(5551)");await W(300)
+            ck('المدفوع ينشر مباشرة', await u.evaluate("__ask===null&&S.props.find(p=>p.id==5551).ok==1"))
+            # publish path
+            await u.evaluate("""(()=>{S.me={phone:'07799999999',role:'user',name:'مالك'};S.props=[];S.pays=[];S.cfg.price=5000;S.cfg.freePub=0;window.upListing=async()=>{};window.__askR=true;SPR.ready={ready:true,test:true};SPR.init=b=>({url:location.pathname+'#pay2',ref:'SPX9',amount:5000});tab='add';detail=null;draw()})()""");await W(500)
+            await u.evaluate("$('ti').value='بيت للإيجار';$('pr').value='300000';$('pn').value='07711111111';$('pt').value='o'")
+            await u.evaluate("window.__al='';try{if(window.SEL)0}catch(_){}");await u.evaluate("pub0()");await W(1200)
+            st=await u.evaluate("JSON.stringify({n:S.props.length,pay:(S.props[0]||{}).pay,pays:S.pays.length,h:location.hash,al:__al})")
+            ck('النشر المدفوع: الإعلان ينحفظ بانتظار الدفع بدون دفعة وهمية وينقل للبوابة', '"pay":"due"' in st and '"pays":0' in st and '#pay2' in st, st)
+            await u.evaluate("""(()=>{S.props=[];S.pays=[];SPR.ready={ready:false};location.hash='';tab='add';detail=null;draw()})()""");await W(500)
+            await u.evaluate("$('ti').value='بيت للإيجار';$('pr').value='300000';$('pn').value='07711111111';$('pt').value='o'")
+            await u.evaluate("pub0()");await W(1200)
+            st=await u.evaluate("JSON.stringify({n:S.props.length,pay:(S.props[0]||{}).pay||'',pays:S.pays.length})")
+            ck('البوابة غير مفعّلة: يرجع للطريقة القديمة', '"n":1' in st and '"pay":""' in st and '"pays":1' in st, st)
+            await u.evaluate("S.me={phone:'07799999999',role:'user',name:'مالك'};S.props=[{id:5551,t:'house',st:'a',title:'x',owner:'07799999999',ok:0,pd:1,rj:0,paid:1}];S.nt=[{k:'pd',to:'07799999999',from:'support',pid:'5551',ts:Date.now(),u:1}];location.hash='';tab='notif';detail=null;draw()");await W(500)
+            ck('نص إشعار الدفع', 'تم استلام دفعة إعلانك' in await u.evaluate("document.body.innerText"), (await u.evaluate("document.body.innerText"))[:300])
+        except Exception:
+            traceback.print_exc();ck('exception',0)
+        ck('لا أخطاء JS', not ERR, ERR[:3])
+        await br.close()
+    srv.terminate()
+    print(f'{sum(R)}/{len(R)}')
+asyncio.run(main())

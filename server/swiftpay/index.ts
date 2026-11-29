@@ -1,0 +1,159 @@
+// EJARI × SwiftPayIQ: paid listing publishing.
+//  - action "init"   (signed-in user): creates a single-use payment link for one of the caller's pending listings.
+//                      The amount is computed here from settings (+ a server-verified promo), never taken from the client.
+//  - action "status" (signed-in user): returns the caller's payment state for a ref.
+//  - POST ?hook=1    (SwiftPayIQ webhook): verifies X-SwiftPay-Signature and marks the payment + listing as paid.
+// Secrets: SWIFTPAY_KEY (spi_test_… / spi_live_…), SWIFTPAY_WEBHOOK_SECRET (whsec_…). Optional SWIFTPAY_BASE.
+import { createClient } from "jsr:@supabase/supabase-js@2";
+
+const env = (k: string) => Deno.env.get(k) || "";
+const BASE = env("SWIFTPAY_BASE") || "https://api.swiftpayiq.com/api/v1";
+const KEY = env("SWIFTPAY_KEY");
+const WHSEC = env("SWIFTPAY_WEBHOOK_SECRET");
+const db = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const J = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
+const te = new TextEncoder();
+const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+async function hmacHex(secret: string, msg: string) {
+  const k = await crypto.subtle.importKey("raw", te.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return hex(await crypto.subtle.sign("HMAC", k, te.encode(msg)));
+}
+function safeEq(a: string, b: string) {
+  if (a.length !== b.length) return false;
+  let r = 0;
+  for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return r === 0;
+}
+const ji = (v: unknown) => (v === 1 || v === "1" || v === true ? 1 : 0);
+
+async function priceFor(user: string, promoCode: string) {
+  const { data: s } = await db.from("settings").select("data").eq("id", "main").maybeSingle();
+  const cfg = (s?.data?.cfg || {}) as Record<string, unknown>;
+  if (cfg.freePub) return 0;
+  const base = typeof cfg.price === "number" ? cfg.price : 5000;
+  if (!promoCode) return base;
+  const { data: sec } = await db.from("secret").select("data").eq("id", "main").maybeSingle();
+  const real = String(sec?.data?.promo || "");
+  if (!real || promoCode !== real) return base;
+  const pct = Math.min(100, Math.max(1, Math.round(Number(cfg.promoPct) || 100)));
+  return Math.round(base * (100 - pct) / 100);
+}
+
+async function markPaid(link: string, amount: string, paymentId: string, provider: string, live: boolean) {
+  const { data: rows } = await db.from("pays").select("id,data").eq("data->>link", link).limit(1);
+  const rec = rows?.[0];
+  if (!rec) return "unknown_link";
+  const p = rec.data as Record<string, unknown>;
+  if (p.st === "مدفوع") return "already";
+  if (String(p.amt) !== String(amount)) {
+    await db.from("pays").update({ data: { ...p, st: "مبلغ غير مطابق", gwAmt: amount, gwId: paymentId } }).eq("id", rec.id);
+    return "amount_mismatch";
+  }
+  await db.from("pays").update({ data: { ...p, st: "مدفوع", unv: 0, gwId: paymentId, provider, live, paidAt: Date.now() } }).eq("id", rec.id);
+  if (p.pid) {
+    const { data: pr } = await db.from("props").select("id,data").eq("id", String(p.pid)).maybeSingle();
+    if (pr) await db.from("props").update({ data: { ...(pr.data as Record<string, unknown>), paid: 1, payRef: rec.id } }).eq("id", pr.id);
+  }
+  await db.from("notifs").insert({ id: crypto.randomUUID(), data: { k: "pd", to: p.user, from: "support", pid: String(p.pid || ""), ts: Date.now() } });
+  return "paid";
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const url = new URL(req.url);
+
+  // ---------- webhook from SwiftPayIQ
+  if (url.searchParams.get("hook") === "1") {
+    const raw = await req.text();
+    if (!WHSEC) return J({ error: "not_configured" }, 503);
+    const sig = req.headers.get("x-swiftpay-signature") || "";
+    const parts = Object.fromEntries(sig.split(",").map((x) => x.trim().split("=", 2)));
+    const t = Number(parts.t), v1 = String(parts.v1 || "");
+    if (!t || !v1 || Math.abs(Date.now() / 1000 - t) > 300) return J({ error: "bad_signature" }, 401);
+    if (!safeEq(await hmacHex(WHSEC, `${t}.${raw}`), v1)) return J({ error: "bad_signature" }, 401);
+    let ev: { event?: string; data?: Record<string, unknown> } = {};
+    try { ev = JSON.parse(raw); } catch { return J({ error: "bad_json" }, 400); }
+    const d = ev.data || {};
+    console.log(JSON.stringify({ swiftpay_event: ev.event, link: d.paymentLinkId || null, status: d.status || null, live: d.isLive ?? null }));
+    if ((ev.event === "payment_link.paid" || ev.event === "payment.succeeded") && d.paymentLinkId && String(d.status || "SUCCEEDED") === "SUCCEEDED") {
+      const r = await markPaid(String(d.paymentLinkId), String(d.amount ?? ""), String(d.paymentId || ""), String(d.provider || ""), !!d.isLive);
+      return J({ ok: true, result: r });
+    }
+    return J({ ok: true, ignored: ev.event || "" });
+  }
+
+  let body: Record<string, unknown> = {};
+  try { body = await req.json(); } catch { /* empty */ }
+  const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  const { data: au } = await db.auth.getUser(tok);
+  if (!au?.user) return J({ error: "auth" }, 401);
+  const { data: pf } = await db.from("profiles").select("phone,data").eq("id", au.user.id).maybeSingle();
+  if (!pf || ji((pf.data as Record<string, unknown>)?.ban)) return J({ error: "auth" }, 401);
+  const user = String(pf.phone);
+
+  try {
+    if (body.action === "init") {
+      if (!KEY) return J({ error: "not_configured" }, 503);
+      const pid = String(body.pid || "");
+      const { data: pr } = await db.from("props").select("id,data").eq("id", pid).maybeSingle();
+      const pd = (pr?.data || {}) as Record<string, unknown>;
+      if (!pr || pd.owner !== user) return J({ error: "not_found" }, 404);
+      if (ji(pd.paid)) return J({ error: "already_paid" }, 409);
+      const { count: recent } = await db.from("pays").select("id", { count: "exact", head: true })
+        .eq("data->>user", user).gt("data->>ts", String(Date.now() - 3600e3));
+      if ((recent || 0) >= 6) return J({ error: "rate" }, 429);
+      const amount = await priceFor(user, String(body.promo || "").trim());
+      if (amount <= 0) return J({ error: "free" }, 400);
+      // reuse an open link for the same listing instead of creating a new one each tap
+      const { data: open } = await db.from("pays").select("id,data").eq("data->>pid", pid).eq("data->>st", "بالانتظار").limit(1);
+      if (open?.[0] && String((open[0].data as Record<string, unknown>).amt) === String(amount) && (open[0].data as Record<string, unknown>).url) {
+        const o = open[0].data as Record<string, unknown>;
+        return J({ url: o.url, ref: open[0].id, amount });
+      }
+      const r = await fetch(`${BASE}/payment-links`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: `إيجاري · نشر إعلان #${pid.slice(-6)}`,
+          amount: String(amount),
+          isReusable: false,
+          expiresAt: new Date(Date.now() + 2 * 3600e3).toISOString(),
+          customerName: String((pf.data as Record<string, unknown>)?.name || "").slice(0, 60) || "عميل إيجاري",
+          customerPhone: "+964" + user.slice(1),
+        }),
+      });
+      const j = await r.json().catch(() => ({})) as Record<string, unknown>;
+      const link = (j.data && typeof j.data === "object" ? j.data : j) as Record<string, unknown>;
+      const payUrl = String(link.payPageUrl || "");
+      if (!r.ok || !link.id || !payUrl) {
+        console.log(JSON.stringify({ swiftpay_init_failed: r.status, body: JSON.stringify(j).slice(0, 300) }));
+        return J({ error: "gateway_failed" }, 502);
+      }
+      const ref = "SP" + Date.now() + Math.random().toString(36).slice(2, 6);
+      await db.from("pays").insert({
+        id: ref,
+        data: { ref, user, amt: amount, gateway: "swiftpay", pid, link: String(link.id), url: payUrl, st: "بالانتظار", unv: 1,
+          at: new Date().toISOString().slice(0, 10), ts: Date.now() },
+      });
+      return J({ url: payUrl, ref, amount });
+    }
+
+    if (body.action === "status") {
+      const ref = String(body.ref || "");
+      const { data: rec } = await db.from("pays").select("data").eq("id", ref).maybeSingle();
+      const p = (rec?.data || {}) as Record<string, unknown>;
+      if (!rec || p.user !== user) return J({ error: "not_found" }, 404);
+      return J({ ref, st: p.st, paid: p.st === "مدفوع", pid: p.pid || null });
+    }
+
+    if (body.action === "ready") return J({ ready: !!(KEY && WHSEC), test: KEY.startsWith("spi_test_") });
+    return J({ error: "unknown_action" }, 400);
+  } catch (e) {
+    return J({ error: "server", detail: String(e).slice(0, 200) }, 500);
+  }
+});

@@ -1,0 +1,5 @@
+-- SwiftPayIQ payments (applied via MCP as props_guard_protect_paid_flag + props_guard_lock_pay_marker)
+-- props_guard: owners can't set/remove "paid"/"payRef" (webhook only, service role);
+-- "pay":"due" marker allowed only at insert and fixed afterwards.
+-- Edge function: server/swiftpay (verify_jwt=false). Secrets: SWIFTPAY_KEY, SWIFTPAY_WEBHOOK_SECRET.
+-- Webhook URL: https://ekwbasxspwqynfelyhkr.supabase.co/functions/v1/swiftpay?hook=1
