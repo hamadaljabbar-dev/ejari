@@ -19,7 +19,7 @@
     const staff = () => ['admin', 'cs'].includes(role());
     const sessionOf = ph => ph ? { access_token: 'tok:' + ph, refresh_token: 'r', user: { id: ((load().auth[ph]) || {}).id || 'uid-' + ph } } : null;
     function q(t0) {
-      const view = t0 === 'props_public', t = view ? 'props' : t0;
+      const view = t0 === 'props_public' || t0 === 'wants_public', t = t0 === 'props_public' ? 'props' : t0 === 'wants_public' ? 'wants' : t0;
       const st = { t, op: 'select', filters: [], rng: null };
       const api = {
         select() { return api; },

@@ -21,20 +21,23 @@ async def main():
         await u.goto(B);await u.wait_for_timeout(900)
         await u.evaluate("(()=>{localStorage.setItem('ejari_ob','1');localStorage.setItem('ejari_tour2','1')})()");await u.reload();await u.wait_for_timeout(1000)
         try:
+            async def until(expr, ms):
+                try: await u.wait_for_function(expr, timeout=ms, polling=100)
+                except Exception: pass
             await u.evaluate("""(()=>{S.cfg.heroS=[{t:'i',u:'icons/app-192.png'},{t:'v',u:'t.mp4'},{t:'i',u:'icons/app-512.png'}];HI=0;HT=Date.now();
               S.props=[1,2,3].map(i=>({id:i,t:'house',st:'s',title:'رائج '+i,gov:'كركوك',city:'عرفة',price:400000,size:200,phone:'07700000001',owner:'07700000001',ok:1,pd:0,rj:0,ts:Date.now(),tr:1,tre:Date.now()+864e5}));
               S.projects=[{id:'p1',n:'مشروع',d:'شركة',a:'طريق',p:'90 مليون',s:'c',t:'0770',x:'',ph:[],on:1,ts:Date.now()}];S.me={guest:1};tab='home';detail=null;draw()})()""")
             await u.wait_for_timeout(700)
             ck('3 شرائح بالواجهة والأولى فعالة', await u.evaluate("document.querySelectorAll('.hsl').length==3&&document.querySelectorAll('.hsl')[0].classList.contains('on')"))
-            await u.evaluate("HT=Date.now()-10500");await u.wait_for_timeout(900)
+            await u.evaluate("HT=Date.now()-10500");await until("HI==1",4000)
             ck('بعد 10 ثواني تنتقل للفيديو', await u.evaluate("HI==1&&document.querySelectorAll('.hsl')[1].classList.contains('on')&&!document.querySelectorAll('.hsl')[0].classList.contains('on')"), await u.evaluate("HI"))
             await u.wait_for_timeout(1200)
             ck('الفيديو يشتغل ولا ينتقل قبل ما يخلص', await u.evaluate("HI==1&&!document.querySelector('.hsl.on video').paused"))
             await u.evaluate("HT=Date.now()-30000");await u.wait_for_timeout(900)
             ck('مرور الوقت ما يقطع الفيديو', await u.evaluate("HI==1"))
-            await u.wait_for_timeout(3500)
+            await until("HI==2",10000)
             ck('بعد انتهاء الفيديو ينتقل للصورة الي بعده', await u.evaluate("HI==2"), await u.evaluate("HI+' '+document.querySelector('.hsl video').ended"))
-            await u.evaluate("HT=Date.now()-10500");await u.wait_for_timeout(900)
+            await u.evaluate("HT=Date.now()-10500");await until("HI==0",4000)
             ck('يرجع للأولى', await u.evaluate("HI==0"))
             ck('الأكثر رواجاً بطاقات كبيرة', await u.evaluate("document.querySelectorAll('.hs.sc .bc').length==4&&document.querySelectorAll('.hs.sc .bc.on').length>=1"))
             ck('تفاصيل البطاقة الكبيرة', await u.evaluate("document.querySelector('.hs.sc .bc').innerText.includes('رائج')&&document.querySelector('.hs.sc .bc').innerText.includes('د.ع')"))

@@ -83,6 +83,10 @@ async def main():
             ck('طلب سكن: نشر، مراجعة، مطابقة، دردشة، مشاركة إعلان، واتساب بالموافقة، حد الطلبين', r==[1,1,0,'الواسطي','house',300,'wmine',False,1,True,True,False,True,'dm',True,True,True,True,True,True,True,True,True,True,True,True,True,False,2,True,True,True,1,0,1,'ناقص'], r)
             r = await u.evaluate("""(()=>{S.me={phone:'%s',name:'a'};addPick();const h=($('sht')||{}).innerHTML||'';closeSheet(1);return [h.includes('أنشر عقار'),h.includes('أدوّر على سكن')]})()""" % U)
             ck('زر أضف يعرض خيار نشر عقار أو طلب سكن', r==[True,True], r)
+            r = await u.evaluate("""(()=>{window.save=()=>{};window.draw=()=>{};S.dm={};S.nt=[];S.users=[];const LL='07722222222';S.me={phone:LL,name:'مؤجر'};S.props=[];
+              S.wt=[{id:'1800000000009',g:'كركوك',cs:[],ok:1,pd:0,rj:0,ts:Date.now()}];wChat('1800000000009');const h=dm();document.body.insertAdjacentHTML('beforeend','<input id=mi>');$('mi').value='هلا';sendDm();$('mi').remove();
+              const m=S.dm['1800000000009|'+LL][0],n=S.nt.find(x=>x.k==='wc');const ib=inbox();S.dm={};S.wt=[];return [h.includes('صاحب الطلب'),m.a,m.b,m.w,n&&n.to,n&&n.pid,ib.includes('صاحب الطلب')]})()""")
+            ck('الطلب بدون رقم صاحبه: الدردشة تشتغل والسيرفر يكمّل الرقم', r==[True,'','07722222222',1,'','1800000000009',True], r)
             r = await u.evaluate("""(()=>{const TT='%s';S.users=[];S.me={phone:TT,name:'a'};const now=Date.now();
               S.props=[{id:21,t:'house',pp:'rent',gov:'كركوك',city:'عرفة',price:230,ok:1,st:'a',owner:'07733333333',title:'قريب',ts:now},{id:22,t:'house',pp:'rent',gov:'كركوك',city:'عرفة',price:400,ok:1,st:'a',owner:'07733333333',title:'بعيد',ts:now},{id:23,t:'apt',pp:'rent',gov:'كركوك',city:'عرفة',price:100,ok:1,st:'a',owner:'07733333333',title:'نوع ثاني',ts:now}];
               S.wt=[{id:'1800000000001',u:TT,g:'كركوك',cs:[],t:'house',max:200,ok:1,pd:0,rj:0,ts:now}];window.go=t=>{tab=t};wResOpen('1800000000001');const h=wResPage();

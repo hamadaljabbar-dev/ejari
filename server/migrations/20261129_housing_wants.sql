@@ -8,3 +8,5 @@
 --   on approval the tenant gets 'wr' if near listings exist; zz_wr_match on props sends 'wr' once per (request, listing) (wr_sent).
 -- 2026-11-29 "wants_card_colour": wants_clean keeps bg in (r,b,g,p,o,y); changing only bg/rn does not send the request back to review.
 -- 2026-11-29 review: wants added to supabase_realtime; EXECUTE revoked on trigger fns ss_match_tg, wants_guard, wants_notify, wr_match_tg.
+-- 2026-11-29 "wants_hide_owner_phone": base wants readable by owner/staff only; others read view wants_public (data minus 'u');
+--   dms_guard fills 'a' (request owner) for w-threads; notifs_guard routes 'wc' to the owner server-side; touch_updated search_path fixed.
