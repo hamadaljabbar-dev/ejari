@@ -12,6 +12,7 @@ async def main():
     async with async_playwright() as p:
         br=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--autoplay-policy=no-user-gesture-required'])
         ctx=await br.new_context(viewport={'width':390,'height':844},service_workers='block')
+        await ctx.add_init_script("""try{const p=JSON.parse(localStorage.getItem('ejari5_pref')||'{}');if(p.hv===undefined){p.hv=1;localStorage.setItem('ejari5_pref',JSON.stringify(p))}}catch(e){}""")  # these suites cover the classic home
         async def rsb(r):
             if 'supabase' in r.request.url: await r.fulfill(status=200,content_type='application/javascript',body=MOCK)
             else: await r.abort()
