@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /cs/
+
+Sitemap: https://ejari-iq.pages.dev/sitemap.xml
