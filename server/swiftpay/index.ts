@@ -9,7 +9,8 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const env = (k: string) => Deno.env.get(k) || "";
 const BASE = env("SWIFTPAY_BASE") || "https://api.swiftpayiq.com/api/v1";
-const KEY = env("SWIFTPAY_KEY");
+// tolerate a secret saved with stray spaces in its name
+const KEY = (env("SWIFTPAY_KEY") || Object.entries(Deno.env.toObject()).find(([k]) => k.trim().toUpperCase() === "SWIFTPAY_KEY")?.[1] || "").trim();
 const WHSEC = env("SWIFTPAY_WEBHOOK_SECRET");
 const db = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
 const cors = {
@@ -55,7 +56,10 @@ async function markPaid(link: string, amount: string, paymentId: string, provide
     await db.from("pays").update({ data: { ...p, st: "مبلغ غير مطابق", gwAmt: amount, gwId: paymentId } }).eq("id", rec.id);
     return "amount_mismatch";
   }
-  await db.from("pays").update({ data: { ...p, st: "مدفوع", unv: 0, gwId: paymentId, provider, live, paidAt: Date.now() } }).eq("id", rec.id);
+  // conditional update: when two deliveries race (SwiftPay sends both payment_link.paid and payment.succeeded) only one wins
+  const { data: won } = await db.from("pays").update({ data: { ...p, st: "مدفوع", unv: 0, gwId: paymentId, provider, live, paidAt: Date.now() } })
+    .eq("id", rec.id).eq("data->>st", String(p.st)).select("id");
+  if (!won?.length) return "already";
   if (p.pid) {
     const { data: pr } = await db.from("props").select("id,data").eq("id", String(p.pid)).maybeSingle();
     if (pr) await db.from("props").update({ data: { ...(pr.data as Record<string, unknown>), paid: 1, payRef: rec.id } }).eq("id", pr.id);
@@ -114,6 +118,7 @@ Deno.serve(async (req) => {
 
   let body: Record<string, unknown> = {};
   try { body = await req.json(); } catch { /* empty */ }
+  if (body.action === "ready") return J({ ready: !!KEY, signed: !!WHSEC, test: KEY.startsWith("spi_test_") });
   const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   const { data: au } = await db.auth.getUser(tok);
   if (!au?.user) return J({ error: "auth" }, 401);
@@ -182,7 +187,6 @@ Deno.serve(async (req) => {
       return J({ ref, st: p.st, paid: p.st === "مدفوع", pid: p.pid || null });
     }
 
-    if (body.action === "ready") return J({ ready: !!KEY, signed: !!WHSEC, test: KEY.startsWith("spi_test_") });
     return J({ error: "unknown_action" }, 400);
   } catch (e) {
     return J({ error: "server", detail: String(e).slice(0, 200) }, 500);
