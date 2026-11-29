@@ -3,7 +3,8 @@
 //                      The amount is computed here from settings (+ a server-verified promo), never taken from the client.
 //  - action "status" (signed-in user): returns the caller's payment state for a ref.
 //  - POST ?hook=1    (SwiftPayIQ webhook): verifies X-SwiftPay-Signature and marks the payment + listing as paid.
-// Secrets: SWIFTPAY_KEY (spi_test_… / spi_live_…), SWIFTPAY_WEBHOOK_SECRET (whsec_…). Optional SWIFTPAY_BASE.
+// Secrets: SWIFTPAY_KEY (spi_test_… / spi_live_…). Optional: SWIFTPAY_WEBHOOK_SECRET (whsec_…) to trust signed webhooks directly, SWIFTPAY_BASE.
+// Without the webhook secret every payment is confirmed by asking SwiftPay for the link (GET /payment-links/{id}).
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const env = (k: string) => Deno.env.get(k) || "";
@@ -63,6 +64,22 @@ async function markPaid(link: string, amount: string, paymentId: string, provide
   return "paid";
 }
 
+// Ask SwiftPay directly whether a link was paid (used on return and for webhooks that can't be signature-checked).
+// The payload of an unsigned webhook is never trusted: it only triggers this server-to-server check.
+async function verifyLink(link: string) {
+  if (!KEY || !link) return "no_key";
+  const r = await fetch(`${BASE}/payment-links/${encodeURIComponent(link)}`, { headers: { Authorization: `Bearer ${KEY}` } });
+  const j = await r.json().catch(() => ({})) as Record<string, unknown>;
+  const d = (j.data && typeof j.data === "object" ? j.data : j) as Record<string, any>;
+  const pays: any[] = Array.isArray(d.payments) ? d.payments : [];
+  const ok = pays.find((p) => String(p?.status || "").toUpperCase() === "SUCCEEDED");
+  const st = String(d.status || "").toUpperCase();
+  const paid = !!ok || !!d.paidAt || ["PAID", "COMPLETED", "SUCCEEDED", "USED"].includes(st) || Number(d.paymentsCount || d.paidCount || d.timesPaid || 0) > 0;
+  console.log(JSON.stringify({ swiftpay_verify: link, http: r.status, status: d.status ?? null, keys: Object.keys(d).slice(0, 40), pays: pays.length, paid }));
+  if (!r.ok || !paid) return "not_paid";
+  return await markPaid(link, String(ok?.amount ?? d.amount ?? ""), String(ok?.id || ok?.paymentId || ""), String(ok?.provider || ""), !!d.isLive);
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const url = new URL(req.url);
@@ -70,7 +87,15 @@ Deno.serve(async (req) => {
   // ---------- webhook from SwiftPayIQ
   if (url.searchParams.get("hook") === "1") {
     const raw = await req.text();
-    if (!WHSEC) return J({ error: "not_configured" }, 503);
+    if (!WHSEC) { // no signing secret stored: re-check the link with SwiftPay instead of trusting the body
+      let ev0: { event?: string; data?: Record<string, unknown> } = {};
+      try { ev0 = JSON.parse(raw); } catch { return J({ error: "bad_json" }, 400); }
+      const l0 = String(ev0.data?.paymentLinkId || "");
+      if (!l0 || !/^[\w-]{4,80}$/.test(l0)) return J({ ok: true, ignored: ev0.event || "" });
+      const { data: known } = await db.from("pays").select("id").eq("data->>link", l0).limit(1);
+      if (!known?.length) return J({ ok: true, ignored: "unknown_link" });
+      return J({ ok: true, result: await verifyLink(l0) });
+    }
     const sig = req.headers.get("x-swiftpay-signature") || "";
     const parts = Object.fromEntries(sig.split(",").map((x) => x.trim().split("=", 2)));
     const t = Number(parts.t), v1 = String(parts.v1 || "");
@@ -148,10 +173,16 @@ Deno.serve(async (req) => {
       const { data: rec } = await db.from("pays").select("data").eq("id", ref).maybeSingle();
       const p = (rec?.data || {}) as Record<string, unknown>;
       if (!rec || p.user !== user) return J({ error: "not_found" }, 404);
+      if (p.st === "بالانتظار" && p.link) {
+        await verifyLink(String(p.link));
+        const { data: r2 } = await db.from("pays").select("data").eq("id", ref).maybeSingle();
+        const p2 = (r2?.data || p) as Record<string, unknown>;
+        return J({ ref, st: p2.st, paid: p2.st === "مدفوع", pid: p2.pid || null });
+      }
       return J({ ref, st: p.st, paid: p.st === "مدفوع", pid: p.pid || null });
     }
 
-    if (body.action === "ready") return J({ ready: !!(KEY && WHSEC), test: KEY.startsWith("spi_test_") });
+    if (body.action === "ready") return J({ ready: !!KEY, signed: !!WHSEC, test: KEY.startsWith("spi_test_") });
     return J({ error: "unknown_action" }, 400);
   } catch (e) {
     return J({ error: "server", detail: String(e).slice(0, 200) }, 500);
