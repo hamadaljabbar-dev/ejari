@@ -6,7 +6,7 @@
 ## الهيكل
 - `src/index.html` الكود الرئيسي (ملف واحد)
 - `tools/` أدوات البناء (`build_pwa.py`) والتشفير (`pack.py`) ومحاكي Supabase للاختبار
-- `tests/` اختبارات Playwright (تشغيل: `python3 tests/e2e.py dist 8000`)
+- `tests/` اختبارات Playwright. تشغيل الكل: `scripts/test.sh` (يبني ثم يشغّل كل المجموعات)، أو واحدة: `python3 tests/e2e.py dist 8000`. تشتغل تلقائياً بكل دفع عبر `.github/workflows/ci.yml`. `tests/structure.py` يفحص كل الشاشات الرئيسية على 3 مقاسات موبايل (ما فيه فيض أفقي ولا أخطاء).
 - `server/` دوال Supabase Edge (`ejari-auth`, `pay`, `push`, `ai`) ومخطط قاعدة البيانات
 - `deploy/` ملفات الاستضافة (`_redirects`, `assetlinks.json`)
 

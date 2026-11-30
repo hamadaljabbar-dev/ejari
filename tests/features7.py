@@ -4,7 +4,7 @@ from playwright.async_api import async_playwright
 DIST=sys.argv[1]; PORT=sys.argv[2]; B=f'http://127.0.0.1:{PORT}/'
 D=os.path.dirname(os.path.abspath(__file__))
 MOCK=open(D+'/../tools/mock_supabase.js',encoding='utf-8').read()+'\n'+open(D+'/mock_ext.js',encoding='utf-8').read()
-PDFLIB=open('/tmp/ac/node_modules/pdf-lib/dist/pdf-lib.min.js',encoding='utf-8').read()
+PDFLIB=open(os.environ.get('PDFLIB_PATH','/tmp/ac/node_modules/pdf-lib/dist/pdf-lib.min.js'),encoding='utf-8').read()
 R=[];ERR=[]
 def ck(n,ok,d=''):
     R.append(bool(ok));print(('PASS ' if ok else 'FAIL ')+n+(f' -- {d}' if d and not ok else ''),flush=True)
@@ -34,7 +34,7 @@ async def main():
             ck('للإيجار: الماء والكهرباء ظاهرة والسند مخفي', await u.evaluate("$('rentx').style.display=='block'&&$('salex').style.display=='none'"))
             await u.evaluate("$('pp').value='sale';ppx()")
             ck('للبيع: السند ظاهر والماء مخفي', await u.evaluate("$('salex').style.display=='block'&&$('rentx').style.display=='none'"))
-            await u.evaluate("$('ti').value='بيت للبيع';$('pr').value='100';$('pn').value='07711111111';$('sd').value='z';window.__al=''")
+            await u.evaluate("$('ti').value='بيت للبيع';$('pr').value='100000';$('pn').value='07711111111';$('sd').value='z';window.__al=''")
             ck('ما ينشر بدون اختيار الصفة', await u.evaluate("rd0()===null&&__al.includes('مالك')"))
             await u.evaluate("$('pt').value='b'")
             ck('rd0 يحفظ الحقول (بيع)', await u.evaluate("(()=>{const p=rd0();return p&&p.pt==='b'&&p.sd==='z'&&p.wa===''&&p.el===''})()"))
@@ -43,22 +43,25 @@ async def main():
             # ---- card/detail/filter
             await u.evaluate("""(()=>{const mk=(id,pt,x)=>Object.assign({id,t:'house',st:'a',title:'عقار '+id,gov:'كركوك',city:'عرفة',price:400000,size:200,phone:'07700000001',owner:'07700000001',ok:1,pd:0,rj:0,ts:Date.now(),pt,pp:'rent',wa:'o',el:'t'},x||{});
               S.props=[mk(1,'o'),mk(2,'f'),mk(3,'b',{pp:'sale',sd:'m',wa:'',el:''}),mk(4,'')];S.me={guest:1};tab='home';detail=null;F.pt='';draw()})()""");await W(700)
-            t=await u.evaluate("document.querySelector('#list').innerText")
+            t=await u.evaluate("document.querySelector('#list').textContent")
+            await u.evaluate("F.pp='sale';draw()");await W(400)
+            t+=await u.evaluate("document.querySelector('#list').textContent")
+            await u.evaluate("F.pp='rent';draw()");await W(400)
             ck('شارات المالك/المكتب/الدلال على البطاقات', 'مالك' in t and 'مكتب عقاري' in t and 'دلال' in t, t[:200])
             await u.evaluate("fOpen()");await W(500);await u.evaluate("fSet('pt','o')");await W(300);await u.evaluate("closeSheet()");await W(300)
-            ck('فلتر مالك فقط', await u.evaluate("document.querySelectorAll('#list .card').length==1&&document.querySelector('#list').innerText.includes('عقار 1')"))
+            ck('فلتر مالك فقط', await u.evaluate("document.querySelectorAll('#list .card').length==1&&document.querySelector('#list').textContent.includes('عقار 1')"))
             await u.evaluate("fSet('pt','')");await W(300)
             await u.evaluate("fOpen()");await W(400);await u.evaluate("fSet('t','sale')");await W(300)
             ck('فلتر البيع: خيار السند يظهر والماء يختفي', await u.evaluate("(()=>{const x=$('shl').innerText;return x.includes('نوع السند')&&!x.includes('الماء')})()"))
             await u.evaluate("fSet('t','rent')");await W(300)
             ck('فلتر الإيجار: الماء والكهرباء يظهرون', await u.evaluate("(()=>{const x=$('shl').innerText;return x.includes('الماء')&&x.includes('الكهرباء')&&!x.includes('نوع السند')})()"))
             await u.evaluate("fSet('t','');closeSheet()");await W(300)
-            ck('رجوع للكل', await u.evaluate("document.querySelectorAll('#list .card').length==4"))
+            ck('رجوع للكل', await u.evaluate("document.querySelectorAll('#list .card').length==3"))
             await u.evaluate("detail=1;draw()");await W(400)
-            dt=await u.evaluate("document.querySelector('.xr').innerText")
-            ck('تفاصيل الإيجار: ماء على المؤجر وكهرباء على المستأجر', 'الماء: على المؤجر' in dt and 'الكهرباء: على المستأجر' in dt, dt)
+            dt=await u.evaluate("document.querySelector('.dig').textContent.replace(/\\s+/g,' ')")
+            ck('تفاصيل الإيجار: ماء على المؤجر وكهرباء على المستأجر', 'فاتورة الماءعلى المؤجر' in dt and 'فاتورة الكهرباءعلى المستأجر' in dt, dt)
             await u.evaluate("detail=3;draw()");await W(400)
-            ck('تفاصيل البيع: نوع السند الطابو الصرف', 'الطابو الصرف' in await u.evaluate("document.querySelector('.xr').innerText"))
+            ck('تفاصيل البيع: نوع السند الطابو الصرف', 'الطابو الصرف' in await u.evaluate("document.querySelector('.dig').textContent"))
             # ---- contracts (client)
             await u.evaluate("""(()=>{const f=window.fetch;window.fetch=(x,o)=>{if(String(x).includes('ejari-auth')&&o&&o.body&&JSON.parse(o.body).action==='verify-pw')return Promise.resolve(new Response(JSON.stringify(JSON.parse(o.body).pw==='1234'?{ok:true}:{error:'bad_old'}),{headers:{'Content-Type':'application/json'}}));return f(x,o)};
               window.__db=[{id:'11111111-aaaa',title:'عقد إيجار بيت عرفة',kind:'rent',pid:null,pdf_path:'t.pdf',pdf_hash:null,a_phone:'07711111111',b_phone:'07722222222',a_name:null,b_name:null,a_sig:null,b_sig:null,a_at:null,b_at:null,status:'pending',done_at:null,exp:null,created_at:new Date().toISOString()}];

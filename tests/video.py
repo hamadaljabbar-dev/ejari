@@ -5,6 +5,10 @@ from playwright.async_api import async_playwright
 DIST = sys.argv[1]; PORT = sys.argv[2]; B = f'http://127.0.0.1:{PORT}/'
 MOCK = open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','tools','mock_supabase.js'), encoding='utf-8').read() + '\n' + open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'mock_ext.js'), encoding='utf-8').read()
 R = []
+def _fixture(path, size):
+    if not os.path.exists(path):
+        subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', f'testsrc2=duration=8:size={size}:rate=30', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=8', '-c:v', 'libx264', '-b:v', '9M', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', path], check=True)
+_fixture('/tmp/big1080.mp4', '1920x1080'); _fixture('/tmp/big_portrait.mp4', '1080x1920')
 def ck(n, ok, d=''):
     R.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + n + (f' -- {d}' if d and not ok else ''), flush=True)
 def probe(path):
@@ -32,7 +36,7 @@ async def main():
         await u.evaluate("goLogin();LGM='up';SU={};draw()"); await u.wait_for_timeout(300)
         await u.fill('#su_n', 'علي'); await u.fill('#ph', '07711111111'); await u.click('button:has-text("إرسال رمز التحقق")'); await u.wait_for_timeout(700)
         code = await u.evaluate("JSON.parse(localStorage.MOCKDB).otp['07711111111'].code")
-        await u.fill('#otp', code); await u.fill('#pw', '1234'); await u.click('button:has-text("إنشاء الحساب")'); await u.wait_for_timeout(1800)
+        await u.fill('#otp', code); await u.fill('#pw', '123456'); await u.click('button:has-text("إنشاء الحساب")'); await u.wait_for_timeout(1800)
         await u.evaluate("go('add')"); await u.wait_for_timeout(600)
         ck('MediaRecorder يدعم mp4 أو webm بهذا المتصفح', await u.evaluate("!!vidMime()"), await u.evaluate("vidMime()"))
         for name, path, ow, oh in [('أفقي 1080p', '/tmp/big1080.mp4', 1920, 1080), ('عمودي 1080x1920', '/tmp/big_portrait.mp4', 1080, 1920)]:
