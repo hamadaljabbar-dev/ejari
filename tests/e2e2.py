@@ -19,7 +19,7 @@ async def mkctx(br, sw='block'):
     async def route_sb(r):
         if 'supabase' in r.request.url: await r.fulfill(status=200, content_type='application/javascript', body=MOCK)
         else: await r.abort()
-    await ctx.route('**/cdn.jsdelivr.net/**', route_sb)
+    await ctx.route('**/vendor/supabase.js', route_sb); await ctx.route('**/cdn.jsdelivr.net/**', route_sb)
     await ctx.route('**/unpkg.com/**', lambda r: r.abort())
     await ctx.route('**/fonts.g*/**', lambda r: r.abort())
     await ctx.route('**/*.tile.openstreetmap.org/**', lambda r: r.abort())
@@ -209,7 +209,7 @@ async def main():
 
         # ---------------------------------------------------------------- real service-worker update A -> B
         try:
-            upd = '/tmp/ejUPD'; shutil.rmtree(upd, ignore_errors=True); shutil.copytree(DIST, upd); _ud=os.path.join(DIST,'..','dist','index.html'); shutil.copy(_ud, upd+'/index.html') if os.path.exists(_ud) else None  # packed bundle hides VER; use unpacked copy
+            upd = '/tmp/ejUPD'; shutil.rmtree(upd, ignore_errors=True); shutil.copytree(DIST, upd); _ud=os.path.join(DIST,'..','dist','index.html'); shutil.copy(_ud, upd+'/index.html') if os.path.exists(_ud) else None; open(upd+'/vendor/supabase.js','w',encoding='utf-8').write(MOCK)  # packed bundle hides VER; use unpacked copy
             srv2 = subprocess.Popen(['python3', '-m', 'http.server', str(int(PORT) + 1), '--bind', '127.0.0.1'], cwd=upd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
             B2 = f'http://127.0.0.1:{int(PORT)+1}/'
             ctx2 = await mkctx(br, sw='allow')

@@ -28,7 +28,7 @@ async def main():
         async def route_sb(r):
             if 'supabase' in r.request.url: await r.fulfill(status=200, content_type='application/javascript', body=MOCK)
             else: await r.abort()
-        await ctx.route('**/cdn.jsdelivr.net/**', route_sb)
+        await ctx.route('**/vendor/supabase.js', route_sb); await ctx.route('**/cdn.jsdelivr.net/**', route_sb)
         await ctx.route('**/unpkg.com/**', lambda r: r.abort())
         await ctx.route('**/fonts.g*/**', lambda r: r.abort())
         await ctx.add_init_script("""window.__toasts=JSON.parse(sessionStorage.getItem('__toasts')||'[]');new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.classList&&n.classList.contains('tst')){window.__toasts.push(n.textContent);sessionStorage.setItem('__toasts',JSON.stringify(window.__toasts))}}).observe(document,{childList:true,subtree:true})""")

@@ -5,6 +5,8 @@ cd "$(dirname "$0")/.."
 python3 -c "import PIL" 2>/dev/null || pip install -q pillow || pip3 install -q --user pillow
 VER="${1:-$(grep -o "VER='[0-9.]*'" src/index.html | head -1 | grep -o "[0-9.]*")}"
 [ -n "$VER" ] || { echo "no version"; exit 1; }
+SRCV=$(grep -o "VER='[0-9.]*'" src/index.html | head -1 | grep -o "[0-9.]*")
+[ "$VER" = "$SRCV" ] || { echo "version mismatch: arg $VER vs src/index.html $SRCV (update VER in src/index.html)"; exit 1; }
 echo "version $VER"
 python3 tools/build_pwa.py src/index.html dist "$VER"
 rm -rf deploy_out && cp -r dist deploy_out

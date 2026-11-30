@@ -104,6 +104,10 @@ for k, a in APPS.items():
             m['screenshots'] = [{'src': f'icons/screen-{n}.png', 'sizes': '780x1688', 'type': 'image/png', 'form_factor': 'narrow', 'label': l} for n, l in (('home', 'الصفحة الرئيسية'), ('detail', 'صفحة العقار'))]
     json.dump(m, open(f"{OUT}/{a['dir']}manifest.json", 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 
+# ---------- self-hosted supabase-js (no render-blocking third-party CDN script; CDN stays as fallback)
+os.makedirs(OUT + '/vendor', exist_ok=True)
+shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vendor', 'supabase-2.45.4.js'), OUT + '/vendor/supabase.js')
+
 # ---------- privacy page
 open(f'{OUT}/privacy.html', 'w', encoding='utf-8').write('''<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>سياسة الخصوصية | إيجاري</title><link rel="icon" href="icons/app-32.png">
 <style>body{margin:0;background:#F5F5F2;color:#111;font-family:Tahoma,system-ui,sans-serif;line-height:1.9}main{max-width:720px;margin:auto;padding:20px}h1{background:#F2CC00;color:#111;display:inline-block;padding:2px 12px;border-radius:8px}h2{color:#111;font-size:18px;margin-top:26px;border-right:5px solid #F2CC00;padding-right:10px}a{color:#111;font-weight:700}.m{color:#666;font-size:13px}</style></head><body><main>
@@ -130,7 +134,7 @@ open(f'{OUT}/terms.html', 'w', encoding='utf-8').write('''<!DOCTYPE html><html l
 <p class="m"><a href="./">← رجوع لإيجاري</a> · <a href="privacy.html">سياسة الخصوصية</a></p></main></body></html>''')
 
 # ---------- service worker
-files = ['./', './index.html', './manifest.json', './icons/app-192.png', './icons/app-180.png']  # essentials only: everything else is cached when first used (keeps updates fast on slow networks)
+files = ['./', './index.html', './manifest.json', './vendor/supabase.js', './icons/app-192.png', './icons/app-180.png']  # essentials only: everything else is cached when first used (keeps updates fast on slow networks)
 open(f'{OUT}/sw.js', 'w', encoding='utf-8').write('''/* EJARI service worker: works offline, pages update on the next open */
 const V='ejari-''' + VER + '''';
 const CORE=''' + json.dumps(files) + ''';

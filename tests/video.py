@@ -23,7 +23,7 @@ async def main():
         async def rsb(r):
             if 'supabase' in r.request.url: await r.fulfill(status=200, content_type='application/javascript', body=MOCK)
             else: await r.abort()
-        await ctx.route('**/cdn.jsdelivr.net/**', rsb); await ctx.route('**/fonts.g*/**', lambda r: r.abort()); await ctx.route('**/unpkg.com/**', lambda r: r.abort())
+        await ctx.route('**/vendor/supabase.js', rsb); await ctx.route('**/cdn.jsdelivr.net/**', rsb); await ctx.route('**/fonts.g*/**', lambda r: r.abort()); await ctx.route('**/unpkg.com/**', lambda r: r.abort())
         ctx.set_default_timeout(15000)
         u = await ctx.new_page(); errs = []; u.on('pageerror', lambda e: errs.append(str(e)))
         dl = []; u.on('dialog', lambda d: (dl.append(d.message), asyncio.ensure_future(d.accept())))

@@ -18,7 +18,7 @@ async def main():
             if 'pdf-lib' in u: await r.fulfill(status=200,content_type='application/javascript',body=PDFLIB)
             elif 'supabase' in u: await r.fulfill(status=200,content_type='application/javascript',body=MOCK)
             else: await r.abort()
-        await ctx.route('**/cdn.jsdelivr.net/**',rsb);await ctx.route('**/fonts.g*/**',lambda r:r.abort());await ctx.route('**/unpkg.com/**',lambda r:r.abort())
+        await ctx.route('**/vendor/supabase.js', rsb); await ctx.route('**/cdn.jsdelivr.net/**', rsb);await ctx.route('**/fonts.g*/**',lambda r:r.abort());await ctx.route('**/unpkg.com/**',lambda r:r.abort())
         ctx.set_default_timeout(8000)
         u=await ctx.new_page();u.on('pageerror',lambda e:ERR.append(str(e)))
         await u.goto(B);await u.wait_for_timeout(900)
