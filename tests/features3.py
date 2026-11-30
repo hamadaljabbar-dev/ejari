@@ -84,6 +84,17 @@ async def main():
             ck('طلب سكن: نشر، مراجعة، مطابقة، دردشة، مشاركة إعلان، واتساب بالموافقة، حد الطلبين', r==[1,1,0,'الواسطي','house',300,'wmine',False,1,True,True,False,True,'dm',True,True,True,True,True,True,True,True,True,True,True,True,True,False,2,True,True,True,1,0,1,'ناقص'], r)
             r = await u.evaluate("""(()=>{S.me={phone:'%s',name:'a'};addPick();const h=($('sht')||{}).innerHTML||'';closeSheet(1);return [h.includes('أنشر عقار'),h.includes('أدوّر على سكن')]})()""" % U)
             ck('زر أضف يعرض خيار نشر عقار أو طلب سكن', r==[True,True], r)
+            r = await u.evaluate("""(()=>{const TT='%s';window.save=()=>{};const dr=window.draw;window.draw=()=>{};S.users=[];S.nt=[];S.me={phone:TT,name:'a'};S.wt=[];WE=null;S.cfg.wantPrice=0;
+              document.body.insertAdjacentHTML('beforeend','<div id=wtest2></div>');$('wtest2').innerHTML=wForm();
+              const on=()=>[...document.querySelectorAll('#wtk .tp.on')].map(b=>b.dataset.k),a=[on()];            // default: any
+              wtPick('house');wtPick('annex');wtPick('apt');a.push(on().join(),$('wt').value);                       // multi, hidden = first
+              wtPick('annex');a.push(on().join());                                                                // toggle off
+              wtPick('');a.push(on().join(),wSel().length);                                                       // any clears all
+              wtPick('house');wtPick('apt');$('wmx').value='300000';wSave();
+              const w=S.wt[0],mk=t=>({ok:1,pd:0,st:'a',pp:'rent',t,gov:'كركوك',city:'عرفة',price:200000,owner:'x'});
+              a.push(w.t,w.ty.join(),wTitle(w),wFits(w,mk('house')),wFits(w,mk('apt')),wFits(w,mk('shop')),wFits({g:'كركوك',t:'house'},mk('house')),wFits({g:'كركوك',t:'house'},mk('apt')));
+              $('wtest2').remove();S.wt=[];window.draw=dr;return a})()""" % U)
+            ck('طلب سكن: اختيار أكثر من نوع (بيت + شقة) وتوافق الإعلانات', r==[[''],'apt,annex,house','apt','apt,house','',0,'apt','apt,house','شقة / بيت · كركوك',True,True,False,True,False], r)
             r = await u.evaluate("""(()=>{window.save=()=>{};window.draw=()=>{};S.dm={};S.nt=[];S.users=[];const LL='07722222222';S.me={phone:LL,name:'مؤجر'};S.props=[];
               S.wt=[{id:'1800000000009',g:'كركوك',cs:[],ok:1,pd:0,rj:0,ts:Date.now()}];wChat('1800000000009');const h=dm();document.body.insertAdjacentHTML('beforeend','<input id=mi>');$('mi').value='هلا';sendDm();$('mi').remove();
               const m=S.dm['1800000000009|'+LL][0],n=S.nt.find(x=>x.k==='wc');const ib=inbox();S.dm={};S.wt=[];return [h.includes('صاحب الطلب'),m.a,m.b,m.w,n&&n.to,n&&n.pid,ib.includes('صاحب الطلب')]})()""")
