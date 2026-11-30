@@ -133,6 +133,11 @@ async def main():
               const btns=[...document.querySelectorAll('.prp')].map(x=>x.textContent.trim());promoSheet(931);const s1=document.getElementById('sht').textContent;const dis=document.querySelectorAll('#sht .prx.off').length;closeSheet(1);promoSheet(932);const act=document.querySelectorAll('#sht .prx:not(.off)').length;closeSheet(1);return [btns.some(x=>x.includes('إدارة الترويج')),btns.some(x=>x.includes('روّج إعلانك')),s1.includes('التثبيت بأعلى الواجهة')&&s1.includes('الأكثر رواجاً'),dis,act]})()""")
             ck('الترويج: زر موحّد + نافذة خياري التثبيت والأكثر رواجاً (المفعّل معطّل)', r == [True, True, True, 1, 2], r)
         except Exception: traceback.print_exc(); ck('promo exception', False)
+        try:
+            r = await u.evaluate("""(()=>{const p={price:250000,size:120,t:'house',pp:'rent',ok:1,pd:0,gov:'كركوك',city:'عرفة'};const q=o=>Object.assign({ft:'',g:'',c:'',max:'',pt:'',wa:'',el:'',sd:''},o);
+              return [ssMatch(q({}),p),ssMatch(q({min:'200000'}),p),!ssMatch(q({min:'300000'}),p),ssMatch(q({sz:'100'}),p),!ssMatch(q({sz:'150'}),p),ssMatch(q({min:'200000',sz:'100',max:'300000'}),p),ssName(q({min:'200000',sz:'100'}))]})()""")
+            ck('البحث المحفوظ: أقل سعر وأقل مساحة (مطابقة + اسم البحث)', r[:6] == [1, 1, True, 1, True, 1] and 'أقل سعر' in r[6] and '100 م²' in r[6], r)
+        except Exception: traceback.print_exc(); ck('saved search exception', False)
         ck('لا أخطاء JS', not ERR, ERR[:3])
         await br.close()
     srv.terminate()
