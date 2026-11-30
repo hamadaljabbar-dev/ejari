@@ -128,6 +128,11 @@ async def main():
             ck('البحث بأكثر من كلمة (كلها لازم تطابق)', await ids() == [911])
             await u.evaluate("F.q='';renderList()")
         except Exception: traceback.print_exc(); ck('filters exception', False)
+        try:
+            r = await u.evaluate("""(()=>{S.me.phone='07799999999';const b=Object.assign({},S.props[0],{id:931,owner:S.me.phone,ok:1,pd:0,pin:1,pe:Date.now()+3*864e5,title:'مثبّت'}),c=Object.assign({},S.props[0],{id:932,owner:S.me.phone,ok:1,pd:0,pin:0,title:'عادي'});S.props.push(b,c);tab='mine';detail=null;NP=0;draw();
+              const btns=[...document.querySelectorAll('.prp')].map(x=>x.textContent.trim());promoSheet(931);const s1=document.getElementById('sht').textContent;const dis=document.querySelectorAll('#sht .prx.off').length;closeSheet(1);promoSheet(932);const act=document.querySelectorAll('#sht .prx:not(.off)').length;closeSheet(1);return [btns.some(x=>x.includes('إدارة الترويج')),btns.some(x=>x.includes('روّج إعلانك')),s1.includes('التثبيت بأعلى الواجهة')&&s1.includes('الأكثر رواجاً'),dis,act]})()""")
+            ck('الترويج: زر موحّد + نافذة خياري التثبيت والأكثر رواجاً (المفعّل معطّل)', r == [True, True, True, 1, 2], r)
+        except Exception: traceback.print_exc(); ck('promo exception', False)
         ck('لا أخطاء JS', not ERR, ERR[:3])
         await br.close()
     srv.terminate()
