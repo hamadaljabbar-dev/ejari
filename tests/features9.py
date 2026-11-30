@@ -64,6 +64,13 @@ async def main():
             ck('الضيف يشوف «هلا بيك»', 'هلا بيك' in await u.evaluate("document.querySelector('.hxh').innerText"))
         except Exception:
             traceback.print_exc();ck('exception',0)
+        try:
+            r=await u.evaluate("""(()=>{window.pull=async()=>0;const n=Date.now(),mk=i=>({id:900+i,t:'house',pp:'rent',gov:'كركوك',city:'عرفة',price:200000,ok:1,pd:0,st:'a',owner:'077'+i,phone:'0770000000'+i,title:'ريل '+i,vid:'data:video/mp4;base64,AAAA',ts:n});
+              S.props=[mk(1),mk(2),mk(3)];S.users=[];localStorage.ejari_rvh=1;tab='reels';detail=null;draw();
+              const rl=document.querySelector('.rl'),all=document.querySelectorAll('.rv').length,inside=rl?rl.querySelectorAll(':scope > .rv').length:0;
+              return [all,inside,rl.scrollHeight>rl.clientHeight]})()""")
+            ck('الريلز: كل الريلات داخل الحاوية القابلة للتمرير (حتى تنتقل بينها)', r==[3,3,True], r)
+        except Exception: traceback.print_exc(); ck('reels exception', False)
         ck('لا أخطاء JS', not ERR, ERR[:3])
         await br.close()
     srv.terminate()
