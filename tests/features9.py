@@ -138,6 +138,20 @@ async def main():
               return [ssMatch(q({}),p),ssMatch(q({min:'200000'}),p),!ssMatch(q({min:'300000'}),p),ssMatch(q({sz:'100'}),p),!ssMatch(q({sz:'150'}),p),ssMatch(q({min:'200000',sz:'100',max:'300000'}),p),ssName(q({min:'200000',sz:'100'}))]})()""")
             ck('البحث المحفوظ: أقل سعر وأقل مساحة (مطابقة + اسم البحث)', r[:6] == [1, 1, True, 1, True, 1] and 'أقل سعر' in r[6] and '100 م²' in r[6], r)
         except Exception: traceback.print_exc(); ck('saved search exception', False)
+        try:
+            await u.evaluate("EA.code='EJTEST1';detail=null;NP=0;tab='earn';draw()"); await u.wait_for_timeout(500)
+            n0 = await u.evaluate("document.querySelectorAll('.scxc').length")
+            bb = await u.evaluate("(()=>{const r=document.querySelector('.scxc').getBoundingClientRect();return [r.x,r.y,r.width,r.height]})()")
+            await u.mouse.move(bb[0]+4, bb[1]+8); await u.mouse.down()
+            for row in range(5):
+                y = bb[1] + 8 + row * (bb[3] - 16) / 4
+                await u.mouse.move(bb[0] + 4, y, steps=2); await u.mouse.move(bb[0] + bb[2] - 4, y, steps=14)
+            await u.mouse.up(); await u.wait_for_timeout(500)
+            r = await u.evaluate("[!!SCX.EJTEST1,document.querySelector('.scxc').classList.contains('scxd'),!document.querySelector('.scxb')]")
+            await u.evaluate("draw()"); await u.wait_for_timeout(300)
+            n1 = await u.evaluate("document.querySelectorAll('.scxc').length")
+            ck('كود البرومو: يظهر مغطّى، الخدش يكشفه، وإعادة الرسم ما تعيد التغطية', n0 == 1 and r == [True, True, True] and n1 == 0, [n0, r, n1])
+        except Exception: traceback.print_exc(); ck('scratch exception', False)
         ck('لا أخطاء JS', not ERR, ERR[:3])
         await br.close()
     srv.terminate()
