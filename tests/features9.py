@@ -162,6 +162,17 @@ async def main():
             ok = r['got'] == [[192, 192, 'image/png', 'site'], [512, 512, 'image/png', 'site'], [512, 512, 'image/png', 'site'], [180, 180, 'image/png', 'site']] and r['keys'] == 'a180,a192,a512,m512,v' and not r['al']
             ck('أيقونة التطبيق: ترفع 4 أحجام PNG صحيحة وتنحفظ بالإعدادات', ok, r)
         except Exception: traceback.print_exc(); ck('icon upload exception', False)
+        try:
+            res = []
+            for fx, np_ in ((0, 0), (1, 0), (1, 1)):
+                await u.evaluate(f"S.me={{phone:'07799999999',name:'أحمد',un:'ahmad',role:'user',nr:0}};S.nt=[{{k:'l',to:'07799999999',from:'07711111111',pid:2,ts:Date.now()-6e4}}];S.hv=0;S.theme='light';S.fx={fx};NP={np_};tab='home';detail=null;draw()"); await u.wait_for_timeout(500)
+                res.append(await u.evaluate("""(()=>{const g=s=>{const e=document.querySelector(s);if(!e)return null;const c=getComputedStyle(e),r=e.getBoundingClientRect();return [Math.round(r.width),c.backgroundColor,e.getAttribute('aria-label')||'']};return {nxb:g('.nxb'),thm:g('.thm'),bell:g('.bell'),badge:!!document.querySelector('.bell i')}})()"""))
+            await u.evaluate("NP=0;S.fx=0;draw()")
+            sz = all(r[k] and r[k][0] in (32, 36, 38) for r in res for k in ('nxb', 'thm', 'bell'))
+            yel = 'rgb(242, 204, 0)'
+            ok = sz and res[0]['nxb'][1] != yel and res[1]['nxb'][1] == yel and res[2]['bell'][1] == yel and res[0]['bell'][1] != yel and res[0]['badge'] and res[0]['nxb'][2] and res[0]['thm'][2] and res[0]['bell'][2]
+            ck('أزرار الشريط العلوي: أحجام موحدة، النيون والإشعارات يصفرّون عند التفعيل، وفيها aria-label', ok, res)
+        except Exception: traceback.print_exc(); ck('topbar buttons exception', False)
         ck('لا أخطاء JS', not ERR, ERR[:3])
         await br.close()
     srv.terminate()
