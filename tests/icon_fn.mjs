@@ -1,0 +1,32 @@
+// Unit test for the Cloudflare Pages icon function (no network: global fetch is mocked).
+import { serveIcon } from '../functions/_lib/icon.js';
+const OK = 'https://ekwbasxspwqynfelyhkr.supabase.co/storage/v1/object/public/media/site/';
+let pass = 0, fail = 0;
+const ck = (n, c, d = '') => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : ' -- ' + d)); };
+const fallback = { env: { ASSETS: { fetch: async () => new Response('static', { status: 200 }) } }, request: new Request('https://x/icons/app-192.png') };
+const mock = (rows, imgOk = true, throwIt = false) => { globalThis.fetch = async (u) => { if (throwIt) throw new Error('net'); if (String(u).includes('/rest/v1/settings')) return new Response(JSON.stringify(rows), { status: 200 }); return imgOk ? new Response('PNGDATA', { status: 200 }) : new Response('', { status: 404 }); }; };
+
+mock([{ icons: { a192: OK + 'a.png', m512: OK + 'm.png' } }]);
+let r = await serveIcon(fallback, 'app-192.png');
+ck('configured icon is served', (await r.text()) === 'PNGDATA' && r.headers.get('Content-Type') === 'image/png');
+r = await serveIcon(fallback, 'app-maskable-512.png');
+ck('maskable maps to m512', (await r.text()) === 'PNGDATA');
+r = await serveIcon(fallback, 'app-512.png');
+ck('size not configured falls back to the static file', (await r.text()) === 'static');
+mock([{ icons: null }]);
+r = await serveIcon(fallback, 'app-192.png');
+ck('no icons in settings -> static', (await r.text()) === 'static');
+mock([]);
+r = await serveIcon(fallback, 'app-192.png');
+ck('no settings row -> static', (await r.text()) === 'static');
+mock([{ icons: { a192: 'https://evil.example/x.png' } }]);
+r = await serveIcon(fallback, 'app-192.png');
+ck('URL outside our storage is refused', (await r.text()) === 'static');
+mock([{ icons: { a192: OK + 'a.png' } }], false);
+r = await serveIcon(fallback, 'app-192.png');
+ck('image 404 -> static', (await r.text()) === 'static');
+mock(null, true, true);
+r = await serveIcon(fallback, 'app-192.png');
+ck('network error -> static', (await r.text()) === 'static');
+console.log(`${pass}/${pass + fail}`);
+process.exit(fail ? 1 : 0);
