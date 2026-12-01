@@ -152,6 +152,11 @@ async def main():
             n1 = await u.evaluate("document.querySelectorAll('.scxc').length")
             ck('كود البرومو: يظهر مغطّى، الخدش يكشفه، وإعادة الرسم ما تعيد التغطية', n0 == 1 and r == [True, True, True] and n1 == 0, [n0, r, n1])
         except Exception: traceback.print_exc(); ck('scratch exception', False)
+        try:
+            await u.evaluate("S.cfg.hero='/icons/app-512.png';S.cfg.heroH='m';S.hv=1;detail=null;NP=0;tab='home';draw()"); await u.wait_for_timeout(500)
+            r = await u.evaluate("(()=>{const h=document.querySelector('.hero'),b=document.querySelector('.hero .ib');if(!h||!b)return null;const H=h.getBoundingClientRect(),B=b.getBoundingClientRect(),c=getComputedStyle(b);return [c.position,Math.round(B.top-H.top),parseFloat(c.borderTopLeftRadius)>=10]})()")
+            ck('زر «حول إيجاري» بزاوية البانر العلوية (مو أسفله ولا مربع)', r is not None and r[0] == 'absolute' and r[1] <= 20 and r[2], r)
+        except Exception: traceback.print_exc(); ck('hero button exception', False)
         ck('لا أخطاء JS', not ERR, ERR[:3])
         await br.close()
     srv.terminate()

@@ -295,6 +295,7 @@ html.nx[data-theme=light] .ad,html.nx[data-theme=light] .fab{box-shadow:0 8px 20
 html body .hx{overflow-x:clip;max-width:100%}
 html body .hx button.s{all:unset;box-sizing:border-box;cursor:pointer;font-family:var(--ff);-webkit-tap-highlight-color:transparent}
 html body .hx button.s:focus-visible{outline:3px solid #121212;outline-offset:2px}
+html body .hx .hero .ib.s{position:absolute;top:10px;inset-inline-start:10px;z-index:2;display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;color:#fff;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .hxh{background:#F2CC00;color:#121212;border-radius:0 0 26px 26px;padding:16px 16px 20px;display:flex;flex-direction:column;gap:14px}
 .hxh .hi{font-size:14px;color:#3A3200}
 .hxl{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
@@ -906,7 +907,7 @@ function dismissN(r){const me=S.me.phone,k=r.dataset.k,p=r.dataset.p,f=r.dataset
 const sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone,D=L('ejari_devs');if(!D[id]||(sa&&!D[id].i)){D[id]=Object.assign(D[id]||{t:Date.now()},{i:sa?1:0});Sv('ejari_devs',D)}
 addEventListener('appinstalled',()=>{const D=L('ejari_devs');(D[id]=D[id]||{t:Date.now()}).i=1;Sv('ejari_devs',D)});
 const hb=()=>{if(document.hidden)return;const H=L('ejari_hb'),n=Date.now();Object.keys(H).forEach(k=>{if(n-H[k].t>6e5)delete H[k]});H[id]={t:n,u:(typeof S!=='undefined'&&S.me&&!S.me.guest)?S.me.phone:''};Sv('ejari_hb',H)};hb();setInterval(hb,30000);document.addEventListener('visibilitychange',hb)}catch(_){}})();
-const VER='1.0.74',GOV=['بغداد','البصرة','نينوى','أربيل','السليمانية','دهوك','كركوك','الأنبار','ديالى','صلاح الدين','بابل','كربلاء','النجف','واسط','ميسان','ذي قار','المثنى','القادسية'];let OBS=ADMINAPP||localStorage.getItem('ejari_ob')?0:1,TS=0,TL=[],TLR=0;
+const VER='1.0.75',GOV=['بغداد','البصرة','نينوى','أربيل','السليمانية','دهوك','كركوك','الأنبار','ديالى','صلاح الدين','بابل','كربلاء','النجف','واسط','ميسان','ذي قار','المثنى','القادسية'];let OBS=ADMINAPP||localStorage.getItem('ejari_ob')?0:1,TS=0,TL=[],TLR=0;
 const LC={ar:['AR','Arabic'],ku:['KU','Kurdish'],tr:['TR','Turkish'],en:['EN','English']};let OBP=0;
 let OBN=0;
 function obIntro(){const C=[['area','ابحث بسهولة','اختار محافظتك ومنطقتك وشوف العقارات القريبة منك'],['req','تواصل مباشرة','انشر طلب سكن وخلّي المؤجرين يتواصلون وياك'],['pin','انشر وثبّت','انشر عقارك وثبّته بأعلى الواجهة ليشوفه الكل']],x=C[OBN]||C[0],last=OBN>=C.length-1;return `<div class="ob obs"><div class="obh"><h1>شنو تلكى بإيجاري</h1></div><div class="obp c-${x[0]}" key="${OBN}">${hxSc(x[0])}</div><div class="obt" key="t${OBN}"><h3>${x[1]}</h3><span>${x[2]}</span></div><div class="obd">${C.map((_,i)=>`<i class="${i===OBN?'on':''}" onclick="OBN=${i};draw()"></i>`).join('')}</div><div class="obf"><button onclick="obNext()">${last?'ابدأ':'التالي'}</button>${last?'':`<button class="s" type="button" onclick="OBN=0;obDone()">تخطي</button>`}</div></div>`}
