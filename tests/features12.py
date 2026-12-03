@@ -30,6 +30,8 @@ async def main():
             ck('تطبيق الفنيين يعرف نفسه (APP=tech) وما يعرض شاشة التشويق', await t.evaluate("APP==='tech'&&TECH===true&&!ADMINAPP&&!tzLive()"))
             await t.evaluate("window.pull=async()=>0;window.pullSoon=()=>{};S.me={phone:'07712345678',name:'فني',role:'user'};S.tc=[];LG=false;draw()");await t.wait_for_timeout(500)
             ck('فني جديد: نموذج التسجيل بدون شريط سفلي وفيه 6 تخصصات', await t.evaluate("document.querySelector('h1').innerText.includes('سجّل كفني')&&document.querySelectorAll('.tcks button').length===6&&$('nav').innerHTML===''"))
+            await t.evaluate("window.__im=0;window.initMaps=()=>{window.__im++};S.tc=[];draw()");await t.wait_for_timeout(300)
+            ck('نموذج الفني: الخريطة تتهيّأ (initMaps) بعد الرسم', await t.evaluate("window.__im>=1&&!!document.querySelector('.lmap')"))
             await t.evaluate("document.getElementById('tc_n').value='علي حسين محمد';tcTog('el');tcTog('pt')");await t.wait_for_timeout(300)
             ck('اختيار التخصصات ينحفظ مع الاسم', await t.evaluate("document.getElementById('tc_n').value==='علي حسين محمد'&&tcDraft().ks.join()==='el,pt'&&document.querySelectorAll('.tcks button:not(.s)').length===2"))
             await t.evaluate("window.toast=()=>{};tcSend()");await t.wait_for_timeout(200)
