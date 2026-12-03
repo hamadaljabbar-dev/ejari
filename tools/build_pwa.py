@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw
 SRC, OUT, VER = sys.argv[1], sys.argv[2], sys.argv[3]
 src = open(SRC, encoding='utf-8').read()
 shutil.rmtree(OUT, ignore_errors=True)
-os.makedirs(OUT + '/icons'); os.makedirs(OUT + '/admin'); os.makedirs(OUT + '/cs')
+os.makedirs(OUT + '/icons'); os.makedirs(OUT + '/admin'); os.makedirs(OUT + '/cs'); os.makedirs(OUT + '/tech')
 
 NAVY, GOLD, GOLD2 = (11, 20, 42), (255, 210, 31), (255, 179, 0)
 APPS = {
