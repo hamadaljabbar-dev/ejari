@@ -179,6 +179,19 @@ async def main():
             await u.evaluate("S.adv=[];EA={i:0};tab='home';draw()")
             ck('فيديو البرومو: طولي 9:16 داخل البطاقة، شريط تقدّم، وزر الصوت يشتغل', r is not None and abs(r['ratio'] - 16 / 9) < 0.06 and r['inside'] and r['bar'] and r['before'] is True and r['after'] is False, r)
         except Exception: traceback.print_exc(); ck('promo video exception', False)
+        try:
+            await u.set_viewport_size({'width': 360, 'height': 740})
+            await u.evaluate("S.theme='light';S.hv=0;S.me={phone:'07799999999',name:'أحمد',un:'ahmad',role:'user'};detail=null;NP=0;tab='add';draw()"); await u.wait_for_timeout(700)
+            await u.evaluate("document.querySelector('#gv').closest('.card').scrollIntoView({block:'start'});window.scrollBy(0,-110)"); await u.wait_for_timeout(400)
+            await u.focus('#ci'); await u.wait_for_timeout(200)
+            r = await u.evaluate("""(()=>{const g=document.querySelector('#gv').getBoundingClientRect(),ci=document.querySelector('#ci').getBoundingClientRect(),w=[...document.querySelectorAll('#azf .w')].map(x=>x.getBoundingClientRect()),f=document.querySelector('.fpb').getBoundingClientRect(),tb=document.querySelector('.tbar').getBoundingClientRect(),sh=getComputedStyle(document.querySelector('#ci')).boxShadow,az=document.querySelector('#azf .azs');return {gv:g.width,ci:ci.width,card:document.querySelector('#gv').closest('.card').getBoundingClientRect().width,tabs:w.map(x=>Math.round(x.width)),tabH:w.map(x=>Math.round(x.height)),gap:Math.abs(f.top-tb.bottom),mask:getComputedStyle(az).webkitMaskImage||getComputedStyle(az).maskImage,sh}})()""")
+            ok = r['gv'] >= r['card'] - 40 and abs(r['gv'] - r['ci']) < 2 and len(r['tabs']) == 2 and r['tabs'][0] == r['tabs'][1] and r['tabH'][0] <= 46 and r['gap'] <= 4 and r['mask'] in ('none', '') and '0, 0, 0' not in r['sh'].split(' 0px')[0] and 'rgb(18, 18, 18)' not in r['sh']
+            ck('قسم الموقع: حقول بعرض كامل، تبويبات متساوية بدون قناع، حلقة تركيز مو سوداء، وشريط الخطوات ملتصق', ok, r)
+        except Exception: traceback.print_exc(); ck('location layout exception', False)
+        try:
+            r = await u.evaluate("""(async()=>{const m=document.querySelector('.lmap');if(!m)return null;const tt=document.getElementById('totop');const go=async y=>{scrollTo(0,y);await new Promise(r=>setTimeout(r,250));dispatchEvent(new Event('scroll'));await new Promise(r=>setTimeout(r,250))};const top=m.getBoundingClientRect().top+scrollY;await go(top+m.offsetHeight-(innerHeight-130));const over=tt.classList.contains('on');await go(0);await go(top+m.offsetHeight+30);const clear=tt.classList.contains('on');return {over,clear}})()""")
+            ck('زر «للأعلى» يختفي لما الخريطة تمرّ بمكانه ويرجع بعدها', r is not None and r['over'] is False and r['clear'] is True, r)
+        except Exception: traceback.print_exc(); ck('totop exception', False)
         ck('لا أخطاء JS', not ERR, ERR[:3])
         await br.close()
     srv.terminate()
