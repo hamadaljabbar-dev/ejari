@@ -116,7 +116,7 @@ open(f'{OUT}/privacy.html', 'w', encoding='utf-8').write('''<!DOCTYPE html><html
 <h2>البيانات اللي نجمعها</h2><ul><li>رقم الهاتف والاسم واسم المستخدم وصورة الحساب (اختيارية).</li><li>الإعلانات اللي تنشرها: الصور والفيديو والوصف والسعر وموقع العقار على الخريطة.</li><li>الرسائل ويا المعلنين وويا خدمة العملاء، والتقييمات والمفضلة والمتابعات.</li><li>موقعك الحالي، فقط إذا ضغطت "موقعي" ووافقت، ويُستخدم لحساب المسافة ولا يُحفظ.</li><li>عند تقديم طلب على عقار "عائلة خاصة": اسمك وعدد أفراد عائلتك وفئة راتبك ومكان عملك ورقم موبايلك. هذي البيانات تظهر فقط لصاحب ذلك العقار ولخدمة العملاء، وتگدر تسحب طلبك بأي وقت.</li><li>عند طلب خدمة صيانة أو نقل: الخدمات المطلوبة وموقعك على الخريطة وعنوانك ورقم هاتفك. تظهر لخدمة العملاء، ويمكن مشاركتها مع الفني اللي ينفذ الطلب.</li></ul>
 <h2>شلون نستخدمها</h2><ul><li>لعرض إعلانك للناس وتمكينهم من التواصل وياك.</li><li>لمراجعة الإعلانات من خدمة العملاء قبل نشرها.</li><li>للرد على استفساراتك وحل المشاكل.</li></ul><p>ما نبيع بياناتك لأي جهة.</p>
 <h2>اللي يشوفه الناس</h2><p>عنوان الإعلان وصوره وسعره ورقم الهاتف اللي تكتبه بالإعلان واسمك بصفحتك الشخصية تكون ظاهرة لكل مستخدمي التطبيق.</p>
-<h2>حذف حسابك</h2><p>تگدر تحذف حسابك وإعلاناتك ورسائلك من: حسابي ← الإعدادات ← حذف حسابي.</p>
+<h2>حذف حسابك</h2><p>تگدر تحذف حسابك وإعلاناتك ورسائلك من: حسابي ← الإعدادات ← حذف حسابي. أو بدون التطبيق من صفحة <a href="delete-account.html">حذف الحساب</a>.</p>
 <h2>تواصل ويانا</h2><p>لأي سؤال عن خصوصيتك تواصل ويا خدمة العملاء من داخل التطبيق، أو راسلنا على <a href="mailto:hamad.aljabbar@gmail.com">hamad.aljabbar@gmail.com</a>.</p>
 <p class="m"><a href="./">← رجوع لإيجاري</a></p></main></body></html>''')
 
@@ -132,6 +132,17 @@ open(f'{OUT}/terms.html', 'w', encoding='utf-8').write('''<!DOCTYPE html><html l
 <h2>الإيقاف</h2><p>نحتفظ بحق إيقاف الحسابات المخالفة. وتگدر تحذف حسابك بأي وقت من حسابي ← الإعدادات.</p>
 <h2>تواصل ويانا</h2><p>لأي استفسار تواصل ويا خدمة العملاء من داخل التطبيق، أو راسلنا على <a href="mailto:hamad.aljabbar@gmail.com">hamad.aljabbar@gmail.com</a>.</p>
 <p class="m"><a href="./">← رجوع لإيجاري</a> · <a href="privacy.html">سياسة الخصوصية</a></p></main></body></html>''')
+
+# ---------- account deletion page (Google Play "Data deletion" URL: must work without installing the app)
+open(f'{OUT}/delete-account.html', 'w', encoding='utf-8').write('''<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>حذف الحساب | إيجاري</title><link rel="icon" href="icons/app-32.png">
+<style>body{margin:0;background:#F5F5F2;color:#111;font-family:Tahoma,system-ui,sans-serif;line-height:1.9}main{max-width:720px;margin:auto;padding:20px}h1{background:#F2CC00;color:#111;display:inline-block;padding:2px 12px;border-radius:8px}h2{color:#111;font-size:18px;margin-top:26px;border-right:5px solid #F2CC00;padding-right:10px}a{color:#111;font-weight:700}.m{color:#666;font-size:13px}.en{direction:ltr;text-align:left;background:#fff;border-radius:10px;padding:4px 14px;margin-top:28px}</style></head><body><main>
+<h1>حذف حسابك من إيجاري</h1>
+<h2>من داخل التطبيق (فوري)</h2><ol><li>افتح تطبيق إيجاري وسجّل دخول.</li><li>روح إلى: حسابي ← الإعدادات ← <b>حذف حسابي</b>.</li><li>أكّد الحذف. ينحذف حسابك فوراً.</li></ol>
+<h2>بدون التطبيق</h2><p>راسلنا على <a href="mailto:hamad.aljabbar@gmail.com?subject=%D8%B7%D9%84%D8%A8%20%D8%AD%D8%B0%D9%81%20%D8%AD%D8%B3%D8%A7%D8%A8">hamad.aljabbar@gmail.com</a> من نفس رقم الهاتف أو اذكره بالرسالة، بعنوان «طلب حذف حساب». نتحقق إن الحساب إلك وننفذ الطلب خلال 30 يوم كحد أقصى.</p>
+<h2>شنو ينحذف</h2><ul><li>الحساب: الاسم ورقم الهاتف واسم المستخدم وصورة الحساب.</li><li>إعلاناتك وصورها وفيديوهاتها.</li><li>رسائلك، والمفضلة، والمتابعات، وطلبات "العائلة الخاصة" وطلبات الصيانة والنقل.</li></ul>
+<h2>شنو ممكن يبقى</h2><p>سجلات الدفع (إن وجدت) نحتفظ بيها للمدة اللي يفرضها القانون فقط، وبعدها تنحذف. ما نحتفظ بأي بيانات ثانية بعد الحذف.</p>
+<div class="en"><h2 style="border-right:0;border-left:5px solid #F2CC00;padding-left:10px">Delete your EJARI account</h2><p><b>In the app:</b> Account → Settings → Delete my account → confirm. Deletion is immediate.<br><b>Without the app:</b> email <a href="mailto:hamad.aljabbar@gmail.com">hamad.aljabbar@gmail.com</a> with the subject "Account deletion" and your phone number. We verify ownership and delete within 30 days.<br><b>Deleted:</b> profile (name, phone, username, photo), listings and media, messages, favourites, follows, applications and service requests.<br><b>Kept:</b> payment records only, for the period required by law.</p></div>
+<p class="m"><a href="./">← رجوع لإيجاري</a> · <a href="privacy.html">سياسة الخصوصية</a> · <a href="terms.html">شروط الاستخدام</a></p></main></body></html>''')
 
 # ---------- service worker
 files = ['./', './index.html', './manifest.json', './vendor/supabase.js', './icons/app-192.png', './icons/app-180.png']  # essentials only: everything else is cached when first used (keeps updates fast on slow networks)
@@ -160,6 +171,7 @@ open(f'{OUT}/README.txt', 'w', encoding='utf-8').write('''إيجاري - نسخ�
   sw.js             يخلي التطبيق يشتغل بدون نت ويحدّث نفسه
   icons/            الأيقونات
   privacy.html      سياسة الخصوصية
+  delete-account.html  صفحة حذف الحساب (رابط Google Play)
 
 الرفع: ارفع المجلد كامل (مو ملف واحد) على استضافة HTTPS، مثل Netlify أو GitHub Pages أو Cloudflare Pages.
 التثبيت: افتح الرابط من Chrome بالأندرويد ← يطلع زر "تثبيت"، أو من Safari بالآيفون ← مشاركة ← إضافة إلى الشاشة الرئيسية.

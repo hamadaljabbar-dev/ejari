@@ -3,4 +3,5 @@
   <url><loc>https://ejari-iq.pages.dev/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>
   <url><loc>https://ejari-iq.pages.dev/privacy.html</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
   <url><loc>https://ejari-iq.pages.dev/terms.html</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://ejari-iq.pages.dev/delete-account.html</loc><changefreq>yearly</changefreq><priority>0.2</priority></url>
 </urlset>
