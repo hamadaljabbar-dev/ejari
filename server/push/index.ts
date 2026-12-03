@@ -32,6 +32,7 @@ const TITLE: Record<string, string> = {
   msg: "💬 رسالة دعم جديدة", pend: "🕒 إعلان ينتظر المراجعة", rep: "🚩 بلاغ جديد على إعلان", ann: "📣 إيجاري", ss: "🔔 إعلان جديد يطابق بحثك",
   wm: "🔎 مستأجر يدوّر على شي مثل عقارك", wa: "✅ نشرنا طلب السكن مالتك", wx: "❌ طلب السكن يحتاج تعديل", wpend: "🕒 طلب سكن ينتظر المراجعة", wc: "💬 رسالة على طلب السكن", wr: "🏠 اكو نتائج مقاربة لطلبك", pd: "💳 وصلت دفعتك، إعلانك بالمراجعة", wpd: "💳 وصلت دفعة طلب السكن",
   ap: "👨‍👩‍👧 طلب جديد على عقارك", as: "📩 ردّ المؤجر على طلبك", sv: "🛠️ تحديث طلب الصيانة", svn: "🛠️ طلب صيانة جديد",
+  svo: "🛠️ طلب خدمة قريب منك", svt: "✅ قبل الفني طلبك", svd: "✔️ تم إنجاز طلبك",
 };
 const BODY: Record<string, string> = {
   a: "صار إعلانك منشور ويشوفه الكل", m: "افتح التطبيق حتى تشوف الرسالة", l: "افتح التطبيق للتفاصيل", f: "افتح التطبيق للتفاصيل", n: "افتح التطبيق حتى تشوفه",
@@ -63,7 +64,9 @@ Deno.serve(async (req) => {
     else return json({ sent: 0 });
     const { data: subs } = await q;
     if (!subs?.length) return json({ sent: 0 });
-    const list = subs as any[];
+    // technician offers go only to the technicians app; customer updates only to the main app
+    const list = (subs as any[]).filter((r) => k === "svo" ? r.sub?.app === "tech/" : (k === "svt" || k === "svd") ? !r.sub?.app : true);
+    if (!list.length) return json({ sent: 0 });
     let body = String((k === "as" || k === "sv") ? "" : (p.t || BODY[k] || "افتح التطبيق للتفاصيل"));
     if (k === "ap") body = "افتح طلبات العائلة الخاصة حتى تشوف المتقدم";
     if (k === "as") body = "افتح التطبيق حتى تشوف الرد";
@@ -73,14 +76,17 @@ Deno.serve(async (req) => {
     if (k === "pd") body = "إعلانك ينتظر موافقة خدمة العملاء";
     if (k === "wpd") body = "طلبك ينتظر موافقة خدمة العملاء";
     if (k === "sv") body = p.t === "done" ? "تم إنجاز طلبك" : "بدأنا بتنفيذ طلبك";
+    if (k === "svo") body = "يبعد عنك " + (p.t || "") + " كم. افتح التطبيق وأقبل الطلب قبل غيرك";
+    if (k === "svt") body = (p.t ? "الفني " + p.t : "الفني") + " قبل طلبك وراح يتواصل ويّاك";
+    if (k === "svd") body = "تم إنجاز طلبك، شكراً لاستخدامك إيجاري";
     if ((k === "m" || k === "wc" || k === "f" || k === "l") && p.from) { const n = (await names([p.from]))[p.from]; if (n) body = (k === "m" || k === "wc" ? "من " + n + ": افتح التطبيق حتى تشوف الرسالة" : n + " — " + body); }
     if (k === "msg" && p.th) { const n = (await names([p.th]))[p.th]; if (n) body = n + ": " + body; }
     const title = String(p.title ? "📣 " + p.title : TITLE[k] || "إيجاري");
     const s = await server();
     let sent = 0;
     await Promise.all(list.map(async (r) => {
-      const base = p.staff ? (r.sub?.app || "cs/") : "";
-      const url = base + (k === "s" ? "?a=chat" : k === "m" || k === "wc" ? "?a=inbox" : k === "msg" ? "?a=chat" : k === "ap" || k === "as" ? "?a=apps" : k === "sv" ? "?a=svc" : k === "svn" ? "?a=svq" : k === "pend" || k === "rep" || k === "wpend" ? "?a=rev" : k === "wm" ? "?a=wants" : k === "wr" ? "?a=wres&w=" + p.pid : k === "wa" || k === "wx" || k === "wpd" ? "?a=wmine" : k === "pd" ? "?a=mine" : p.pid ? "?p=" + p.pid : "");
+      const base = p.staff ? (r.sub?.app || "cs/") : (k === "svo" ? "tech/" : "");
+      const url = base + (k === "s" ? "?a=chat" : k === "m" || k === "wc" ? "?a=inbox" : k === "msg" ? "?a=chat" : k === "ap" || k === "as" ? "?a=apps" : k === "sv" || k === "svt" || k === "svd" ? "?a=svc" : k === "svo" ? "?a=offers" : k === "svn" ? "?a=svq" : k === "pend" || k === "rep" || k === "wpend" ? "?a=rev" : k === "wm" ? "?a=wants" : k === "wr" ? "?a=wres&w=" + p.pid : k === "wa" || k === "wx" || k === "wpd" ? "?a=wmine" : k === "pd" ? "?a=mine" : p.pid ? "?p=" + p.pid : "");
       const msg = JSON.stringify({ title, body: body.slice(0, 180), url, tag: k + (p.pid || p.th || "") });
       try {
         await s.subscribe({ endpoint: r.sub.endpoint, keys: r.sub.keys }).pushTextMessage(msg, { ttl: 86400 } as any);

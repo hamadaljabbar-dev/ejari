@@ -1,0 +1,79 @@
+"""Technicians app (phase 2): offers, accept/decline/done through RPC, tabs, and the customer / admin views of an assigned request."""
+import os, subprocess, sys, time, traceback, asyncio
+from playwright.async_api import async_playwright
+DIST=sys.argv[1]; PORT=sys.argv[2]; B=f'http://127.0.0.1:{PORT}/'
+D=os.path.dirname(os.path.abspath(__file__))
+MOCK=open(D+'/../tools/mock_supabase.js',encoding='utf-8').read()+'\n'+open(D+'/mock_ext.js',encoding='utf-8').read()
+R=[];ERR=[]
+def ck(n,ok,d=''):
+    R.append(bool(ok));print(('PASS ' if ok else 'FAIL ')+n+(f' -- {d}' if d and not ok else ''),flush=True)
+async def main():
+    srv=subprocess.Popen(['python3','-m','http.server',PORT,'--bind','127.0.0.1'],cwd=DIST,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
+    async with async_playwright() as p:
+        br=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+        ctx=await br.new_context(viewport={'width':390,'height':844},service_workers='block')
+        async def rsb(r):
+            if 'supabase' in r.request.url: await r.fulfill(status=200,content_type='application/javascript',body=MOCK)
+            else: await r.abort()
+        await ctx.route('**/vendor/supabase.js',rsb);await ctx.route('**/cdn.jsdelivr.net/**',rsb);await ctx.route('**/fonts.g*/**',lambda r:r.abort());await ctx.route('**/unpkg.com/**',lambda r:r.abort())
+        ctx.set_default_timeout(8000)
+        async def page(path):
+            pg=await ctx.new_page();pg.on('pageerror',lambda e:ERR.append(path+': '+str(e)[:200]))
+            await pg.goto(B+path);await pg.wait_for_timeout(900)
+            await pg.evaluate("(()=>{localStorage.setItem('ejari_ob','1');localStorage.setItem('ejari_tour2','1')})()");await pg.reload();await pg.wait_for_timeout(1000)
+            return pg
+        ME='07712345678'
+        setup=f"""(()=>{{window.pull=async()=>0;window.pullSoon=()=>{{}};window.__rpc=[];window.__ans={{}};sb.rpc=async(n,a)=>{{__rpc.push([n,a]);return {{data:typeof __ans[n]==='function'?__ans[n](a):__ans[n]}}}};window.toast=m=>{{window.__t=m}};window.ask=async()=>true;
+          S.me={{phone:'{ME}',name:'فني',role:'user'}};LG=false;const n=Date.now();
+          S.tc=[{{id:'{ME}',u:'{ME}',n:'علي حسين',ks:['el','pt'],la:35.46,lo:44.39,rad:10,doc:'x/y.jpg',ok:1,pd:0,rj:0,on:1,jobs:2,rt:{{n:2,s:9}}}}];
+          S.of=[{{id:'o1',sid:'r1',tid:'{ME}',st:'o',ts:n-120000,ks:['el'],km:1.1,ap:'كركوك - عرفة'}},{{id:'o2',sid:'r2',tid:'{ME}',st:'o',ts:n-60000,ks:['pt'],km:3.4,ap:'كركوك - الواسطي'}},{{id:'o3',sid:'r3',tid:'07700000000',st:'o',ts:n,ks:['el'],km:0.5,ap:'خاص بغيره'}},{{id:'o4',sid:'r9',tid:'{ME}',st:'x',ts:n,ks:['el'],km:2,ap:'منتهي'}}];
+          S.sv=[];TT='o';draw()}})()"""
+        t=await page('tech/')
+        try:
+            await t.evaluate(setup);await t.wait_for_timeout(500)
+            r=await t.evaluate("({navs:[...document.querySelectorAll('#nav button')].map(b=>b.innerText.replace(/\\s+/g,' ').trim()),cards:document.querySelectorAll('#app .card').length,txt:document.querySelector('#app').innerText})")
+            ck('الفني المفعّل: ثلاث تبويبات وعدّاد العروض (2 فقط، مو عرض غيره ولا المنتهي)', len(r['navs'])==3 and any('2' in n and 'الطلبات' in n for n in r['navs']) and 'خاص بغيره' not in r['txt'] and 'منتهي' not in r['txt'], r)
+            ck('العروض تعرض الخدمة والمسافة والمنطقة بدون رقم الزبون', 'كهرباء' in r['txt'] and '1.1 كم' in r['txt'] and 'عرفة' in r['txt'] and '07' not in r['txt'].replace(ME,''), r['txt'][:300])
+            await t.evaluate("__ans.sv_accept=a=>({ok:1,req:{id:'r1',u:'07733333333',st:'prog',ks:['el'],addr:'كركوك - عرفة - قرب المدرسة',ph:'07733333333',note:'الباب الأخضر',la:35.4,lo:44.3,tech:'"+ME+"',tn:'علي حسين',tp:'"+ME+"',acc:1}});tcAcc('o1')");await t.wait_for_timeout(500)
+            r=await t.evaluate("({rpc:__rpc.filter(x=>x[0]==='sv_accept').map(x=>x[1].p_offer),tab:TT,sv:S.sv.length,txt:document.querySelector('#app').innerText,tel:!!document.querySelector('#app a[href=\"tel:07733333333\"]'),done:!![...document.querySelectorAll('#app button')].find(b=>b.innerText.includes('تم الإنجاز'))})")
+            ck('قبول الطلب: يستدعي sv_accept، ينتقل لأعمالي ويعرض كل التفاصيل واتصال وزر الإنجاز', r['rpc']==['o1'] and r['tab']=='w' and r['sv']==1 and 'الباب الأخضر' in r['txt'] and 'قرب المدرسة' in r['txt'] and r['tel'] and r['done'], r)
+            await t.evaluate("TT='o';draw();__ans.sv_accept=a=>({err:'taken'});tcAcc('o2')");await t.wait_for_timeout(600)
+            r=await t.evaluate("({t:window.__t,left:S.of.filter(o=>o.st==='o'&&o.tid==='"+ME+"').length})")
+            ck('لو سبقه فني ثاني: رسالة ويختفي العرض', 'فني ثاني' in (r['t'] or '') and r['left']==0, r)
+            await t.evaluate("S.of.push({id:'o5',sid:'r5',tid:'"+ME+"',st:'o',ts:Date.now(),ks:['pt'],km:2,ap:'كركوك - عرفة'});TT='o';draw();__ans.sv_decline=a=>true;tcDec('o5')");await t.wait_for_timeout(400)
+            ck('رفض العرض: يستدعي sv_decline ويختفي', await t.evaluate("__rpc.some(x=>x[0]==='sv_decline'&&x[1].p_offer==='o5')&&!S.of.some(o=>o.id==='o5'&&o.st==='o')"))
+            await t.evaluate("TT='w';__ans.sv_done=a=>true;draw();tcDone('r1')");await t.wait_for_timeout(500)
+            r=await t.evaluate("({st:S.sv[0].st,jobs:myTc().jobs,btn:!![...document.querySelectorAll('#app button')].find(b=>b.innerText.includes('تم الإنجاز'))})")
+            ck('إنجاز الطلب: sv_done ثم الحالة تم وزر الإنجاز يختفي وعدّاد الأعمال يزيد', r['st']=='done' and r['jobs']==3 and not r['btn'], r)
+            await t.evaluate("S.tc[0].on=0;TT='o';draw()");await t.wait_for_timeout(300)
+            ck('الفني غير المتاح: تنبيه بتفعيل «متاح»', await t.evaluate("document.querySelector('#app').innerText.includes('غير متاح')"))
+            await t.evaluate("S.tc[0].ok=0;S.tc[0].pd=1;draw()");await t.wait_for_timeout(300)
+            ck('الفني غير المقبول: بدون شريط تبويبات ويشوف ملفه فقط', await t.evaluate("$('nav').innerHTML.trim()===''&&document.querySelector('#app').innerText.includes('قيد المراجعة')"))
+        except Exception:
+            ck('سيناريو الفني', False, traceback.format_exc()[-600:])
+        u=await page('')
+        try:
+            await u.evaluate(f"""(()=>{{window.pull=async()=>0;window.pullSoon=()=>{{}};S.me={{phone:'07733333333',name:'سارة',role:'user'}};S.users=[S.me];LG=false;const n=Date.now();
+              S.sv=[{{id:'r1',u:'07733333333',st:'prog',ks:['el'],t:'el',addr:'كركوك - عرفة',ph:'07733333333',tech:'{ME}',tn:'علي حسين',tp:'{ME}',ts:n-1000}},{{id:'r2',u:'07733333333',st:'new',ks:['pt'],t:'pt',addr:'كركوك - الواسطي',ph:'07733333333',ts:n}}];
+              S.nt=[{{k:'svt',to:'07733333333',from:'support',t:'علي حسين',ts:n}},{{k:'svd',to:'07733333333',from:'support',ts:n-5000}}];tab='svc';detail=null;NP=0;draw()}})()""");await u.wait_for_timeout(600)
+            tx=await u.evaluate("document.querySelector('#app').innerText")
+            ck('المستخدم: الطلب المقبول يعرض اسم الفني وزر اتصال، والطلب الجديد «نبحث لك عن أقرب فني»', 'علي حسين' in tx and 'نبحث لك عن أقرب فني' in tx and await u.evaluate(f"!!document.querySelector('#app a[href=\"tel:{ME}\"]')"), tx[:300])
+            await u.evaluate("tab='home';NP=1;draw()");await u.wait_for_timeout(500)
+            tx=await u.evaluate("document.body.innerText")
+            ck('المستخدم: إشعارات قبول الفني وإنجاز الطلب', 'قبل طلب الصيانة' in tx and 'إنجاز طلب الصيانة' in tx, tx[:200])
+        except Exception:
+            ck('سيناريو المستخدم', False, traceback.format_exc()[-600:])
+        a=await page('admin/')
+        try:
+            await a.evaluate(f"""(()=>{{window.pull=async()=>0;window.pullSoon=()=>{{}};S.me={{phone:'07705020400',name:'المدير',role:'admin'}};S.users=[S.me];S.tc=[];const n=Date.now();
+              S.sv=[{{id:'r1',u:'07733333333',st:'prog',ks:['el'],t:'el',addr:'كركوك - عرفة',ph:'07733333333',tech:'{ME}',tn:'علي حسين',tp:'{ME}',ts:n-9000}},{{id:'r2',u:'07733333333',st:'new',ks:['pt'],t:'pt',addr:'كركوك - الواسطي',ph:'07733333333',ts:n-900000}}];tab='svq';SVV='r';draw()}})()""");await a.wait_for_timeout(500)
+            tx=await a.evaluate("document.querySelector('#app').innerText")
+            ck('الإدارة: تعرض اسم الفني اللي قبل، وتنبّه للطلب بدون فني', 'الفني: علي حسين' in tx and 'بدون فني منذ' in tx, tx[:300])
+        except Exception:
+            ck('سيناريو الإدارة', False, traceback.format_exc()[-600:])
+        ck('ما في أخطاء JS', not ERR, ERR[:3])
+        await br.close()
+    srv.terminate()
+    print(f'{sum(R)}/{len(R)}')
+    sys.exit(0 if all(R) else 1)
+asyncio.run(main())
