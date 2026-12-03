@@ -10,7 +10,7 @@ SRCV=$(grep -o "VER='[0-9.]*'" src/index.html | head -1 | grep -o "[0-9.]*")
 echo "version $VER"
 python3 tools/build_pwa.py src/index.html dist "$VER"
 rm -rf deploy_out && cp -r dist deploy_out
-cp deploy/_redirects deploy/_headers deploy/assetlinks.json deploy/robots.txt deploy/sitemap.xml deploy/llms.txt deploy_out/
+cp deploy/_redirects deploy/_headers deploy/assetlinks.json deploy/get.html deploy/robots.txt deploy/sitemap.xml deploy/llms.txt deploy_out/
 mkdir -p deploy_out/.well-known && cp deploy/assetlinks.json deploy_out/.well-known/
 python3 tools/pack.py dist/index.html deploy_out/index.html
 if [ "${TEASER:-0}" = "1" ] || [ -f deploy/teaser.on ]; then python3 scripts/teaser.py deploy_out; fi
