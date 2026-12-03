@@ -50,6 +50,25 @@ async def main():
                 await c2.close()
         except Exception:
             traceback.print_exc();ck('exception ios',0)
+        try:
+            AND='Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36'
+            for ua,name,want in [(AND,'Chrome',['تثبيت التطبيق','⋮']),(AND+' Instagram 300.0','Instagram',['intent://','package=com.android.chrome','r=uni'])]:
+                c2=await br.new_context(viewport={'width':390,'height':844},service_workers='block',user_agent=ua);await c2.route('**/cdn.jsdelivr.net/**',rsb);await c2.route('**/fonts.g*/**',lambda r:r.abort());await c2.route('**/unpkg.com/**',lambda r:r.abort())
+                q=await c2.new_page();q.on('pageerror',lambda e:ERR.append(str(e)))
+                await q.goto(B);await q.wait_for_timeout(600);await q.evaluate("localStorage.setItem('ejari_ob','1');localStorage.setItem('ejari_tour2','1')")
+                await q.goto(B+'?r=uni');await q.wait_for_timeout(7000)
+                h=await q.evaluate("($('sht')||{}).innerHTML||''")
+                ck(f'أندرويد ({name}) من باركود: تطلع شاشة التنزيل', 'نزّل' in h and all(w in h for w in want), h[:300])
+                ck(f'أندرويد ({name}): مصدر الزيارة ينحفظ', await q.evaluate("localStorage.getItem('ejari_ref')==='uni'"))
+                if name=='Chrome':
+                    await q.evaluate("closeSheet(1);window.__p=0;DIP={prompt(){__p=1},userChoice:Promise.resolve({})};andSheet()");await q.wait_for_timeout(300)
+                    await q.evaluate("[...$('sht').querySelectorAll('button')].find(b=>b.innerText.includes('نزّل التطبيق')).click()");await q.wait_for_timeout(300)
+                    ck('أندرويد: زر «نزّل التطبيق» يفتح نافذة التثبيت', await q.evaluate("__p===1"))
+                    await q.evaluate("closeSheet(1);S.cfg.teaser={on:1,start:new Date(Date.now()-864e5).toISOString(),end:new Date(Date.now()+864e5).toISOString()};S.me={phone:'g',guest:1,role:'guest'};DIP=null;andSheet()");await q.wait_for_timeout(300)
+                    ck('بوضع نزلني: شاشة التنزيل ما بيها اسم إيجاري', 'إيجاري' not in await q.evaluate("$('sht').innerText"))
+                await c2.close()
+        except Exception:
+            traceback.print_exc();ck('exception android',0)
         ck('لا أخطاء JS', not ERR, ERR[:3])
         await br.close()
     srv.terminate()
