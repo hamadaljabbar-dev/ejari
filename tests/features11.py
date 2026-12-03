@@ -20,6 +20,10 @@ async def main():
         try:
             await u.goto(B);await u.wait_for_timeout(900)
             await u.evaluate("localStorage.setItem('ejari_ob','1');localStorage.setItem('ejari_tour2','1')");await u.reload();await u.wait_for_timeout(900)
+            ck('أقضية ونواحي كركوك موجودة (15 بلدة بأربع أقضية)', await u.evaluate("(()=>{const t=AREAS.filter(a=>a.d!=='مدينة كركوك');return t.length===15&&['الحويجة','داقوق','الرياض','الدبس','التون كوبري','ليلان','ناحية الرشاد'].every(n=>t.some(a=>a.name===n))&&AGRP().length===5})()"))
+            ck('نموذج النشر: المناطق مجمّعة حسب القضاء', await u.evaluate("(()=>{const h=areaF('كركوك','الحويجة');return h.includes('<optgroup label=\"قضاء الحويجة\">')&&h.includes('value=\"الحويجة\" selected')})()"))
+            ck('قائمة اختيار المنطقة بيها عناوين الأقضية', await u.evaluate("(()=>{const h=shList('area','');return h.includes('قضاء داقوق')&&h.includes('مدينة كركوك')&&shList('area','حويجة').includes('الحويجة')})()"))
+            ck('طلب السكن: الأقضية تنختار', await u.evaluate("(()=>{document.body.insertAdjacentHTML('beforeend',wAreas('كركوك',['داقوق']));return [...document.querySelectorAll('#wcs .on')].map(b=>b.dataset.a).join()==='داقوق'})()"))
             ck('الموقع العادي: النشر مدفوع', await u.evaluate("STORE===false&&PR()>0"))
             await u.goto(B+'?src=play');await u.wait_for_timeout(1000)
             ck('نسخة Google Play تنعرف وتنحفظ', await u.evaluate("STORE===true&&localStorage.getItem('ejari_src')==='play'"))
