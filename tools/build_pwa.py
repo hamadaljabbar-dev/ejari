@@ -11,6 +11,7 @@ NAVY, GOLD, GOLD2 = (11, 20, 42), (255, 210, 31), (255, 179, 0)
 APPS = {
     'app':   dict(dir='',       APP='user',  T='إيجاري',          title='إيجاري | EJARI',          full='إيجاري - عقارات العراق', desc='منصة العقارات في العراق: بيوت وشقق ومحلات ومخازن ومزارع وأراضٍ للإيجار والبيع.'),
     'admin': dict(dir='admin/', APP='admin', T='إدارة إيجاري',    title='إيجاري | الإدارة',        full='إيجاري - الإدارة',      desc='لوحة إدارة تطبيق إيجاري.'),
+    'tech':  dict(dir='tech/',  APP='tech',  T='إيجاري للفنيين', title='إيجاري | الفنيون',      full='إيجاري - للفنيين',       desc='تطبيق الفنيين: استلم طلبات الصيانة (كهرباء، صبغ، إنترنت...) الأقرب لك.'),
     'cs':    dict(dir='cs/',    APP='cs',    T='دعم إيجاري',      title='إيجاري | خدمة العملاء',   full='إيجاري - خدمة العملاء', desc='تطبيق موظفي خدمة العملاء في إيجاري.'),
 }
 
@@ -25,6 +26,10 @@ def glyph(dr, kind, cx, cy, u, col, w):
         pts = [(cx, cy - 10*u), (cx + 8*u, cy - 7*u), (cx + 8*u, cy - 1*u), (cx + 6*u, cy + 5*u), (cx, cy + 10*u), (cx - 6*u, cy + 5*u), (cx - 8*u, cy - 1*u), (cx - 8*u, cy - 7*u), (cx, cy - 10*u)]
         L(pts); [dot(*q) for q in pts]
         t = [(cx - 4*u, cy), (cx - 1*u, cy + 3*u), (cx + 4.5*u, cy - 3*u)]; L(t); [dot(*q) for q in t]
+    elif kind == 'tech':   # wrench
+        L([(cx - 8*u, cy + 8*u), (cx + 2*u, cy - 2*u)]); dot(cx - 8*u, cy + 8*u)
+        dr.ellipse([cx + 0*u, cy - 10*u, cx + 10*u, cy + 0*u], fill=col)
+        dr.polygon([(cx + 5*u, cy - 5*u), (cx + 11*u, cy - 9*u), (cx + 9*u, cy - 3*u)], fill=NAVY + (255,))
     else:                  # chat bubble with dots
         dr.rounded_rectangle([cx - 10*u, cy - 8*u, cx + 10*u, cy + 6*u], radius=5*u, fill=col)
         dr.polygon([(cx - 6*u, cy + 4*u), (cx - 8*u, cy + 10.5*u), (cx - 0.5*u, cy + 5*u)], fill=col)
