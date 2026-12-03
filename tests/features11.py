@@ -1,0 +1,44 @@
+"""Google Play build: no in-app payments (TWA referrer / ?src=play), review account card in admin"""
+import os, subprocess, sys, time, traceback, asyncio
+from playwright.async_api import async_playwright
+DIST=sys.argv[1]; PORT=sys.argv[2]; B=f'http://127.0.0.1:{PORT}/'
+D=os.path.dirname(os.path.abspath(__file__))
+MOCK=open(D+'/../tools/mock_supabase.js',encoding='utf-8').read()+'\n'+open(D+'/mock_ext.js',encoding='utf-8').read()
+R=[];ERR=[]
+def ck(n,ok,d=''):
+    R.append(bool(ok));print(('PASS ' if ok else 'FAIL ')+n+(f' -- {d}' if d and not ok else ''),flush=True)
+async def main():
+    srv=subprocess.Popen(['python3','-m','http.server',PORT,'--bind','127.0.0.1'],cwd=DIST,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
+    async with async_playwright() as p:
+        br=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+        ctx=await br.new_context(viewport={'width':390,'height':844},service_workers='block')
+        async def rsb(r):
+            if 'supabase' in r.request.url: await r.fulfill(status=200,content_type='application/javascript',body=MOCK)
+            else: await r.abort()
+        await ctx.route('**/cdn.jsdelivr.net/**',rsb);await ctx.route('**/fonts.g*/**',lambda r:r.abort());await ctx.route('**/unpkg.com/**',lambda r:r.abort())
+        u=await ctx.new_page();u.on('pageerror',lambda e:ERR.append(str(e)))
+        try:
+            await u.goto(B);await u.wait_for_timeout(900)
+            await u.evaluate("localStorage.setItem('ejari_ob','1');localStorage.setItem('ejari_tour2','1')");await u.reload();await u.wait_for_timeout(900)
+            ck('الموقع العادي: النشر مدفوع', await u.evaluate("STORE===false&&PR()>0"))
+            await u.goto(B+'?src=play');await u.wait_for_timeout(1000)
+            ck('نسخة Google Play تنعرف وتنحفظ', await u.evaluate("STORE===true&&localStorage.getItem('ejari_src')==='play'"))
+            await u.goto(B);await u.wait_for_timeout(900)
+            ck('تبقى نسخة Play بعد إعادة الفتح', await u.evaluate("STORE===true"))
+            ck('نسخة Play: النشر وطلب السكن مجانيين', await u.evaluate("PR()===0&&wPrice()===0"))
+            ck('نسخة Play: ماكو أزرار ترويج أو تثبيت', await u.evaluate("(()=>{const p={id:1,ok:1,pd:0,owner:'x'};return promoBtn(p)===''&&trBtn(p)===''})()"))
+            ck('نسخة Play: طلب التثبيت ما يسوي شي', await u.evaluate("(async()=>{window.ask=async()=>{throw 'asked'};await pinReq(1);await trReq(1);return true})()"))
+            await u.evaluate("window.pull=async()=>0;window.pullSoon=()=>{};S.me={phone:'07705020400',name:'المدير',role:'admin'};S.users=[S.me]")
+            h=await u.evaluate("rvCard()")
+            ck('بطاقة حساب المراجع بالإدارة', 'rvp' in h and 'rvw' in h and 'App access' in h)
+            ck('كلمة سر المراجع قوية (10 أحرف، حروف وأرقام)', await u.evaluate("[...Array(20)].every(()=>{const p=rvPw();return p.length===10&&/\\d/.test(p)&&/[a-z]/i.test(p)})"))
+            await u.evaluate("window.__fn=[];fn=async(a,b)=>{__fn.push([a,b]);return {ok:true}};document.body.insertAdjacentHTML('beforeend',rvCard());$('rvp').value='07800000123';$('rvw').value='Abcd2345xy'")
+            await u.evaluate("rvMake()");await u.wait_for_timeout(300)
+            ck('إنشاء حساب المراجع يرسل الطلب الصحيح', await u.evaluate("__fn.some(x=>x[0]==='review-create'&&x[1].phone==='07800000123'&&x[1].pw==='Abcd2345xy')&&RVC&&RVC.phone==='07800000123'"))
+        except Exception:
+            traceback.print_exc();ck('exception',0)
+        ck('لا أخطاء JS', not ERR, ERR[:3])
+        await br.close()
+    srv.terminate()
+    print(f'{sum(R)}/{len(R)}')
+asyncio.run(main())

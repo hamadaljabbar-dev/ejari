@@ -314,6 +314,22 @@ Deno.serve(async (req) => {
       await setData(t, { role: "user" });
       return json({ ok: true });
     }
+    if (a === "review-create") {
+      // Google Play review account: a normal user (no staff rights) that signs in with phone + password, no OTP.
+      // The admin types the password in the admin app; it is never stored here in plain text.
+      if (!isAdmin) return fail("forbidden", 403);
+      const phone = String(b.phone || "").trim();
+      if (!PH.test(phone)) return fail("bad_phone");
+      if (pw.length < 8) return fail("short_pw");
+      if (weak(pw)) return fail("weak_pw");
+      if (phone === OWNER) return fail("forbidden", 403);
+      let ex = await byPhone(phone);
+      if (ex && Number(ex.data.rv) !== 1) return fail("exists");
+      if (ex) await admin.auth.admin.updateUserById(ex.id, { password: wrap(pw) });
+      else { await createAccount(phone, pw, { name: "Google Play Review" }); ex = await byPhone(phone); }
+      if (ex) await setData(ex, { rv: 1, ea: 1, ban: 0 });
+      return json({ ok: true });
+    }
     return fail("unknown_action");
   } catch (e) {
     return json({ error: String((e as Error)?.message || e) }, 500);

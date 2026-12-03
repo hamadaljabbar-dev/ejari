@@ -1,0 +1,6 @@
+-- Housing requests sent from the Google Play app (data.src = 'play') are free:
+-- Google Play forbids charging for in-app digital services outside Play billing.
+-- The client marks the request; the website keeps charging wantPrice as before. (applied 2026-12-03)
+-- Full function as applied: see pg_get_functiondef('public.wants_guard()'); changes vs the previous version:
+--   INSERT: play := data->>'src' = 'play'; if play then add {"src":"play"} and skip pay='due', else unchanged pricing.
+--   UPDATE: keep old 'src' alongside pay/paid/payRef.
