@@ -37,6 +37,19 @@ async def main():
             ck('إنشاء حساب المراجع يرسل الطلب الصحيح', await u.evaluate("__fn.some(x=>x[0]==='review-create'&&x[1].phone==='07800000123'&&x[1].pw==='Abcd2345xy')&&RVC&&RVC.phone==='07800000123'"))
         except Exception:
             traceback.print_exc();ck('exception',0)
+        try:
+            IOS='Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1'
+            for ua,name,want in [(IOS,'Safari',['إضافة إلى الشاشة الرئيسية','iar']),(IOS.replace('Safari/604.1','Instagram 300.0'),'Instagram',['Safari','نسخ الرابط'])]:
+                c2=await br.new_context(viewport={'width':390,'height':844},service_workers='block',user_agent=ua);await c2.route('**/cdn.jsdelivr.net/**',rsb);await c2.route('**/fonts.g*/**',lambda r:r.abort());await c2.route('**/unpkg.com/**',lambda r:r.abort())
+                q=await c2.new_page();q.on('pageerror',lambda e:ERR.append(str(e)))
+                await q.goto(B);await q.wait_for_timeout(700);await q.evaluate("localStorage.setItem('ejari_ob','1');localStorage.setItem('ejari_tour2','1')");await q.reload();await q.wait_for_timeout(11000)
+                h=await q.evaluate("($('sht')||{}).innerHTML||''")
+                ck(f'الآيفون ({name}): تطلع شاشة التثبيت وحدها', 'ثبّت إيجاري' in h and all(w in h for w in want), h[:200])
+                await q.evaluate("closeSheet(1)");await q.reload();await q.wait_for_timeout(11000)
+                ck(f'الآيفون ({name}): ما تتكرر بنفس الأسبوع', not await q.evaluate("!!$('sht')"))
+                await c2.close()
+        except Exception:
+            traceback.print_exc();ck('exception ios',0)
         ck('لا أخطاء JS', not ERR, ERR[:3])
         await br.close()
     srv.terminate()
