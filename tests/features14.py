@@ -127,6 +127,19 @@ async def main():
             ck('نقر إشعار رسالة الخدمة يفتح صندوق الرسائل مع المحادثة', await nn.evaluate("tab==='inbox'&&!!document.getElementById('svml')"), await nn.evaluate("tab"))
         except Exception:
             ck('سيناريو إشعار الرسالة', False, traceback.format_exc()[-600:])
+        gp=await page('tech/')
+        try:
+            await gp.evaluate("""(()=>{window.pull=async()=>0;window.pullSoon=()=>{};const ME='07712345678',C='07733333333',n=Date.now();S.me={phone:ME,name:'فني',role:'user'};LG=false;S.users=[];S.tc=[{id:ME,u:ME,n:'علي',ks:['el','wt'],la:35.46,lo:44.39,rad:10,doc:'x/y.jpg',ok:1,pd:0,rj:0,on:1}];S.of=[];
+              S.sv=[{id:'a1',u:C,st:'done',ks:['wt'],t:'wt',tech:ME,tn:'علي',addr:'x',ts:n-9e6},{id:'a2',u:C,st:'prog',ks:['el'],t:'el',tech:ME,tn:'علي',addr:'x',ts:n-5e6},{id:'a3',u:C,st:'done',ks:['el'],t:'el',tech:ME,tn:'علي',addr:'x',ts:n-8e6},{id:'b1',u:'07744444444',st:'done',ks:['el'],t:'el',tech:ME,tn:'علي',addr:'x',ts:n-7e6}];
+              window.__m={a1:[{id:'m1',f:C,t:'مرحبا',ts:n-8e6}],a2:[{id:'m2',f:ME,t:'وصلت',ts:n-4e6},{id:'m3',f:C,t:'تمام',ts:n-3e6}]};
+              sb.rpc=async(f,a)=>f==='sv_threads'?{data:[{sid:'a1',f:C,t:'مرحبا',ts:n-8e6},{sid:'a2',f:C,t:'تمام',ts:n-3e6},{sid:'a3'},{sid:'b1'}]}:f==='sv_msgs'?{data:__m[a.p_sid]||[]}:{data:[]};SVTT=0;SVTH=null;TT='m';draw()})()""")
+            await gp.wait_for_timeout(600)
+            r=await gp.evaluate("({rows:document.querySelectorAll('#app .ibc').length,t:document.querySelector('#app').innerText})")
+            ck('الفني: صف واحد لكل زبون (يجمع تخصصاته) ويخفي المحادثات الفارغة المنتهية', r['rows']==1 and 'كهرباء' in r['t'] and 'ماء' in r['t'] and 'تمام' in r['t'], r)
+            await gp.click('#app .ibc');await gp.wait_for_timeout(700)
+            ck('فتح المحادثة يدمج رسائل كل طلبات نفس الزبون بالترتيب', await gp.evaluate("SVM.sids.length===3&&SVM.sid==='a2'&&SVM.l.map(m=>m.t).join()==='مرحبا,وصلت,تمام'"), await gp.evaluate("JSON.stringify(SVM)"))
+        except Exception:
+            ck('سيناريو تجميع المحادثات', False, traceback.format_exc()[-600:])
         ck('ما في أخطاء JS', not ERR, ERR[:3])
         await br.close()
     srv.terminate()
