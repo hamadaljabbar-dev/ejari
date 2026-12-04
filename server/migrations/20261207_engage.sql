@@ -1,4 +1,4 @@
--- DRAFT (not applied). Two re-engagement notifications.
+-- APPLIED to production (engage_price_drop_weekly_digest). Two re-engagement notifications.
 -- 1) 'dr' (price drop): when an approved ad's price falls by 3% or more, everybody who has it in favorites (profiles.data.fv) is notified.
 --    The owner never gets it; at most one per (ad, user) per 6 hours so flapping prices don't spam.
 -- 2) 'wk' (weekly digest): every Thursday 12:00 UTC (15:00 Baghdad) users with a saved search or a favorite get
