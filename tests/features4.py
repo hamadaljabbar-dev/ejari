@@ -51,7 +51,7 @@ async def main():
             ck('رجوع لصفحة الطلبات (طلباتي)', 'طلباتي' in await u.evaluate("document.body.innerText"))
             # service request
             await u.evaluate("go('svc')"); await W(u, 400)
-            await u.click('.chips button:has-text("ماء")'); await u.fill('#sv_a', 'كركوك - عرفة'); await u.fill('#sv_n', 'تسريب'); await u.click('.chips button:has-text("كهرباء")'); await u.evaluate("$('la').value='35.47';$('lo').value='44.39'"); await W(u,200); await u.click('button:has-text("إرسال الطلب")'); await W(u, 1500)
+            await u.click('.svk button:has-text("ماء")'); await u.fill('#sv_a', 'كركوك - عرفة'); await u.click('summary:has-text("ملاحظات")'); await u.fill('#sv_n', 'تسريب'); await u.click('.svk button:has-text("كهرباء")'); await u.evaluate("$('la').value='35.47';$('lo').value='44.39'"); await W(u,200); await u.click('button:has-text("إرسال الطلب")'); await W(u, 1500)
             sv = await db(u, "(D.tables.svc||[]).map(r=>r.data)")
             ck('طلب الصيانة انحفظ', len(sv)==1 and sv[0]['ks']==['wt','el'] or sv[0]['ks']==['el','wt'] and sv[0]['st']=='new', sv)
             await u.evaluate("go('out')"); await W(u, 800)
