@@ -32,7 +32,7 @@ const TITLE: Record<string, string> = {
   msg: "💬 رسالة دعم جديدة", pend: "🕒 إعلان ينتظر المراجعة", rep: "🚩 بلاغ جديد على إعلان", ann: "📣 إيجاري", ss: "🔔 إعلان جديد يطابق بحثك",
   wm: "🔎 مستأجر يدوّر على شي مثل عقارك", wa: "✅ نشرنا طلب السكن مالتك", wx: "❌ طلب السكن يحتاج تعديل", wpend: "🕒 طلب سكن ينتظر المراجعة", wc: "💬 رسالة على طلب السكن", wr: "🏠 اكو نتائج مقاربة لطلبك", pd: "💳 وصلت دفعتك، إعلانك بالمراجعة", wpd: "💳 وصلت دفعة طلب السكن",
   ap: "👨‍👩‍👧 طلب جديد على عقارك", as: "📩 ردّ المؤجر على طلبك", sv: "🛠️ تحديث طلب الصيانة", svn: "🛠️ طلب صيانة جديد",
-  svo: "🛠️ طلب خدمة قريب منك", svt: "✅ قبل الفني طلبك", svd: "✔️ تم إنجاز طلبك",
+  dr: "📉 نزل سعر عقار بمفضلتك", wk: "🏠 ملخص الأسبوع من إيجاري", svo: "🛠️ طلب خدمة قريب منك", svt: "✅ قبل الفني طلبك", svd: "✔️ تم إنجاز طلبك",
 };
 const BODY: Record<string, string> = {
   a: "صار إعلانك منشور ويشوفه الكل", m: "افتح التطبيق حتى تشوف الرسالة", l: "افتح التطبيق للتفاصيل", f: "افتح التطبيق للتفاصيل", n: "افتح التطبيق حتى تشوفه",
@@ -65,7 +65,7 @@ Deno.serve(async (req) => {
     const { data: subs } = await q;
     if (!subs?.length) return json({ sent: 0 });
     // technician offers go only to the technicians app; customer updates only to the main app
-    const list = (subs as any[]).filter((r) => k === "svo" ? r.sub?.app === "tech/" : (k === "svt" || k === "svd") ? !r.sub?.app : true);
+    const list = (subs as any[]).filter((r) => k === "svo" ? r.sub?.app === "tech/" : (k === "svt" || k === "svd" || k === "dr" || k === "wk") ? !r.sub?.app : true);
     if (!list.length) return json({ sent: 0 });
     let body = String((k === "as" || k === "sv") ? "" : (p.t || BODY[k] || "افتح التطبيق للتفاصيل"));
     if (k === "ap") body = "افتح طلبات العائلة الخاصة حتى تشوف المتقدم";
@@ -78,6 +78,8 @@ Deno.serve(async (req) => {
     if (k === "sv") body = p.t === "done" ? "تم إنجاز طلبك" : "بدأنا بتنفيذ طلبك";
     if (k === "svo") body = "يبعد عنك " + (p.t || "") + " كم. افتح التطبيق وأقبل الطلب قبل غيرك";
     if (k === "svt") body = (p.t ? "الفني " + p.t : "الفني") + " قبل طلبك وراح يتواصل ويّاك";
+    if (k === "dr") body = (p.t ? "السعر صار " + p.t + " د.ع. " : "") + "افتح التطبيق وشوفه";
+    if (k === "wk") body = (p.t || "") + " عقارات جديدة بمنطقتك هذا الأسبوع";
     if (k === "svd") body = "تم إنجاز طلبك، شكراً لاستخدامك إيجاري";
     if ((k === "m" || k === "wc" || k === "f" || k === "l") && p.from) { const n = (await names([p.from]))[p.from]; if (n) body = (k === "m" || k === "wc" ? "من " + n + ": افتح التطبيق حتى تشوف الرسالة" : n + " — " + body); }
     if (k === "msg" && p.th) { const n = (await names([p.th]))[p.th]; if (n) body = n + ": " + body; }
