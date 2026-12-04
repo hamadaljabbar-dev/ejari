@@ -98,10 +98,10 @@ async def main():
             await u.click('#totop'); await W(u, 2200)
             ck('home', 'زر للأعلى يرجّع للأعلى', await u.evaluate("scrollY<50"), await u.evaluate("scrollY"))
             # search + filter resets the page size
-            await u.fill('#app .card input', 'عقار تجريبي 5'); await W(u, 500)
+            await u.fill('.hxs input', 'عقار تجريبي 5'); await W(u, 500)
             ns = await u.evaluate("document.querySelectorAll('#list>.card:not(.adc)').length")
             ck('home', 'البحث يفلتر النتائج', 0 < ns < 60, f'ns={ns}')
-            await u.fill('#app .card input', ''); await W(u, 500)
+            await u.fill('.hxs input', ''); await W(u, 500)
             n2 = await u.evaluate("document.querySelectorAll('#list>.card:not(.adc)').length")
             ck('home', 'تفريغ البحث يرجّع أول دفعة', n2 == 24, f'n2={n2}')
             # detail + back keeps scroll

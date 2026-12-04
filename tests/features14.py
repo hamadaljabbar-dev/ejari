@@ -44,6 +44,31 @@ async def main():
                 ck('شاشة نزلني: زر '+('دخول' if guest else 'تسجيل خروج')+' ظاهر أعلى الصفحة', r and r['vis'] and r['t']==('دخول' if guest else 'تسجيل خروج'), r)
             except Exception:
                 ck('سيناريو نزلني', False, traceback.format_exc()[-600:])
+        v=await page('')
+        try:
+            await v.evaluate("""(()=>{window.pull=async()=>0;window.pullSoon=()=>{};window.__t=[];window.toast=m=>__t.push(m);S.me={phone:'07733333333',name:'زبون',role:'user'};LG=false;S.sv=[];SVP=null;tab='svc';draw()})()""")
+            await v.wait_for_timeout(400)
+            ck('ما يظهر اختيار السيارة قبل اختيار نقل', await v.evaluate("!document.body.innerText.includes('نوع السيارة المطلوبة')"))
+            await v.evaluate("svTog('mv')");await v.wait_for_timeout(200)
+            ck('بعد اختيار نقل أثاث يظهر اختيار السيارة (ستوتة/كيا/بيك أب)', await v.evaluate("document.body.innerText.includes('نوع السيارة المطلوبة')&&['ستوتة','حمل كيا','بيك أب'].every(x=>document.body.innerText.includes(x))"))
+            await v.evaluate("document.getElementById('la').value='35.46';document.getElementById('lo').value='44.39';document.getElementById('sv_a').value='كركوك - عرفة';sendSv()");await v.wait_for_timeout(200)
+            ck('الإرسال بدون سيارة مرفوض', await v.evaluate("__t.some(m=>m.includes('نوع السيارة'))&&S.sv.length===0"), await v.evaluate("JSON.stringify(__t)"))
+            await v.evaluate("svVh('kk');document.getElementById('la').value='35.46';document.getElementById('lo').value='44.39';document.getElementById('sv_a').value='كركوك - عرفة';sendSv()");await v.wait_for_timeout(300)
+            ck('بعد اختيار حمل كيا يتسجل الطلب مع vh', await v.evaluate("S.sv.length===1&&S.sv[0].vh==='kk'&&svNm(S.sv[0]).includes('حمل كيا')"), await v.evaluate("JSON.stringify(S.sv)"))
+            await v.evaluate("SVP=null;svTog('el');svTog('el')");
+            ck('اختيار خدمة غير النقل يخفي ويصفّر السيارة', await v.evaluate("(svTog('mv'),svVh('st'),svTog('mv'),!SVP.vh)"))
+        except Exception:
+            ck('سيناريو السيارة بالطلب', False, traceback.format_exc()[-600:])
+        tch=await page('tech/')
+        try:
+            await tch.evaluate("""(()=>{window.pull=async()=>0;window.pullSoon=()=>{};window.__t=[];window.toast=m=>__t.push(m);S.me={phone:'07712345678',name:'فني',role:'user'};LG=false;S.tc=[];TCF=null;TCE=0;TCS=1;draw()})()""")
+            await tch.wait_for_timeout(400)
+            await tch.evaluate("tcTog('mv');document.getElementById('tc_n').value='علي حسين';tcNext()");await tch.wait_for_timeout(200)
+            ck('الفني: نقل أثاث بدون سيارة ما يكمل للخطوة 2', await tch.evaluate("TCS===1&&__t.some(m=>m.includes('نوع سيارتك'))&&document.body.innerText.includes('نوع سيارتك')"), await tch.evaluate("JSON.stringify(__t)"))
+            await tch.evaluate("tcVh('pk');tcNext()");await tch.wait_for_timeout(200)
+            ck('الفني: بعد اختيار بيك أب ينتقل للخطوة 2 والمسودة تحمل vh', await tch.evaluate("TCS===2&&TCF.vh.join()==='pk'"))
+        except Exception:
+            ck('سيناريو سيارة الفني', False, traceback.format_exc()[-600:])
         ck('ما في أخطاء JS', not ERR, ERR[:3])
         await br.close()
     srv.terminate()
