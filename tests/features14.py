@@ -158,6 +158,17 @@ async def main():
             ck('رسالة جديدة بعد الحذف ترجّع المحادثة', await sw.evaluate("document.querySelectorAll('#app .swm').length===1"))
         except Exception:
             ck('سيناريو سحب الحذف', False, traceback.format_exc()[-600:])
+        gl=await page('tech/')
+        try:
+            await gl.evaluate("""(()=>{window.pull=async()=>0;window.pullSoon=()=>{};S.me={phone:'07712345678',name:'فني',role:'user'};LG=false;S.tc=[];TCF=null;TCE=0;TCS=3;draw()})()""")
+            await gl.wait_for_timeout(400)
+            r=await gl.evaluate("[...document.querySelectorAll('#app input[type=file]')].map(i=>i.hasAttribute('capture'))")
+            ck('خطوة الصورة الشخصية: خيار كاميرا (capture) وخيار استوديو (بدون capture)', r==[True,False], r)
+            await gl.evaluate("TCS=4;draw()");await gl.wait_for_timeout(300)
+            r=await gl.evaluate("[...document.querySelectorAll('#app input[type=file]')].map(i=>i.hasAttribute('capture'))")
+            ck('خطوة الهوية: كاميرا + استوديو', r==[True,False], r)
+        except Exception:
+            ck('سيناريو الاستوديو', False, traceback.format_exc()[-600:])
         ck('ما في أخطاء JS', not ERR, ERR[:3])
         await br.close()
     srv.terminate()
