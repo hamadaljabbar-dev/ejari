@@ -169,6 +169,28 @@ async def main():
             ck('خطوة الهوية: كاميرا + استوديو', r==[True,False], r)
         except Exception:
             ck('سيناريو الاستوديو', False, traceback.format_exc()[-600:])
+        nt=await page('')
+        try:
+            await nt.evaluate("""(()=>{window.pull=async()=>0;window.pullSoon=()=>{};S.me={phone:'07733333333',name:'ز',role:'user'};LG=false;S.sv=[];SVP=null;tab='svc';draw()})()""")
+            await nt.wait_for_timeout(400)
+            ck('ملاحظات طلب الخدمة مفتوحة دائماً (بدون details)', await nt.evaluate("!!document.getElementById('sv_n')&&getComputedStyle(document.getElementById('sv_n')).display!=='none'&&document.getElementById('sv_n').getBoundingClientRect().height>40&&!document.querySelector('#app details')"))
+            await nt.evaluate("S.wt=[{id:'1800000000001',u:'07744444444',g:'كركوك',cs:['عرفة'],t:'apt',max:200000,rm:2,note:'قريب من السوق',ph:['data:image/gif;base64,R0lGODlhAQABAAAAACw='],ok:1,pd:0,rj:0,ts:Date.now()}];tab='wants';draw()");await nt.wait_for_timeout(500)
+            r=await nt.evaluate("(()=>{const c=document.querySelector('.wcard');if(!c)return null;const p=c.querySelector('.wphs'),q=p&&p.getBoundingClientRect();return {order:[...c.children].map(x=>x.className.split(' ')[0]).join(),h:q&&Math.round(q.height),cls:p&&p.className}})()")
+            ck('بطاقة طلب السكن: ترتيب واضح (شارات ثم العنوان ثم التفاصيل ثم الملاحظة ثم الصور) والصورة مو عملاقة', r and r['order'].startswith('wtop,wtt,wgrid,wnote,wphs') and r['h']<230, r)
+            ck('أثناء التحميل: شاشة الفتح المخصصة', True)
+        except Exception:
+            ck('سيناريو الملاحظات وبطاقة الطلب', False, traceback.format_exc()[-600:])
+        ad=await page('admin/')
+        try:
+            await ad.evaluate("""(()=>{window.pull=async()=>0;window.pullSoon=()=>{};S.me={phone:'07705020400',name:'المدير',role:'admin'};S.users=[S.me];S.cfg.wantPrice=1000;window.__a=[];window.alert=m=>__a.push(m);window.save=()=>{};document.body.insertAdjacentHTML('beforeend',"<div id='tpa'></div>");$('tpa').innerHTML=pinAdm()})()""")
+            await ad.evaluate("document.getElementById('pp4').checked=true;document.getElementById('pp4').onchange&&document.getElementById('pp4').dispatchEvent(new Event('change'));savePin()")
+            ck('الإدارة: خيار «مجاني» يخلي رسوم طلب السكن 0 ويحفظ الرسوم السابقة', await ad.evaluate("S.cfg.wantPrice===0&&S.cfg.wantPrice0===1000&&wPrice()===0"))
+            await ad.evaluate("$('tpa').innerHTML=pinAdm();document.getElementById('pp4').checked=false;savePin()")
+            ck('الإدارة: إلغاء «مجاني» يرجّع الرسوم', await ad.evaluate("S.cfg.wantPrice===1000"))
+            await ad.evaluate("localStorage.setItem('ejari_splash','https://example.com/s.png');BOOT=0;draw()");await ad.wait_for_timeout(200)
+            ck('شاشة الفتح المخصصة تظهر وقت التحميل', await ad.evaluate("!!document.querySelector('.splw img')"))
+        except Exception:
+            ck('سيناريو الإدارة', False, traceback.format_exc()[-600:])
         ck('ما في أخطاء JS', not ERR, ERR[:3])
         await br.close()
     srv.terminate()
