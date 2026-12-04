@@ -36,7 +36,7 @@ async def main():
             ck('اختيار التخصصات ينحفظ مع الاسم', await t.evaluate("document.getElementById('tc_n').value==='علي حسين محمد'&&tcDraft().ks.join()==='el,pt'&&document.querySelectorAll('.tcks button:not(.s)').length===2"))
             await t.evaluate("window.toast=()=>{};tcSend()");await t.wait_for_timeout(200)
             ck('إرسال ناقص (بدون موقع وهوية) ما ينقبل', await t.evaluate("!(S.tc||[]).length"))
-            await t.evaluate("TCS=2;draw();document.getElementById('la').value='35.46';document.getElementById('lo').value='44.39';tcDraft().doc='11111111-1111-1111-1111-111111111111/a.jpg';tcSend()");await t.wait_for_timeout(400)
+            await t.evaluate("TCS=2;draw();document.getElementById('la').value='35.46';document.getElementById('lo').value='44.39';tcDraft().doc='11111111-1111-1111-1111-111111111111/a.jpg';tcDraft().pic='11111111-1111-1111-1111-111111111111/p.jpg';tcSend()");await t.wait_for_timeout(400)
             r=await t.evaluate("({tc:S.tc[0],txt:document.body.innerText})")
             ck('بعد الإرسال: الحالة قيد المراجعة والبيانات صحيحة', r['tc'] and r['tc']['pd']==1 and r['tc']['ok']==0 and r['tc']['id']=='07712345678' and r['tc']['ks']==['el','pt'] and r['tc']['rad']==10 and 'قيد المراجعة' in r['txt'], r)
             await t.evaluate("S.tc[0].ok=1;S.tc[0].pd=0;draw()");await t.wait_for_timeout(300)
