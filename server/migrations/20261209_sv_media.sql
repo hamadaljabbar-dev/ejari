@@ -1,4 +1,4 @@
--- DRAFT (not applied). Photos / short videos attached to a service request so the technician understands the problem.
+-- APPLIED. Photos / short videos attached to a service request so the technician understands the problem.
 -- private bucket "svmedia", path = <auth uid>/<request id>/<file>. Readable by: the owner, staff, any technician who was OFFERED the request
 -- (nearest 3, approved) and the technician who accepted it. Max 30 MB per file; jpeg / mp4 / quicktime / webm.
 -- svc.data.md = [{p: path, t: 'i'|'v'}] (max 4), validated by svc_guard (path must be under the caller's uid and the request's own id);
