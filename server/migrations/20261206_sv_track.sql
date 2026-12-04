@@ -1,4 +1,4 @@
--- DRAFT (not applied). Live technician location for the customer while a job is in progress.
+-- APPLIED to production (sv_track). Live technician location for the customer while a job is in progress.
 -- public.sv_loc (id = svc request id, data {la,lo,ts}) has RLS enabled and NO policies: nobody reads or writes it directly.
 --   sv_loc_set(sid, la, lo): only the assigned technician, only while the request is 'prog' (in progress).
 --   sv_loc_get(sid): only the requester of that request (or staff), only while 'prog'.
