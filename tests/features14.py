@@ -102,6 +102,31 @@ async def main():
             ck('تفاصيل الإعلان تعرض الطابق', await pf.evaluate("document.querySelector('#app').innerText.includes('الطابق الثالث')"))
         except Exception:
             ck('سيناريو الطابق', False, traceback.format_exc()[-600:])
+        rr=await page('')
+        try:
+            await rr.evaluate("""(()=>{window.pull=async()=>0;window.pullSoon=()=>{};window.__c=[];S.me={phone:'07733333333',name:'ز',role:'user'};LG=false;S.users=[S.me];S.sv=[{id:'r1',u:'07733333333',st:'done',ks:['el'],t:'el',tech:'07712345678',tn:'علي',tp:'07712345678',addr:'x',ts:Date.now()-9000}];
+              sb.rpc=async(n,a)=>{__c.push(n);return n==='sv_rate'?{data:true}:{data:[]}};tab='svc';draw()})()""")
+            await rr.wait_for_timeout(300)
+            await rr.click('.rtb .stars button:nth-child(5)')
+            await rr.fill('.rtb input','ممتاز')
+            await rr.evaluate("svPoll()");await rr.wait_for_timeout(200)
+            ck('إعادة رسم الاستطلاع ما تمسح النجوم ولا الملاحظة', await rr.evaluate("document.querySelectorAll('.rtb .stars button.on').length===5&&document.querySelector('.rtb input').value==='ممتاز'"))
+            await rr.click('.rtb .rvsb');await rr.wait_for_timeout(400)
+            ck('إرسال التقييم يستدعي sv_rate مرة وحدة ويثبّت التقييم', await rr.evaluate("__c.filter(x=>x==='sv_rate').length===1&&S.sv[0].rt===5&&document.querySelector('#app').innerText.includes('تقييمك')"))
+            await rr.evaluate("delete S.sv[0].rt;Object.keys(RV).forEach(k=>delete RV[k]);window.__t=[];window.toast=m=>__t.push(m);sb.rpc=async()=>({data:false});draw()")
+            await rr.click('.rtb .stars button:nth-child(3)');await rr.click('.rtb .rvsb');await rr.wait_for_timeout(300)
+            ck('فشل الإرسال يظهر رسالة ويرجّع الزر', await rr.evaluate("__t.some(m=>m.includes('التقييم'))&&!!document.querySelector('.rtb .rvsb')&&!document.querySelector('.rtb .rvsb').disabled"))
+        except Exception:
+            ck('سيناريو إرسال التقييم', False, traceback.format_exc()[-600:])
+        nn=await page('')
+        try:
+            await nn.evaluate("""(()=>{window.pull=async()=>0;window.pullSoon=()=>{};const ME='07733333333';S.me={phone:ME,name:'ز',role:'user',nr:0};LG=false;S.users=[S.me];S.sv=[{id:'r1',u:ME,st:'prog',ks:['el'],t:'el',tech:'07712345678',tn:'علي',tp:'07712345678',addr:'x',ts:Date.now()-9000}];
+              S.nt=[{id:'n1',k:'svm',to:ME,from:'support',pid:'r1',t:'وين وصلت',ts:Date.now()-5000}];sb.rpc=async(n)=>n==='sv_msgs'?{data:[]}:{data:[]};tab='notif';draw()})()""")
+            await nn.wait_for_timeout(400)
+            await nn.click('.nr[data-k="svm"]');await nn.wait_for_timeout(500)
+            ck('نقر إشعار رسالة الخدمة يفتح صندوق الرسائل مع المحادثة', await nn.evaluate("tab==='inbox'&&!!document.getElementById('svml')"), await nn.evaluate("tab"))
+        except Exception:
+            ck('سيناريو إشعار الرسالة', False, traceback.format_exc()[-600:])
         ck('ما في أخطاء JS', not ERR, ERR[:3])
         await br.close()
     srv.terminate()
