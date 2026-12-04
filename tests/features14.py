@@ -1,0 +1,52 @@
+"""Technicians app (phase 2): offers, accept/decline/done through RPC, tabs, and the customer / admin views of an assigned request."""
+import os, subprocess, sys, time, traceback, asyncio
+from playwright.async_api import async_playwright
+DIST=sys.argv[1]; PORT=sys.argv[2]; B=f'http://127.0.0.1:{PORT}/'
+D=os.path.dirname(os.path.abspath(__file__))
+MOCK=open(D+'/../tools/mock_supabase.js',encoding='utf-8').read()+'\n'+open(D+'/mock_ext.js',encoding='utf-8').read()
+R=[];ERR=[]
+def ck(n,ok,d=''):
+    R.append(bool(ok));print(('PASS ' if ok else 'FAIL ')+n+(f' -- {d}' if d and not ok else ''),flush=True)
+async def main():
+    srv=subprocess.Popen(['python3','-m','http.server',PORT,'--bind','127.0.0.1'],cwd=DIST,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
+    async with async_playwright() as p:
+        br=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+        ctx=await br.new_context(viewport={'width':390,'height':844},service_workers='block')
+        async def rsb(r):
+            if 'supabase' in r.request.url: await r.fulfill(status=200,content_type='application/javascript',body=MOCK)
+            else: await r.abort()
+        await ctx.route('**/vendor/supabase.js',rsb);await ctx.route('**/cdn.jsdelivr.net/**',rsb);await ctx.route('**/fonts.g*/**',lambda r:r.abort());await ctx.route('**/unpkg.com/**',lambda r:r.abort())
+        ctx.set_default_timeout(8000)
+        async def page(path):
+            pg=await ctx.new_page();pg.on('pageerror',lambda e:ERR.append(path+': '+str(e)[:200]))
+            await pg.goto(B+path);await pg.wait_for_timeout(900)
+            await pg.evaluate("(()=>{localStorage.setItem('ejari_ob','1');localStorage.setItem('ejari_tour2','1')})()");await pg.reload();await pg.wait_for_timeout(1000)
+            return pg
+        ME='07733333333'
+        u=await page('')
+        try:
+            await u.evaluate(f"""(()=>{{window.pull=async()=>0;window.pullSoon=()=>{{}};S.me={{phone:'{ME}',name:'زبون',role:'user'}};LG=false;
+              S.sv=[{{id:'r1',u:'{ME}',st:'done',ks:['el'],t:'el',addr:'كركوك',ph:'{ME}',tech:'07712345678',tn:'علي',ts:Date.now()-9000}}];tab='svc';draw()}})()""")
+            await u.wait_for_timeout(500)
+            await u.evaluate("typeof svcPage==='function'&&(tab='svc')")
+            r=await u.evaluate("""(()=>{const b=document.querySelector('.rtb .stars button:nth-child(4)');if(!b)return {none:1};b.scrollIntoView({block:'center'});const q=b.getBoundingClientRect(),h=document.elementFromPoint(q.x+q.width/2,q.y+q.height/2);const ok=b===h||b.contains(h);b.click();return {ok,h:q.height,pe:getComputedStyle(document.querySelector('.rtb')).pointerEvents,pos:getComputedStyle(document.querySelector('.rtb')).position}})()""")
+            ck('نجوم التقييم قابلة للنقر (مو عنصر الريلز المطلق)', r.get('ok') and r.get('pos')=='static' and r.get('pe')!='none', r)
+            await u.wait_for_timeout(300)
+            ck('الضغط على نجمة يفعّلها ويظهر زر الإرسال', await u.evaluate("document.querySelectorAll('.rtb .stars button.on').length===4&&!!document.querySelector('.rtb input')"))
+        except Exception:
+            ck('سيناريو التقييم', False, traceback.format_exc()[-600:])
+        for guest in (True, False):
+            t=await page('')
+            try:
+                await t.evaluate(f"""(()=>{{window.pull=async()=>0;S.cfg.teaser={{on:1,end:new Date(Date.now()+864e5).toISOString()}};S.me={guest and "{guest:1}" or "{phone:'07733333333',name:'زبون',role:'user'}"};LG=false;draw()}})()""")
+                await t.wait_for_timeout(500)
+                r=await t.evaluate("(()=>{const b=document.querySelector('.tzx button');if(!b)return null;const q=b.getBoundingClientRect();return {t:b.innerText.trim(),vis:q.top>=0&&q.bottom<=innerHeight}})()")
+                ck('شاشة نزلني: زر '+('دخول' if guest else 'تسجيل خروج')+' ظاهر أعلى الصفحة', r and r['vis'] and r['t']==('دخول' if guest else 'تسجيل خروج'), r)
+            except Exception:
+                ck('سيناريو نزلني', False, traceback.format_exc()[-600:])
+        ck('ما في أخطاء JS', not ERR, ERR[:3])
+        await br.close()
+    srv.terminate()
+    print(f'{sum(R)}/{len(R)}')
+    sys.exit(0 if all(R) else 1)
+asyncio.run(main())
