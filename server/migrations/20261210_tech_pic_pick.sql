@@ -1,4 +1,4 @@
--- DRAFT (not applied). Technician profile photo + customers can pick a technician from a list (or keep "nearest").
+-- APPLIED. Technician profile photo + customers can pick a technician from a list (or keep "nearest").
 -- techs.data.pic = "<uid>/<file>" in private bucket "tpic" (jpeg, 2 MB). Changing an existing photo sends the technician back to review (like doc/name/services);
 --   adding the first photo to an already approved technician does NOT unapprove them (the 2 existing technicians).
 -- tpic is readable by the owner, staff, and (via tpic_ok, security definer) any signed-in user for APPROVED technicians' photos only.
