@@ -1,4 +1,4 @@
--- DRAFT (not applied). 1) eight more services: cp carpentry, sw drain unclogging, cn construction/demolition workers, rb rubble removal,
+-- APPLIED to production (services_rating). 8 more services + customer rating of the technician.
 -- ac AC installation, bs blacksmith, tl ceramic tiling, ot other. They are allowed in techs.ks and svc.ks/t (existing keys el,wt,net,cl,mv,pt stay).
 -- 2) sv_rate(sid, stars 1-5, note): only the requester of a DONE request that had a technician, once; stores rt/rc on the request and adds to the
 --    technician's public rating (techs.data.rt = {n, s}); a customer can never write these fields directly (svc_guard keeps only st).
