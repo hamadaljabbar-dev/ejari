@@ -1,4 +1,4 @@
--- PENDING. Vehicle type + profile bio for technicians, and sv_threads (the message folder). Vehicle type for transport services (mv = furniture moving, rb = debris removal).
+-- APPLIED. Vehicle type + profile bio for technicians, and sv_threads (the message folder). Vehicle type for transport services (mv = furniture moving, rb = debris removal).
 -- Vehicle keys: st (ستوتة), kk (كيا حمل), pk (بيك أب), tr (شاحنة), dp (قلاب).
 -- techs.data.vh = array of vehicle keys the technician owns (changing it does NOT send the technician back to review).
 -- svc.data.vh = the single vehicle key the customer needs. sv_dispatch/tc_list then offer only technicians who declared that vehicle;
