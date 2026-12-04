@@ -1,4 +1,4 @@
--- DRAFT (not applied). Example photos (max 3, optional) on housing requests: wants.data.ph = [public URL in the "media" bucket].
+-- APPLIED. Example photos (max 3, optional) on housing requests: wants.data.ph = [public URL in the "media" bucket].
 -- wants_clean keeps only URLs under this project's media bucket (<= 300 chars, max 3). A photo change makes the request go back to review
 -- (wants_guard compares wants_clean output), so staff see the photos before publishing. Upload uses the existing media_insert policy (own uid folder).
 do $m$
