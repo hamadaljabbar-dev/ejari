@@ -69,6 +69,39 @@ async def main():
             ck('الفني: بعد اختيار بيك أب ينتقل للخطوة 2 والمسودة تحمل vh', await tch.evaluate("TCS===2&&TCF.vh.join()==='pk'"))
         except Exception:
             ck('سيناريو سيارة الفني', False, traceback.format_exc()[-600:])
+        w=await page('')
+        try:
+            await w.evaluate("""(()=>{window.pull=async()=>0;window.pullSoon=()=>{};S.me={phone:'07733333333',name:'زبون',role:'user'};LG=false;S.users=[S.me];
+              S.sv=[{id:'r1',u:'07733333333',st:'prog',ks:['el'],t:'el',tech:'07712345678',tn:'علي',tp:'07712345678',addr:'x',ts:Date.now()-9000}];
+              sb.rpc=async(n)=>n==='sv_threads'?{data:[{sid:'r1',f:'07712345678',t:'وين وصلت؟',ts:Date.now()-5000}]}:{data:[]};SVTT=0;SVTH=null;tab='inbox';draw()})()""")
+            await w.wait_for_timeout(600)
+            r=await w.evaluate("({t:document.querySelector('#app').innerText,nav:document.querySelector('#nav').innerText})")
+            ck('الرسائل: قسم رسائل الخدمات يعرض محادثة الفني مع آخر رسالة', 'رسائل الخدمات' in r['t'] and 'علي' in r['t'] and 'وين وصلت' in r['t'], r['t'][:200])
+            ck('عدّاد غير المقروء على تبويب الرسائل', await w.evaluate("svUn()===1&&!!document.querySelector('#nav .bdg')"))
+            await w.evaluate("svChat('r1')");await w.wait_for_timeout(300)
+            ck('فتح المحادثة يعلّمها مقروءة', await w.evaluate("svUn()===0"))
+            ck('حقل الكتابة داخل الشيت مو عائم فوق الرسائل', await w.evaluate("getComputedStyle(document.querySelector('.svml+.dcm')).position==='static'"))
+        except Exception:
+            ck('سيناريو صندوق الرسائل', False, traceback.format_exc()[-600:])
+        tm=await page('tech/')
+        try:
+            await tm.evaluate("""(()=>{window.pull=async()=>0;window.pullSoon=()=>{};const ME='07712345678';S.me={phone:ME,name:'فني',role:'user'};LG=false;S.tc=[{id:ME,u:ME,n:'علي',ks:['el'],la:35.46,lo:44.39,rad:10,doc:'x/y.jpg',ok:1,pd:0,rj:0,on:1}];S.of=[];
+              S.sv=[{id:'r1',u:'07733333333',st:'prog',ks:['el'],t:'el',tech:ME,tn:'علي',addr:'x',ts:Date.now()-9000}];
+              sb.rpc=async(n)=>n==='sv_threads'?{data:[{sid:'r1',f:'07733333333',t:'متى توصل',ts:Date.now()-5000}]}:{data:[]};SVTT=0;SVTH=null;TT='m';draw()})()""")
+            await tm.wait_for_timeout(600)
+            r=await tm.evaluate("({t:document.querySelector('#app').innerText,n:[...document.querySelectorAll('#nav button')].map(b=>b.innerText.replace(/\\s+/g,' ').trim())})")
+            ck('تطبيق الفني: تبويب «الرسائل» موجود ويعرض محادثة الزبون', any('الرسائل' in x for x in r['n']) and 'متى توصل' in r['t'], r)
+        except Exception:
+            ck('سيناريو رسائل الفني', False, traceback.format_exc()[-600:])
+        pf=await page('')
+        try:
+            await pf.evaluate("S.me={phone:'07733333333',name:'م',role:'user'};LG=false;tab='add';draw()");await pf.wait_for_timeout(500)
+            ok=await pf.evaluate("(()=>{const f=document.getElementById('fl');return !!f&&[...f.options].map(o=>o.textContent).join().includes('أرضي')&&[...f.options].some(o=>o.textContent.includes('الثاني'))&&[...f.options].some(o=>o.textContent.includes('الثالث'))})()")
+            ck('نموذج نشر الإعلان فيه خيار الطابق (أرضي/ثاني/ثالث)', ok)
+            await pf.evaluate("S.props=[{id:99,t:'apt',pp:'rent',gov:'كركوك',city:'عرفة',price:200000,size:100,fl:'3',ok:1,pd:0,owner:'07744444444',title:'شقة',phone:'07744444444',ts:Date.now()}];detail=99;draw()");await pf.wait_for_timeout(400)
+            ck('تفاصيل الإعلان تعرض الطابق', await pf.evaluate("document.querySelector('#app').innerText.includes('الطابق الثالث')"))
+        except Exception:
+            ck('سيناريو الطابق', False, traceback.format_exc()[-600:])
         ck('ما في أخطاء JS', not ERR, ERR[:3])
         await br.close()
     srv.terminate()

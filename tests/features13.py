@@ -32,7 +32,7 @@ async def main():
         try:
             await t.evaluate(setup);await t.wait_for_timeout(500)
             r=await t.evaluate("({navs:[...document.querySelectorAll('#nav button')].map(b=>b.innerText.replace(/\\s+/g,' ').trim()),cards:document.querySelectorAll('#app .card').length,txt:document.querySelector('#app').innerText})")
-            ck('الفني المفعّل: ثلاث تبويبات وعدّاد العروض (2 فقط، مو عرض غيره ولا المنتهي)', len(r['navs'])==3 and any('2' in n and 'الطلبات' in n for n in r['navs']) and 'خاص بغيره' not in r['txt'] and 'منتهي' not in r['txt'], r)
+            ck('الفني المفعّل: أربع تبويبات وعدّاد العروض (2 فقط، مو عرض غيره ولا المنتهي)', len(r['navs'])==4 and any('2' in n and 'الطلبات' in n for n in r['navs']) and 'خاص بغيره' not in r['txt'] and 'منتهي' not in r['txt'], r)
             ck('العروض تعرض الخدمة والمسافة والمنطقة بدون رقم الزبون', 'كهرباء' in r['txt'] and '1.1 كم' in r['txt'] and 'عرفة' in r['txt'] and '07' not in r['txt'].replace(ME,''), r['txt'][:300])
             ck('تبويب الطلبات: سطر حالة (متاح، المسافة، التخصصات) وزر تحديث', await t.evaluate("document.querySelector('#app').innerText.includes('متاح')&&document.querySelector('#app').innerText.includes('10 كم')&&!![...document.querySelectorAll('#app button')].find(b=>b.innerText.includes('تحديث'))"))
             await t.evaluate("window.__pulled=[];const op=window.pull;window.pull=async x=>{window.__pulled.push(x);return 0};tcRefresh()");await t.wait_for_timeout(400)
