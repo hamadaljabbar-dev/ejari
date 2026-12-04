@@ -140,6 +140,24 @@ async def main():
             ck('فتح المحادثة يدمج رسائل كل طلبات نفس الزبون بالترتيب', await gp.evaluate("SVM.sids.length===3&&SVM.sid==='a2'&&SVM.l.map(m=>m.t).join()==='مرحبا,وصلت,تمام'"), await gp.evaluate("JSON.stringify(SVM)"))
         except Exception:
             ck('سيناريو تجميع المحادثات', False, traceback.format_exc()[-600:])
+        sw=await page('tech/')
+        try:
+            SW="""(sel,dx)=>{const el=document.querySelector(sel),r=el.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2,T=(t,X)=>new Touch({identifier:1,target:el,clientX:X,clientY:y});
+              el.dispatchEvent(new TouchEvent('touchstart',{bubbles:true,touches:[T(0,x)],targetTouches:[T(0,x)],changedTouches:[T(0,x)]}));
+              el.dispatchEvent(new TouchEvent('touchmove',{bubbles:true,touches:[T(0,x+dx)],targetTouches:[T(0,x+dx)],changedTouches:[T(0,x+dx)]}));
+              el.dispatchEvent(new TouchEvent('touchend',{bubbles:true,touches:[],targetTouches:[],changedTouches:[T(0,x+dx)]}))}"""
+            await sw.evaluate("""(()=>{window.pull=async()=>0;window.pullSoon=()=>{};const ME='07712345678',C='07733333333',n=Date.now();S.me={phone:ME,name:'فني',role:'user'};LG=false;S.users=[];S.tc=[{id:ME,u:ME,n:'علي',ks:['el'],la:35.46,lo:44.39,rad:10,doc:'x/y.jpg',ok:1,pd:0,rj:0,on:1}];S.of=[];
+              S.sv=[{id:'a2',u:C,st:'prog',ks:['el'],t:'el',tech:ME,tn:'علي',addr:'x',ts:n-5e6}];
+              sb.rpc=async(f)=>f==='sv_threads'?{data:[{sid:'a2',f:C,t:'تمام',ts:n-3e6}]}:{data:[]};localStorage.removeItem('ejari_hidm');SVTT=0;SVTH=null;TT='m';draw()})()""")
+            await sw.wait_for_timeout(500)
+            await sw.evaluate("(a)=>("+SW+")('#app .swm',a)",-150);await sw.wait_for_timeout(450)
+            ck('السحب لليسار ما يحذف المحادثة', await sw.evaluate("document.querySelectorAll('#app .swm').length===1"))
+            await sw.evaluate("(a)=>("+SW+")('#app .swm',a)",150);await sw.wait_for_timeout(600)
+            ck('الفني: السحب لليمين يحذف المحادثة من المجلد', await sw.evaluate("document.querySelectorAll('#app .swm').length===0&&!!hmGet()['s:07733333333']"))
+            await sw.evaluate("SVTH=[{sid:'a2',f:'07733333333',t:'جديدة',ts:Date.now()+5000}];draw()")
+            ck('رسالة جديدة بعد الحذف ترجّع المحادثة', await sw.evaluate("document.querySelectorAll('#app .swm').length===1"))
+        except Exception:
+            ck('سيناريو سحب الحذف', False, traceback.format_exc()[-600:])
         ck('ما في أخطاء JS', not ERR, ERR[:3])
         await br.close()
     srv.terminate()
