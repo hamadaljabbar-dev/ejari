@@ -1,4 +1,4 @@
--- DRAFT (not applied). In-app chat between the customer and the technician who accepted a service request.
+-- APPLIED. In-app chat between the customer and the technician who accepted a service request.
 -- sv_msgs: one row per message, RLS on and NO policies (RPC only). sv_msg(sid, text) sends (participants only, request must be prog/done,
 --   max 500 chars, 15 msgs/min), sv_msgs(sid, since) reads (participants + staff).
 -- Notification: 'svm' to the customer / 'svmt' to the technician (throttled to one per minute per request+recipient); the push edge function
