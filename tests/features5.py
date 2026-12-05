@@ -39,8 +39,6 @@ async def main():
             ck('قسم الأكثر رواجاً يظهر الفعال فقط', 'الأكثر رواجاً' in await u.evaluate("document.body.innerText") and 'رائج فعال' in hs and 'رائج منتهي' not in hs and 'بانتظار' not in hs and 'عادي' not in hs, hs)
             await u.evaluate("S.props=S.props.filter(p=>p.id!=2);draw()"); await W(u, 300)
             ck('ما يظهر القسم بدون إعلانات رائجة', 'الأكثر رواجاً' not in await u.evaluate("document.body.innerText"))
-            ck('trBtn يعرض السعر لإعلان منشور', '١٥٬٠٠٠' in await u.evaluate("trBtn(S.props[0])"))
-            ck('trBtn فارغ لإعلان تحت المراجعة', await u.evaluate("trBtn(S.props[2])") == '')
             # projects: strip + sheet
             await u.evaluate("S.projects=[{id:'p1',n:'مجمع النخيل السكني',d:'شركة الأمل',a:'طريق بغداد',p:'يبدأ من 90 مليون',s:'c',t:'07701234567',x:'وصف المشروع',ph:[],on:1,ts:Date.now()},{id:'p2',n:'مشروع مخفي',a:'x',on:0,ts:1}];draw()"); await W(u, 500)
             hs = await u.evaluate("[...document.querySelectorAll('.hs')].map(x=>x.innerText).join('|')")

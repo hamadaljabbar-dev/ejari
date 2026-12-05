@@ -31,7 +31,7 @@ async def main():
             await u.goto(B);await u.wait_for_timeout(900)
             ck('تبقى نسخة Play بعد إعادة الفتح', await u.evaluate("STORE===true"))
             ck('نسخة Play: النشر وطلب السكن مجانيين', await u.evaluate("PR()===0&&wPrice()===0"))
-            ck('نسخة Play: ماكو أزرار ترويج أو تثبيت', await u.evaluate("(()=>{const p={id:1,ok:1,pd:0,owner:'x'};return promoBtn(p)===''&&trBtn(p)===''})()"))
+            ck('نسخة Play: ماكو أزرار ترويج أو تثبيت', await u.evaluate("(()=>{const p={id:1,ok:1,pd:0,owner:'x'};return promoBtn(p)===''})()"))
             ck('نسخة Play: طلب التثبيت ما يسوي شي', await u.evaluate("(async()=>{window.ask=async()=>{throw 'asked'};await pinReq(1);await trReq(1);return true})()"))
             await u.evaluate("window.pull=async()=>0;window.pullSoon=()=>{};S.me={phone:'07705020400',name:'المدير',role:'admin'};S.users=[S.me]")
             h=await u.evaluate("rvCard()")

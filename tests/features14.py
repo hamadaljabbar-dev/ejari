@@ -195,6 +195,13 @@ async def main():
             ck('اللون ينحفظ بـ cfg.splashBg', await ad.evaluate("S.cfg.splashBg==='#112233'"))
         except Exception:
             ck('سيناريو الإدارة', False, traceback.format_exc()[-600:])
+        try:
+            up=await page('')
+            await up.evaluate("showUpd({})");await up.wait_for_timeout(300)
+            ck('شريط التحديث: أيقونة راقية وعنوان ووصف', await up.evaluate("!!document.querySelector('#updb .updi svg')&&!!document.querySelector('#updb em small')"))
+            ck('شريط التحديث: ما فيه أيقونة التنزيل القديمة', await up.evaluate("!document.querySelector('#updb span > svg')"))
+        except Exception:
+            ck('سيناريو شريط التحديث', False, traceback.format_exc()[-600:])
         ck('ما في أخطاء JS', not ERR, ERR[:3])
         await br.close()
     srv.terminate()
