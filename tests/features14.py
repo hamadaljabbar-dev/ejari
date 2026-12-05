@@ -198,7 +198,9 @@ async def main():
         try:
             up=await page('')
             await up.evaluate("showUpd({})");await up.wait_for_timeout(300)
-            ck('شريط التحديث: أيقونة راقية وعنوان ووصف', await up.evaluate("!!document.querySelector('#updb .updi svg')&&!!document.querySelector('#updb em small')"))
+            ck('تنبيه التحديث: بطاقة مربعة بالوسط بأيقونة وعنوان ووصف', await up.evaluate("!!document.querySelector('#updb .updc .updi svg')&&!!document.querySelector('#updb em small')&&getComputedStyle(document.querySelector('#updb')).position==='fixed'"))
+            await up.evaluate("document.getElementById('updb').click()");await up.wait_for_timeout(500)
+            ck('تنبيه التحديث: الضغط خارج البطاقة يغلقه', await up.evaluate("!document.getElementById('updb')"))
             ck('شريط التحديث: ما فيه أيقونة التنزيل القديمة', await up.evaluate("!document.querySelector('#updb span > svg')"))
         except Exception:
             ck('سيناريو شريط التحديث', False, traceback.format_exc()[-600:])

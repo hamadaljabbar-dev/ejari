@@ -233,7 +233,7 @@ async def main():
             banner = await pg.evaluate("!!document.getElementById('updb')")
             ck('update', 'تنبيه «يتوفّر تحديث جديد» يظهر للمستخدم', banner)
             if banner:
-                await pg.click('#updb button'); await pg.wait_for_timeout(4000)
+                await pg.click('#updb button.go'); await pg.wait_for_timeout(4000)
             v2 = await pg.evaluate("VER")
             ck('update', f'بعد «تحديث الآن» يشتغل الإصدار الجديد ({v2})', v2 == nv, f'{v1}->{v2}')
             ck('update', 'بدون أخطاء أثناء التحديث', not swerr, swerr[:3])
