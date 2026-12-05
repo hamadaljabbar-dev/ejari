@@ -40,7 +40,7 @@ async def main():
             ck('بعد انتهاء الفيديو ينتقل للصورة الي بعده', await u.evaluate("HI==2"), await u.evaluate("HI+' '+document.querySelector('.hsl video').ended"))
             await u.evaluate("HT=Date.now()-10500");await until("HI==0",4000)
             ck('يرجع للأولى', await u.evaluate("HI==0"))
-            ck('الأكثر رواجاً بطاقات كبيرة', await u.evaluate("document.querySelectorAll('.hs.sc .bc').length==4&&document.querySelectorAll('.hs.sc .bc.on').length>=1"))
+            ck('الأكثر رواجاً بطاقات كبيرة', await u.evaluate("document.querySelectorAll('.hs.sc .bc').length==3&&document.querySelectorAll('.hs.sc .bc.on').length>=1"))
             ck('تفاصيل البطاقة الكبيرة', await u.evaluate("document.querySelector('.hs.sc .bc').innerText.includes('رائج')&&document.querySelector('.hs.sc .bc').innerText.includes('د.ع')"))
             await u.evaluate("document.querySelector('.hs.sc .bc').click()");await u.wait_for_timeout(500)
             ck('الضغط يفتح التفاصيل', await u.evaluate("detail===1"))
@@ -56,10 +56,10 @@ async def main():
             async def sw(dx,y=500):
                 await u.evaluate(f"(()=>{{const t=document.querySelector('main')||document.body;const mk=(ty,x)=>{{const o=new Touch({{identifier:1,target:t,clientX:x,clientY:{y},pageX:x,pageY:{y}}});t.dispatchEvent(new TouchEvent(ty,{{touches:ty=='touchend'?[]:[o],changedTouches:[o],bubbles:true,cancelable:true}}))}};mk('touchstart',200);mk('touchmove',{200+dx}/1);mk('touchend',{200+dx})}})()");await u.wait_for_timeout(500)
             await sw(-120);ck('سحب لليسار يفتح الصفحة التالية ', await u.evaluate("tab")!='home', await u.evaluate("tab"))
-            await u.evaluate("tab='fav';draw()");await u.wait_for_timeout(300)
+            await u.evaluate("tab='me';draw()");await u.wait_for_timeout(300)
             await sw(120);ck('سحب لليمين يرجع للسابقة', await u.evaluate("tab")=='inbox', await u.evaluate("tab"))
-            await u.evaluate("tab='fav';draw()");await u.wait_for_timeout(300)
-            await sw(-30);ck('سحبة قصيرة ما تنتقل', await u.evaluate("tab")=='fav')
+            await u.evaluate("tab='me';draw()");await u.wait_for_timeout(300)
+            await sw(-30);ck('سحبة قصيرة ما تنتقل', await u.evaluate("tab")=='me')
             await sw(-120,y=500)
         except Exception:
             ck('سيناريو',False,traceback.format_exc()[-500:])

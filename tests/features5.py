@@ -41,9 +41,9 @@ async def main():
             ck('ما يظهر القسم بدون إعلانات رائجة', 'الأكثر رواجاً' not in await u.evaluate("document.body.innerText"))
             # projects: strip + sheet
             await u.evaluate("S.projects=[{id:'p1',n:'مجمع النخيل السكني',d:'شركة الأمل',a:'طريق بغداد',p:'يبدأ من 90 مليون',s:'c',t:'07701234567',x:'وصف المشروع',ph:[],on:1,ts:Date.now()},{id:'p2',n:'مشروع مخفي',a:'x',on:0,ts:1}];draw()"); await W(u, 500)
-            hs = await u.evaluate("[...document.querySelectorAll('.hs')].map(x=>x.innerText).join('|')")
+            hs = await u.evaluate("[...document.querySelectorAll('.pjm')].map(x=>x.innerText).join('|')")
             ck('قسم المشاريع الجديدة يظهر المنشور فقط', 'مشاريع جديدة في كركوك' in await u.evaluate("document.body.innerText") and 'مجمع النخيل' in hs and 'مخفي' not in hs, hs)
-            await u.evaluate("document.querySelectorAll('.hs.sc')[document.querySelectorAll('.hs.sc').length-1].querySelector('.bc').click()"); await W(u, 600)
+            await u.evaluate("projView('p1')"); await W(u, 600)
             st = await u.evaluate("(document.getElementById('sht')||{innerText:''}).innerText")
             ck('نافذة تفاصيل المشروع', 'شركة الأمل' in st and 'طريق بغداد' in st and 'اتصال' in st and 'واتساب' in st, st)
             await u.evaluate("closeSheet(1)")
