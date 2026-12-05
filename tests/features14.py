@@ -189,6 +189,10 @@ async def main():
             ck('الإدارة: إلغاء «مجاني» يرجّع الرسوم', await ad.evaluate("S.cfg.wantPrice===1000"))
             await ad.evaluate("localStorage.setItem('ejari_splash','https://example.com/s.png');BOOT=0;draw()");await ad.wait_for_timeout(200)
             ck('شاشة الفتح المخصصة تظهر وقت التحميل', await ad.evaluate("!!document.querySelector('.splw img')"))
+            await ad.evaluate("BOOT=1;S.me.role='admin';S.cfg.splashBg='';$('app').innerHTML=aset()")
+            ck('الإدارة: حقل لون خلفية شاشة البداية', await ad.evaluate("!!document.getElementById('sbg')"))
+            await ad.evaluate("$('sbg').value='#112233';$('sbg').dispatchEvent(new Event('change'))")
+            ck('اللون ينحفظ بـ cfg.splashBg', await ad.evaluate("S.cfg.splashBg==='#112233'"))
         except Exception:
             ck('سيناريو الإدارة', False, traceback.format_exc()[-600:])
         ck('ما في أخطاء JS', not ERR, ERR[:3])
