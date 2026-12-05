@@ -1,4 +1,4 @@
--- NOT APPLIED YET. Stories (24h photo/video from anyone who has a published listing) + "last seen" for users.
+-- APPLIED (migration name stories_seen). Stories (24h photo/video from anyone who has a published listing) + "last seen" for users.
 -- stories:     (id text pk, data jsonb)  data = {id,u,m,k,c,ts,ex,hid}   RLS on, NO policies (RPC only).
 --   u: publisher phone   m: media url (project 'media' bucket)   k: i image / v video   c: caption (<=120)   ts/ex: created / expires (ms)   hid: 1 when hidden by reports
 -- story_seen:  one row per (story, viewer phone)  -> view counter for the owner
