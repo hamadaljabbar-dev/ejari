@@ -221,6 +221,24 @@ async def main():
             ck('النيون ثابت وما في زر تشغيل', await fb.evaluate("document.documentElement.classList.contains('nx')&&!document.querySelector('.nxb')&&typeof togFx==='undefined'"))
         except Exception:
             ck('سيناريو الزر العائم والنيون', False, traceback.format_exc()[-600:])
+        try:
+            fq=await page('')
+            await fq.evaluate("""(()=>{window.__c=[];window.__db=[];sb.rpc=async(n,a)=>{__c.push([n,a]);if(n==='fb_send'){__db.push({id:'z'+__db.length,k:a.p_k,t:a.p_t,tech:a.p_tech,st:'n',rp:'',rts:0,ts:Date.now()});return {data:{ok:1}}}if(n==='fb_mine')return {data:__db.slice().reverse()};if(n==='fb_list')return {data:__db.map(x=>Object.assign({u:'07700000000'},x))};if(n==='fb_reply'){const x=__db.find(y=>y.id===a.p_id);if(x){x.rp=a.p_rp;x.st=a.p_st;x.rts=Date.now()}return {data:{ok:1}}}return {data:null}};window.pull=async()=>0;S.me={guest:true,phone:'g1',name:'ضيف',role:'user'};FBL=null;tab='fb';draw()})()""");await fq.wait_for_timeout(500)
+            ck('صندوق الاقتراحات: الصفحة تظهر للضيف مع أنواع الرسائل', await fq.evaluate("document.querySelectorAll('.chips button').length===4&&!!document.getElementById('fb_t')"))
+            await fq.evaluate("FBK='t';draw()");await fq.wait_for_timeout(200)
+            ck('نوع «ملاحظة عن فني» يظهر حقل الفني', await fq.evaluate("!!document.getElementById('fb_h')"))
+            await fq.evaluate("document.getElementById('fb_h').value='علي';document.getElementById('fb_t').value='تأخر كثير بالوصول';fbSend()");await fq.wait_for_timeout(600)
+            ck('الإرسال: fb_send بنوع الفني والاسم والتوكن', await fq.evaluate("(()=>{const c=__c.find(x=>x[0]==='fb_send');return !!c&&c[1].p_k==='t'&&c[1].p_tech==='علي'&&/^[A-Za-z0-9_-]{16,64}$/.test(c[1].p_tk)})()"))
+            ck('رسائلي: الرسالة المرسلة تظهر', await fq.evaluate("document.body.innerText.includes('تأخر كثير بالوصول')"))
+            ck('نص قصير لا يُرسل', await fq.evaluate("(async()=>{const n=__c.length;FBD={};document.getElementById('fb_t').value='اه';await fbSend();return __c.filter(x=>x[0]==='fb_send').length===1})()"))
+            await fq.evaluate("__db[0].rp='شكراً، راح نتابع الفني';__db[0].rts=Date.now()+5;__db[0].st='r';FBL=null;fbLoad()");await fq.wait_for_timeout(500)
+            ck('رد الإدارة وحالة «قيد المراجعة» تظهر للمرسل', await fq.evaluate("document.body.innerText.includes('شكراً، راح نتابع الفني')&&document.body.innerText.includes('قيد المراجعة')"))
+            await fq.evaluate("FBA=null;$('app').innerHTML=fbAdm();fbaLoad&&0");
+            await fq.evaluate("(async()=>{await fbaLoad()})()");await fq.wait_for_timeout(400)
+            await fq.evaluate("$('app').innerHTML=fbAdm()")
+            ck('الإدارة: القائمة والرد وتغيير الحالة', await fq.evaluate("(async()=>{const id=__db[0].id;document.getElementById('fa_'+id).value='تم الحل';document.getElementById('fs_'+id).value='d';await fbReply(id);return __db[0].rp==='تم الحل'&&__db[0].st==='d'})()"))
+        except Exception:
+            ck('سيناريو صندوق الاقتراحات', False, traceback.format_exc()[-600:])
         ck('ما في أخطاء JS', not ERR, ERR[:3])
         await br.close()
     srv.terminate()
