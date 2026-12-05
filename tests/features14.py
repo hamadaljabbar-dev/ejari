@@ -268,6 +268,34 @@ async def main():
             ck('المسودة ترجع بعد الخروج', await fm.evaluate("document.getElementById('ti').value==='بيت للايجار'&&document.getElementById('pr').value==='250000'"))
         except Exception:
             ck('سيناريو الحقول المطلوبة والمسودة', False, traceback.format_exc()[-600:])
+        st=await page('')
+        try:
+            await st.evaluate("""(()=>{window.__rpc=[];const now=Date.now();const feed=[{id:'s1',u:'07705020400',m:'https://x.supabase.co/storage/v1/object/public/media/a/1.jpg',k:'i',c:'وصف',ts:now-60000,ex:now+8e7,sn:0,vw:7},{id:'s2',u:'07705020400',m:'https://x.supabase.co/storage/v1/object/public/media/a/2.jpg',k:'i',c:'',ts:now-30000,ex:now+8e7,sn:0,vw:2},{id:'s3',u:'07714502040',m:'https://x.supabase.co/storage/v1/object/public/media/a/3.jpg',k:'i',c:'',ts:now-90000,ex:now+8e7,sn:1,vw:null}];
+              sb.rpc=async(n,a)=>{window.__rpc.push([n,a]);if(n==='story_feed')return{data:feed};if(n==='seen_get')return{data:{'07705020400':now-60000,'07714502040':now-7200000}};return{data:{ok:1}}};
+              S.users=[{phone:'07705020400',name:'مكتب حمودي',role:'admin'},{phone:'07714502040',name:'بوتيته',role:'user'}];
+              S.props=[{id:1,t:'house',st:'s',title:'بيت',gov:'كركوك',city:'عرفة',price:400000,size:200,phone:'07705020400',owner:'07733333333',ok:1,pd:0,rj:0,ts:now}];
+              S.me={phone:'07733333333',name:'ناشر',role:'user'};LG=false;tab='home';detail=null;draw();stLoad(1)})()""");await st.wait_for_timeout(1200)
+            await st.evaluate("S.props=[{id:1,t:'house',st:'s',title:'بيت',gov:'كركوك',city:'عرفة',price:400000,size:200,phone:'07705020400',owner:'07733333333',ok:1,pd:0,rj:0,ts:Date.now()}];S.me={phone:'07733333333',name:'ناشر',role:'user'};document.getElementById('stwr').innerHTML=stRow()");await st.wait_for_timeout(200)
+            ck('الستوري: صف الدوائر يظهر بالرئيسية (قصتك + اثنين)', await st.evaluate("document.querySelectorAll('#stwr .sti').length===3&&!!document.querySelector('#stwr .sti.add')"))
+            ck('الستوري: الجديد بحلقة والمشاهد رمادي', await st.evaluate("document.querySelectorAll('#stwr .sti.sn').length===1"))
+            await st.evaluate("stOpen('07705020400')");await st.wait_for_timeout(300)
+            ck('الستوري: العارض يفتح بتقدم وصورة وعدد مشاهدات', await st.evaluate("!!document.getElementById('stv')&&document.querySelectorAll('#stv .stbs i').length===2&&!!document.querySelector('#stv .stm img')"))
+            await st.evaluate("stNext()");await st.wait_for_timeout(200)
+            ck('الستوري: التالي ينقل للستوري الثانية', await st.evaluate("SV.i===1&&document.querySelectorAll('#stv .stbs i.f').length===1"))
+            ck('الستوري: تسجيل مشاهدة بالسيرفر', await st.evaluate("__rpc.some(r=>r[0]==='story_view'&&r[1].p_id==='s2')"))
+            await st.evaluate("stClose()");await st.wait_for_timeout(200)
+            ck('الستوري: بعد المشاهدة الحلقة تصير رمادية', await st.evaluate("!document.getElementById('stv')&&document.querySelectorAll('#stwr .sti.sn').length===2"))
+            await st.evaluate("PV='07705020400';tab='prof';draw()");await st.wait_for_timeout(900)
+            ck('آخر ظهور: نشط الآن بصفحة الناشر', await st.evaluate("(document.querySelector('.pf [data-seen]')||{}).textContent.includes('نشط الآن')"))
+            ck('آخر ظهور: حلقة الستوري حول صورة الناشر', await st.evaluate("!!document.querySelector('.pf .strg')"))
+            await st.evaluate("TSN=0;touchSeen()");await st.wait_for_timeout(200)
+            ck('آخر ظهور: يرسل تحديث النشاط', await st.evaluate("__rpc.some(r=>r[0]==='touch_seen')"))
+            await st.evaluate("hlTog()");await st.wait_for_timeout(200)
+            ck('آخر ظهور: زر الإخفاء يرسل p_hide', await st.evaluate("__rpc.some(r=>r[0]==='touch_seen'&&r[1].p_hide===true)"))
+            await st.evaluate("S.me={phone:'07744444444',name:'زائر',role:'user'};stOpen;stAdd()");await st.wait_for_timeout(200)
+            ck('الستوري: بدون إعلان منشور ما يقدر يضيف', await st.evaluate("!stCan()"))
+        except Exception:
+            ck('سيناريو الستوري وآخر ظهور', False, traceback.format_exc()[-700:])
         ck('ما في أخطاء JS', not ERR, ERR[:3])
         await br.close()
     srv.terminate()
