@@ -253,6 +253,19 @@ async def main():
             ck('الرجوع من المفضلة يرجع للملف', await nv.evaluate("tab==='me'"))
         except Exception:
             ck('سيناريو شريط التنقل الجديد', False, traceback.format_exc()[-600:])
+        fm=await page('')
+        try:
+            await fm.evaluate("S.me={phone:'07733333333',name:'م',role:'user'};LG=false;localStorage.removeItem('ejari_draft');window.DRF=null;eid=null;tab='add';draw()");await fm.wait_for_timeout(500)
+            await fm.evaluate("window.alert=()=>{};window.toast=window.toast;document.getElementById('ti').value='';document.getElementById('pr').value='';document.getElementById('pn').value='';rd()")
+            ck('حقول ناقصة تتعلّم بالأحمر', await fm.evaluate("['ti','pr','pn'].every(i=>document.getElementById(i).classList.contains('bad'))"))
+            await fm.evaluate("(()=>{const t=document.getElementById('ti');t.value='بيت للايجار';t.dispatchEvent(new Event('input',{bubbles:true}))})()");await fm.wait_for_timeout(200)
+            ck('العلامة الحمراء تختفي عند الكتابة', await fm.evaluate("!document.getElementById('ti').classList.contains('bad')"))
+            await fm.evaluate("(()=>{const t=document.getElementById('pr');t.value='250000';t.dispatchEvent(new Event('input',{bubbles:true}))})()");await fm.wait_for_timeout(900)
+            ck('المسودة تنحفظ بالجهاز', await fm.evaluate("(()=>{const d=JSON.parse(localStorage.getItem('ejari_draft')||'null');return !!d&&d.D.ti==='بيت للايجار'&&d.D.pr==='250000'})()"))
+            await fm.evaluate("window.DRF=null;tab='home';draw();tab='add';draw()");await fm.wait_for_timeout(500)
+            ck('المسودة ترجع بعد الخروج', await fm.evaluate("document.getElementById('ti').value==='بيت للايجار'&&document.getElementById('pr').value==='250000'"))
+        except Exception:
+            ck('سيناريو الحقول المطلوبة والمسودة', False, traceback.format_exc()[-600:])
         ck('ما في أخطاء JS', not ERR, ERR[:3])
         await br.close()
     srv.terminate()
