@@ -1,4 +1,4 @@
--- NOT YET APPLIED. Suggestions & complaints box (anyone, logged in or not) with a staff reply the sender can read.
+-- APPLIED. Suggestions & complaints box (anyone, logged in or not) with a staff reply the sender can read.
 -- fb: one row per message, RLS on and NO policies (RPC only).  data = {id,k,t,u,tk,tech,st,rp,rts,ts}
 --   k: s suggestion / c complaint / b technical problem / t note about a technician;  st: n new / r reviewing / d done
 --   u: sender phone ('' when not logged in);  tk: random ticket token the device keeps locally so an anonymous sender can read the reply.
