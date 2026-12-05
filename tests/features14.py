@@ -206,6 +206,7 @@ async def main():
             pj=await page('')
             await pj.evaluate("S.projects=[{id:'a',n:'مشروع أ',a:'طريق بغداد',s:'c',t:'07701234567',on:1,ts:2},{id:'b',n:'مشروع ب',a:'الواسطي',s:'r',t:'07701234567',w:'https://example.com/p',on:1,ts:1}];window.__o=[];window.open=(u)=>{__o.push(u)};$('app').innerHTML='<div class=hx>'+hxProj()+'</div>'")
             ck('مشاريع كركوك: شريط متحرك مصغّر', await pj.evaluate("!!document.querySelector('.pjm .pjt')&&document.querySelectorAll('.pjc').length>=12&&getComputedStyle(document.querySelector('.pjt')).animationName==='pjmv'"))
+            ck('شريط المشاريع: بطاقة أضف إعلانك داخل الشريط', await pj.evaluate("document.querySelectorAll('.pjt .pja2').length>=2"))
             await pj.evaluate("document.querySelector('.pjc').click()")
             ck('الضغط على مشروع بدون موقع يفتح واتساب', await pj.evaluate("__o[0]&&__o[0].startsWith('https://wa.me/9647701234567')"))
             await pj.evaluate("[...document.querySelectorAll('.pjc')].find(c=>c.textContent.includes('مشروع ب')).click()")
