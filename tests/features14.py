@@ -239,6 +239,19 @@ async def main():
             ck('الإدارة: القائمة والرد وتغيير الحالة', await fq.evaluate("(async()=>{const id=__db[0].id;document.getElementById('fa_'+id).value='تم الحل';document.getElementById('fs_'+id).value='d';await fbReply(id);return __db[0].rp==='تم الحل'&&__db[0].st==='d'})()"))
         except Exception:
             ck('سيناريو صندوق الاقتراحات', False, traceback.format_exc()[-600:])
+        try:
+            nv=await page('')
+            await nv.evaluate("S.me={phone:'07700000000',name:'علي',role:'user',photo:'https://example.com/a.jpg'};tab='home';detail=null;draw()");await nv.wait_for_timeout(400)
+            ck('شريط التنقل: ما في زر مفضلة، وزر «ملفي» بصورة المستخدم', await nv.evaluate("(()=>{const t=[...document.querySelectorAll('nav button')].map(b=>b.innerText.trim());return !t.some(x=>x.includes('المفضلة'))&&t.some(x=>x.includes('ملفي'))&&!!document.querySelector('nav .nva')})()"))
+            await nv.evaluate("S.me.photo='';draw()");await nv.wait_for_timeout(300)
+            ck('بدون صورة: حرف الاسم الأول', await nv.evaluate("document.querySelector('nav .nvi')&&document.querySelector('nav .nvi').innerText==='ع'"))
+            await nv.evaluate("tab='me';draw()");await nv.wait_for_timeout(300)
+            await nv.evaluate("[...document.querySelectorAll('.mq2 button')].find(b=>b.innerText.includes('المفضلة')).click()");await nv.wait_for_timeout(300)
+            ck('المفضلة تنفتح من الملف وزر «ملفي» يبقى مفعّل', await nv.evaluate("tab==='fav'&&[...document.querySelectorAll('nav button.on')].some(b=>b.innerText.includes('ملفي'))"))
+            await nv.evaluate("back()");await nv.wait_for_timeout(200)
+            ck('الرجوع من المفضلة يرجع للملف', await nv.evaluate("tab==='me'"))
+        except Exception:
+            ck('سيناريو شريط التنقل الجديد', False, traceback.format_exc()[-600:])
         ck('ما في أخطاء JS', not ERR, ERR[:3])
         await br.close()
     srv.terminate()
