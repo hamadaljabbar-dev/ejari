@@ -161,14 +161,14 @@ async def main():
         except Exception: traceback.print_exc(); ck('icon upload exception', False)
         try:
             res = []
-            for fx, np_ in ((0, 0), (1, 0), (1, 1)):
-                await u.evaluate(f"S.me={{phone:'07799999999',name:'أحمد',un:'ahmad',role:'user',nr:0}};S.nt=[{{k:'l',to:'07799999999',from:'07711111111',pid:2,ts:Date.now()-6e4}}];S.hv=0;S.theme='light';S.fx={fx};NP={np_};tab='home';detail=null;draw()"); await u.wait_for_timeout(500)
-                res.append(await u.evaluate("""(()=>{const g=s=>{const e=document.querySelector(s);if(!e)return null;const c=getComputedStyle(e),r=e.getBoundingClientRect();return [Math.round(r.width),c.backgroundColor,e.getAttribute('aria-label')||'']};return {nxb:g('.nxb'),thm:g('.thm'),bell:g('.bell'),badge:!!document.querySelector('.bell i')}})()"""))
-            await u.evaluate("NP=0;S.fx=0;draw()")
-            sz = all(r[k] and r[k][0] in (32, 36, 38) for r in res for k in ('nxb', 'thm', 'bell'))
+            res = []
+            for np_ in (0, 1):
+                await u.evaluate(f"S.me={{phone:'07799999999',name:'أحمد',un:'ahmad',role:'user',nr:0}};S.nt=[{{k:'l',to:'07799999999',from:'07711111111',pid:2,ts:Date.now()-6e4}}];S.hv=0;S.theme='light';NP={np_};tab='home';detail=null;draw()"); await u.wait_for_timeout(500)
+                res.append(await u.evaluate("""(()=>{const g=s=>{const e=document.querySelector(s);if(!e)return null;const c=getComputedStyle(e),r=e.getBoundingClientRect();return [Math.round(r.width),c.backgroundColor,e.getAttribute('aria-label')||'']};return {nxb:g('.nxb'),thm:g('.thm'),bell:g('.bell'),badge:!!document.querySelector('.bell i'),nx:document.documentElement.classList.contains('nx')}})()"""))
+            await u.evaluate("NP=0;draw()")
             yel = 'rgb(242, 204, 0)'
-            ok = sz and res[0]['nxb'][1] != yel and res[1]['nxb'][1] == yel and res[2]['bell'][1] == yel and res[0]['bell'][1] != yel and res[0]['badge'] and res[0]['nxb'][2] and res[0]['thm'][2] and res[0]['bell'][2]
-            ck('أزرار الشريط العلوي: أحجام موحدة، النيون والإشعارات يصفرّون عند التفعيل، وفيها aria-label', ok, res)
+            ok = all(r['nxb'] is None and r['nx'] for r in res) and all(r['thm'][0] in (32, 36, 38) and r['bell'][0] in (32, 36, 38) for r in res) and res[1]['bell'][1] == yel and res[0]['bell'][1] != yel and res[0]['badge'] and res[0]['thm'][2] and res[0]['bell'][2]
+            ck('أزرار الشريط العلوي: ما في زر نيون، النيون ثابت، والإشعارات يصفرّ عند التفعيل، وفيها aria-label', ok, res)
         except Exception: traceback.print_exc(); ck('topbar buttons exception', False)
         try:
             await u.evaluate("S.adv=['data:video/mp4;base64,AAAA'];EA={i:0};detail=null;NP=0;tab='earn';draw()"); await u.wait_for_timeout(500)

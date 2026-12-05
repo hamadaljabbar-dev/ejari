@@ -212,6 +212,15 @@ async def main():
             ck('الضغط على مشروع بموقع يفتح الموقع', await pj.evaluate("__o[1]==='https://example.com/p'"))
         except Exception:
             ck('سيناريو مشاريع كركوك', False, traceback.format_exc()[-600:])
+        try:
+            fb=await page('')
+            await fb.evaluate("S.me={phone:'07799999999',name:'a',role:'user'};tab='home';detail=null;draw()");await fb.wait_for_timeout(400)
+            fa=await fb.evaluate("(()=>{const f=document.querySelector('.fab');return f?[getComputedStyle(f).animationName,f.className]:null})()");ck('زر الرسالة العائم ينبض', fa and fa[0]=='ring', fa)
+            await fb.evaluate("togFab()");await fb.wait_for_timeout(300)
+            ck('القائمة السريعة بدون واتساب', await fb.evaluate("!document.querySelector('.fabm').innerText.includes('واتساب')&&document.querySelectorAll('.fabm button').length===3"))
+            ck('النيون ثابت وما في زر تشغيل', await fb.evaluate("document.documentElement.classList.contains('nx')&&!document.querySelector('.nxb')&&typeof togFx==='undefined'"))
+        except Exception:
+            ck('سيناريو الزر العائم والنيون', False, traceback.format_exc()[-600:])
         ck('ما في أخطاء JS', not ERR, ERR[:3])
         await br.close()
     srv.terminate()

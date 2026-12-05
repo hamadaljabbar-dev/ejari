@@ -313,7 +313,7 @@ async def main():
                 await u.evaluate("go('home')"); await W(u, 400)
             ck('settings', 'تبديل اللغات (كردي/تركي/إنجليزي/عربي) بدون أخطاء', not [e for e in ERRS['user'] if 'pageerror' in e])
             await u.evaluate("S.theme='light';save();draw()"); await W(u, 300); await u.evaluate("S.theme='dark';save();draw()")
-            await u.evaluate("togFx()"); await W(u, 300); await u.evaluate("togFx()"); await W(u, 300)
+            await u.evaluate("togTheme()"); await W(u, 300); await u.evaluate("togTheme()"); await W(u, 300)
             ck('settings', 'تبديل الثيم والنيون', not [e for e in ERRS['user'] if 'pageerror' in e])
             await u.evaluate("myPwSheet()"); await W(u, 500)
             await u.fill('#opw', '0000'); await u.fill('#npw', '567890'); await u.evaluate("chMyPw()"); await W(u, 1000)
