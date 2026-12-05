@@ -35,7 +35,7 @@ async def main():
             await u.evaluate("$('pp').value='sale';ppx()")
             ck('للبيع: السند ظاهر والماء مخفي', await u.evaluate("$('salex').style.display=='block'&&$('rentx').style.display=='none'"))
             await u.evaluate("$('ti').value='بيت للبيع';$('pr').value='100000';$('pn').value='07711111111';$('sd').value='z';window.__al=''")
-            ck('ما ينشر بدون اختيار الصفة', await u.evaluate("rd0()===null&&__al.includes('مالك')"))
+            ck('ما ينشر بدون اختيار الصفة', await u.evaluate("rd0()===null&&document.querySelector('.tst')&&document.querySelector('.tst').textContent.includes('مالك')&&document.getElementById('ptk').classList.contains('bad')"))
             await u.evaluate("$('pt').value='b'")
             ck('rd0 يحفظ الحقول (بيع)', await u.evaluate("(()=>{const p=rd0();return p&&p.pt==='b'&&p.sd==='z'&&p.wa===''&&p.el===''})()"))
             await u.evaluate("$('pp').value='rent';ppx();$('wa').value='t';$('el').value='o'")
