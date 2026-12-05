@@ -202,6 +202,16 @@ async def main():
             ck('شريط التحديث: ما فيه أيقونة التنزيل القديمة', await up.evaluate("!document.querySelector('#updb span > svg')"))
         except Exception:
             ck('سيناريو شريط التحديث', False, traceback.format_exc()[-600:])
+        try:
+            pj=await page('')
+            await pj.evaluate("S.projects=[{id:'a',n:'مشروع أ',a:'طريق بغداد',s:'c',t:'07701234567',on:1,ts:2},{id:'b',n:'مشروع ب',a:'الواسطي',s:'r',t:'07701234567',w:'https://example.com/p',on:1,ts:1}];window.__o=[];window.open=(u)=>{__o.push(u)};$('app').innerHTML='<div class=hx>'+hxProj()+'</div>'")
+            ck('مشاريع كركوك: شريط متحرك مصغّر', await pj.evaluate("!!document.querySelector('.pjm .pjt')&&document.querySelectorAll('.pjc').length>=12&&getComputedStyle(document.querySelector('.pjt')).animationName==='pjmv'"))
+            await pj.evaluate("document.querySelector('.pjc').click()")
+            ck('الضغط على مشروع بدون موقع يفتح واتساب', await pj.evaluate("__o[0]&&__o[0].startsWith('https://wa.me/9647701234567')"))
+            await pj.evaluate("[...document.querySelectorAll('.pjc')].find(c=>c.textContent.includes('مشروع ب')).click()")
+            ck('الضغط على مشروع بموقع يفتح الموقع', await pj.evaluate("__o[1]==='https://example.com/p'"))
+        except Exception:
+            ck('سيناريو مشاريع كركوك', False, traceback.format_exc()[-600:])
         ck('ما في أخطاء JS', not ERR, ERR[:3])
         await br.close()
     srv.terminate()
