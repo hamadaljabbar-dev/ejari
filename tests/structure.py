@@ -35,7 +35,7 @@ async def main():
                 try:
                     n0 = len(ERR)
                     await u.evaluate(js); await u.wait_for_timeout(450)
-                    r = await u.evaluate("""(()=>{const de=document.documentElement,over=[...document.querySelectorAll('#app *,#tb *,#nav *')].filter(e=>{if(e.closest('.hs,.mq,.dsm,.gs,.rl,.dqk,.chips,.stk,.hxf,.hxc,.npp,#sht,[data-hs],.tpk,.rmk,pre,table'))return false;const r=e.getBoundingClientRect();return r.width>0&&(r.right>innerWidth+2||r.left<-2)}).slice(0,3).map(e=>e.className||e.tagName);return {sw:de.scrollWidth,iw:innerWidth,over,len:document.getElementById('app').innerText.length}})()""")
+                    r = await u.evaluate("""(()=>{const de=document.documentElement,over=[...document.querySelectorAll('#app *,#tb *,#nav *')].filter(e=>{if(e.closest('.hs,.pjm,.dsm,.gs,.rl,.dqk,.chips,.stk,.hxf,.hxc,.npp,#sht,[data-hs],.tpk,.rmk,pre,table'))return false;const r=e.getBoundingClientRect();return r.width>0&&(r.right>innerWidth+2||r.left<-2)}).slice(0,3).map(e=>e.className||e.tagName);return {sw:de.scrollWidth,iw:innerWidth,over,len:document.getElementById('app').innerText.length}})()""")
                     ok = r['sw'] <= r['iw'] + 1 and not r['over'] and r['len'] > 3 and len(ERR) == n0
                     ck(f'[{W}px] {name}', ok, r if len(ERR) == n0 else ERR[n0:])
                 except Exception as e:
