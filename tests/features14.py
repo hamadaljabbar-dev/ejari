@@ -327,7 +327,7 @@ async def main():
               sb.rpc=async(n,a)=>{window.__rpc.push([n,a]);if(n==='market_list')return{data:a.p_cat?window.__mk.filter(x=>x.c===a.p_cat):window.__mk};if(n==='market_add')return{data:{ok:1,id:'m9'}};return{data:{ok:1}}};
               window.media=async x=>im;
               S.me={phone:'07733333333',name:'زبون',role:'user'};LG=false;tab='home';detail=null;draw()})()""");await mk.wait_for_timeout(500)
-            ck('السوق: ثلاث بطاقات خدمات بالترتيب (طلبات سكن، سوق الجمعة، صيانة ونقل)', await mk.evaluate("(()=>{const b=[...document.querySelectorAll('.hxv button')].map(x=>x.getAttribute('onclick'));return b.length===3&&b[0].includes('wants')&&b[1].includes('mkt')&&b[2].includes('svOpen')})()"))
+            ck('السوق: أربع بطاقات خدمات بالترتيب (طلبات سكن، سوق الجمعة، صيانة ونقل)', await mk.evaluate("(()=>{const b=[...document.querySelectorAll('.hxv button')].map(x=>x.getAttribute('onclick'));return b.length===4&&b[0].includes('wants')&&b[1].includes('mkt')&&b[2].includes('svOpen')})()"))
             await mk.evaluate("go('mkt')");await mk.wait_for_timeout(700)
             ck('السوق: الصفحة تعرض الإعلانات والفئات', await mk.evaluate("document.querySelectorAll('#mkl .mkd').length===2&&document.querySelectorAll('.mkc button').length>=7&&__rpc.some(r=>r[0]==='market_list')"))
             await mk.evaluate("mkCat('furn')");await mk.wait_for_timeout(500)
@@ -349,6 +349,30 @@ async def main():
             ck('السوق: الإبلاغ يرسل market_report بعد التأكيد', await mk.evaluate("__rpc.some(r=>r[0]==='market_report'&&r[1].p_id==='m1')"))
         except Exception:
             ck('سيناريو سوق المستعمل', False, traceback.format_exc()[-700:])
+        cr=await page('')
+        try:
+            await cr.evaluate("""(()=>{window.__rpc=[];const now=Date.now(),im='https://x.supabase.co/storage/v1/object/public/media/a/1.jpg';
+              window.__cr=[{id:'c1',u:'07705020400',mk:'تويوتا',md:'كورولا',yr:2018,km:90000,fu:'b',gb:'a',cl:'أبيض',g:'كركوك',ar:'عرفة',p:14000000,neg:1,cd:'f',d:'نظيفة',ph:[im,im],vd:'',ts:now-5000,ex:now+4e9,st:'a'},{id:'c2',u:'07733333333',mk:'كيا',md:'سيراتو',yr:2016,km:120000,fu:'d',gb:'m',cl:'',g:'كركوك',ar:'',p:9000000,neg:0,cd:'i',d:'',ph:[im],vd:'',ts:now-9000,ex:now+4e9,st:'a'}];
+              sb.rpc=async(n,a)=>{window.__rpc.push([n,a]);if(n==='cars_list')return{data:a.p_mk?window.__cr.filter(x=>x.mk===a.p_mk):window.__cr};if(n==='cars_add')return{data:{ok:1,id:'c9'}};return{data:{ok:1}}};
+              window.media=async x=>im;
+              S.me={phone:'07733333333',name:'زبون',role:'user'};LG=false;tab='home';detail=null;draw()})()""");await cr.wait_for_timeout(500)
+            ck('السيارات: أربع بطاقات خدمات بالترتيب (سكن، سوق الجمعة، سيارات، صيانة)', await cr.evaluate("(()=>{const b=[...document.querySelectorAll('.hxv button')].map(x=>x.getAttribute('onclick'));return b.length===4&&b[1].includes('mkt')&&b[2].includes('car')&&b[3].includes('svOpen')})()"))
+            await cr.evaluate("go('car')");await cr.wait_for_timeout(700)
+            ck('السيارات: الصفحة تعرض الإعلانات والفلاتر', await cr.evaluate("document.querySelectorAll('#crl .mkd').length===2&&document.querySelectorAll('.mkc button').length>=10&&__rpc.some(r=>r[0]==='cars_list')"))
+            await cr.evaluate("crSet('mk','كيا')");await cr.wait_for_timeout(500)
+            ck('السيارات: فلتر الماركة يرسل p_mk', await cr.evaluate("__rpc.some(r=>r[0]==='cars_list'&&r[1].p_mk==='كيا')&&document.querySelectorAll('#crl .mkd').length===1"))
+            await cr.evaluate("crSet('mk','')");await cr.wait_for_timeout(500);await cr.evaluate("crOpen('c1')");await cr.wait_for_timeout(400)
+            ck('السيارات: التفاصيل فيها المواصفات واتصال وواتساب وإبلاغ', await cr.evaluate("document.querySelectorAll('.crs').length>=6&&!!document.querySelector('a[href^=\"tel:\"]')&&!!document.querySelector('a.wa')&&[...document.querySelectorAll('button')].some(b=>b.textContent.includes('إبلاغ'))"))
+            await cr.evaluate("crOpen('c2')");await cr.wait_for_timeout(300)
+            ck('السيارات: إعلاني فيه تم البيع وتجديد وحذف', await cr.evaluate("(()=>{const t=document.getElementById('app').textContent;return t.includes('تم البيع')&&t.includes('تجديد')&&t.includes('حذف')&&!document.querySelector('a.wa')})()"))
+            await cr.evaluate("crNew()");await cr.wait_for_timeout(300)
+            await cr.evaluate("crSend()");await cr.wait_for_timeout(200)
+            ck('السيارات: نموذج البيع يعلّم الحقول الناقصة بالأحمر', await cr.evaluate("document.querySelectorAll('#pf .bad').length>=4&&!__rpc.some(r=>r[0]==='cars_add')"))
+            await cr.evaluate("CRF2.mk='هيونداي';CRF2.md='النترا';CRF2.yr='2019';CRF2.km='50000';CRF2.p='15000000';CRF2.ph=['data:image/png;base64,AAAA'];draw()");await cr.wait_for_timeout(200)
+            await cr.evaluate("crSend()");await cr.wait_for_timeout(600)
+            ck('السيارات: النشر يرسل cars_add بالبيانات الصحيحة', await cr.evaluate("(()=>{const r=__rpc.find(x=>x[0]==='cars_add');return !!r&&r[1].p.mk==='هيونداي'&&r[1].p.yr===2019&&r[1].p.km===50000&&r[1].p.p===15000000&&r[1].p.ph.length===1&&tab==='car'})()"))
+        except Exception:
+            ck('سيناريو السيارات', False, traceback.format_exc()[-700:])
         ck('ما في أخطاء JS', not ERR, ERR[:3])
         await br.close()
     srv.terminate()
