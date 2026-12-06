@@ -1,4 +1,4 @@
--- NOT YET APPLIED (migration name story_can). Anyone with an active listing (property, market item, car) can post stories.
+-- APPLIED (migration name story_can). Anyone with an active listing (property, market item, car) can post stories.
 create or replace function public.story_elig(me text) returns boolean language sql stable security definer set search_path to 'public' as $$
   select public.is_staff()
    or exists (select 1 from public.props where data->>'owner' = me and public.ji(data->'ok') = 1)
