@@ -332,7 +332,7 @@ async def main():
             ck('السوق: الصفحة تعرض الإعلانات والفئات', await mk.evaluate("document.querySelectorAll('#mkl .mkd').length===2&&document.querySelectorAll('.mkc button').length>=7&&__rpc.some(r=>r[0]==='market_list')"))
             await mk.evaluate("mkCat('furn')");await mk.wait_for_timeout(500)
             ck('السوق: فلتر الفئة يرسل p_cat ويعرض النتيجة', await mk.evaluate("__rpc.some(r=>r[0]==='market_list'&&r[1].p_cat==='furn')&&document.querySelectorAll('#mkl .mkd').length===1"))
-            await mk.evaluate("mkCat('');mkOpen('m1')");await mk.wait_for_timeout(500)
+            await mk.evaluate("mkCat('')");await mk.wait_for_timeout(500);await mk.evaluate("mkOpen('m1')");await mk.wait_for_timeout(400)
             ck('السوق: التفاصيل فيها اتصال وواتساب وإبلاغ', await mk.evaluate("!!document.querySelector('a[href^=\"tel:\"]')&&!!document.querySelector('a.wa')&&[...document.querySelectorAll('button')].some(b=>b.textContent.includes('إبلاغ'))&&document.querySelectorAll('.mkp img').length===2"))
             await mk.evaluate("mkOpen('m2')");await mk.wait_for_timeout(300)
             ck('السوق: إعلاني فيه تم البيع وتجديد وحذف', await mk.evaluate("(()=>{const t=document.getElementById('app').textContent;return t.includes('تم البيع')&&t.includes('تجديد')&&t.includes('حذف')&&!document.querySelector('a.wa')})()"))
