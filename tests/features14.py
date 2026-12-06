@@ -320,6 +320,33 @@ async def main():
             ck('المحرر: الإغلاق يرجع null', await ve.evaluate("window.__vp.then(f=>f===null)"))
         except Exception:
             ck('سيناريو محرر الفيديو', False, traceback.format_exc()[-700:])
+        mk=await page('')
+        try:
+            await mk.evaluate("""(()=>{window.__rpc=[];const now=Date.now(),im='https://x.supabase.co/storage/v1/object/public/media/a/1.jpg';
+              window.__mk=[{id:'m1',u:'07705020400',t:'ثلاجة سامسونك',d:'نظيفة',p:150000,neg:1,c:'elec',cd:'g',ar:'عرفة',ph:[im,im],vd:'',ts:now-5000,ex:now+2e9,st:'a'},{id:'m2',u:'07733333333',t:'كنب',d:'',p:80000,neg:0,c:'furn',cd:'n',ar:'القلعة',ph:[im],vd:'',ts:now-9000,ex:now+2e9,st:'a'}];
+              sb.rpc=async(n,a)=>{window.__rpc.push([n,a]);if(n==='market_list')return{data:a.p_cat?window.__mk.filter(x=>x.c===a.p_cat):window.__mk};if(n==='market_add')return{data:{ok:1,id:'m9'}};return{data:{ok:1}}};
+              window.media=async x=>im;
+              S.me={phone:'07733333333',name:'زبون',role:'user'};LG=false;tab='home';detail=null;draw()})()""");await mk.wait_for_timeout(500)
+            ck('السوق: ثلاث بطاقات خدمات بالترتيب (طلبات سكن، سوق مستعمل، صيانة ونقل)', await mk.evaluate("(()=>{const b=[...document.querySelectorAll('.hxv button')].map(x=>x.getAttribute('onclick'));return b.length===3&&b[0].includes('wants')&&b[1].includes('mkt')&&b[2].includes('svOpen')})()"))
+            await mk.evaluate("go('mkt')");await mk.wait_for_timeout(700)
+            ck('السوق: الصفحة تعرض الإعلانات والفئات', await mk.evaluate("document.querySelectorAll('#mkl .mkd').length===2&&document.querySelectorAll('.mkc button').length>=7&&__rpc.some(r=>r[0]==='market_list')"))
+            await mk.evaluate("mkCat('furn')");await mk.wait_for_timeout(500)
+            ck('السوق: فلتر الفئة يرسل p_cat ويعرض النتيجة', await mk.evaluate("__rpc.some(r=>r[0]==='market_list'&&r[1].p_cat==='furn')&&document.querySelectorAll('#mkl .mkd').length===1"))
+            await mk.evaluate("mkCat('');mkOpen('m1')");await mk.wait_for_timeout(500)
+            ck('السوق: التفاصيل فيها اتصال وواتساب وإبلاغ', await mk.evaluate("!!document.querySelector('a[href^=\"tel:\"]')&&!!document.querySelector('a.wa')&&[...document.querySelectorAll('button')].some(b=>b.textContent.includes('إبلاغ'))&&document.querySelectorAll('.mkp img').length===2"))
+            await mk.evaluate("mkOpen('m2')");await mk.wait_for_timeout(300)
+            ck('السوق: إعلاني فيه تم البيع وتجديد وحذف', await mk.evaluate("(()=>{const t=document.getElementById('app').textContent;return t.includes('تم البيع')&&t.includes('تجديد')&&t.includes('حذف')&&!document.querySelector('a.wa')})()"))
+            await mk.evaluate("mkSet('m2','sold')");await mk.wait_for_timeout(300)
+            ck('السوق: تعليم مباع يرسل market_set', await mk.evaluate("__rpc.some(r=>r[0]==='market_set'&&r[1].p_id==='m2'&&r[1].p_act==='sold')&&MK.l.find(x=>x.id==='m2').st==='s'"))
+            await mk.evaluate("mkNew()");await mk.wait_for_timeout(300)
+            await mk.evaluate("mkSend()");await mk.wait_for_timeout(200)
+            ck('السوق: نموذج البيع يعلّم الحقول الناقصة بالأحمر', await mk.evaluate("document.querySelectorAll('#pf .bad').length>=3&&!__rpc.some(r=>r[0]==='market_add')"))
+            await mk.evaluate("MF.t='طاولة';MF.c='furn';MF.p='25000';MF.ph=['data:image/png;base64,AAAA'];draw()");await mk.wait_for_timeout(200)
+            await mk.evaluate("mkSend()");await mk.wait_for_timeout(600)
+            ck('السوق: النشر يرسل market_add بالبيانات الصحيحة', await mk.evaluate("(()=>{const r=__rpc.find(x=>x[0]==='market_add');return !!r&&r[1].p.t==='طاولة'&&r[1].p.c==='furn'&&r[1].p.p===25000&&r[1].p.ph.length===1&&tab==='mkt'})()"))
+            await mk.evaluate("mkRep('m1')");await mk.wait_for_timeout(300)
+        except Exception:
+            ck('سيناريو سوق المستعمل', False, traceback.format_exc()[-700:])
         ck('ما في أخطاء JS', not ERR, ERR[:3])
         await br.close()
     srv.terminate()
