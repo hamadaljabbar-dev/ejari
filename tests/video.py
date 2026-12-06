@@ -19,6 +19,16 @@ def mean_vol(path):
     for l in o.splitlines():
         if 'mean_volume' in l: return float(l.split('mean_volume:')[1].split('dB')[0])
     return None
+async def pick(u, path):
+    """choose a video; the editor opens first, confirm it unchanged (as a user tapping Done)"""
+    await u.set_input_files('input[onchange="setVid(this)"]', path)
+    try:
+        await u.wait_for_selector('#vde', timeout=6000)
+        await u.wait_for_function("VE&&VE.d>0", timeout=8000)
+        await u.evaluate("vdDone(1)")
+    except Exception:
+        pass
+
 async def main():
     srv = subprocess.Popen(['python3', '-m', 'http.server', PORT, '--bind', '127.0.0.1'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
     async with async_playwright() as p:
@@ -43,7 +53,7 @@ async def main():
             try:
                 orig = probe(path); osz = int(orig['format']['size'])
                 t0 = time.time()
-                await u.set_input_files('input[onchange="setVid(this)"]', path)
+                await pick(u, path)
                 await u.wait_for_function("DR.vp==null&&DR.vf", timeout=90000)
                 el = time.time() - t0
                 info = await u.evaluate("({size:DR.vf.size,type:DR.vf.type,txt:$('vs').textContent})")
@@ -64,7 +74,7 @@ async def main():
         # leaving the app mid-compression pauses it, coming back resumes it (no failure)
         try:
             await u.evaluate("window.__h=0;Object.defineProperty(document,'hidden',{get:()=>!!window.__h,configurable:true})")
-            await u.set_input_files('input[onchange="setVid(this)"]', '/tmp/big1080.mp4')
+            await pick(u, '/tmp/big1080.mp4')
             await u.wait_for_function("/\\d+%/.test($('vs').textContent)&&+$('vs').textContent.match(/(\\d+)%/)[1]>=20", timeout=30000)
             await u.evaluate("window.__h=1;document.dispatchEvent(new Event('visibilitychange'))")
             await u.wait_for_timeout(600); a1 = await u.evaluate("$('vs').textContent")
@@ -81,11 +91,11 @@ async def main():
         # small video is passed through untouched
         subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=24:duration=3', '-c:v', 'libx264', '-b:v', '500k', '-pix_fmt', 'yuv420p', '/tmp/small.mp4'])
         sm = int(probe('/tmp/small.mp4')['format']['size'])
-        await u.set_input_files('input[onchange="setVid(this)"]', '/tmp/small.mp4'); await u.wait_for_function("DR.vp==null&&DR.vf", timeout=30000)
+        await pick(u, '/tmp/small.mp4'); await u.wait_for_function("DR.vp==null&&DR.vf", timeout=30000)
         ck('الفيديو الصغير يُرفع كما هو بدون ضغط', await u.evaluate("DR.vf.size") == sm)
         # a corrupt file must not hang the publish form
         open('/tmp/bad.mp4', 'wb').write(b'not a video' * 1000)
-        await u.set_input_files('input[onchange="setVid(this)"]', '/tmp/bad.mp4'); await u.wait_for_timeout(4000)
+        await pick(u, '/tmp/bad.mp4'); await u.wait_for_timeout(4000)
         st = await u.evaluate("[DR.vp==null, !!DR.vf, $('vs').textContent]")
         ck('ملف فيديو تالف: ما يعلّق النموذج وينرفض أو يمر بدون كراش', st[0] and not errs, (st, errs[:2]))
         ck('ماكو أخطاء JavaScript', not errs, errs[:3])
