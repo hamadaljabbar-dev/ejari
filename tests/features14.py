@@ -383,6 +383,8 @@ async def main():
             await sx.evaluate("(()=>{const im='https://x.supabase.co/storage/v1/object/public/media/a/1.jpg';STL=[{id:'a1',u:'07705020400',m:im,k:'i',c:'',ts:1000,ex:Date.now()+1e8,sn:0},{id:'b1',u:'07705020401',m:im,k:'i',c:'',ts:2000,ex:Date.now()+1e8,sn:0}];stOpen('07705020401');return 1})()");await sx.wait_for_timeout(300)
             await sx.evaluate("(()=>{stNext();return 1})()");await sx.wait_for_timeout(300)
             ck('الستوري: لما تخلص قصص المستخدم تنفتح قصة المستخدم اللي بعده', await sx.evaluate("!!SV&&SV.u==='07705020400'"))
+            await sx.evaluate("(()=>{stPrev();return 1})()");await sx.wait_for_timeout(200)
+            ck('الستوري: زر الرجوع من أول قصة يرجع لقصة المستخدم السابق', await sx.evaluate("!!SV&&SV.u==='07705020401'"))
             await sx.evaluate("(()=>{stClose();mkReels();return 1})()");await sx.wait_for_timeout(700)
             ck('الريلز: ريلز السوق تعرض فيديوهات السوق فقط', await sx.evaluate("tab==='mreels'&&document.querySelectorAll('.rl .rv').length===1&&document.querySelector('.rl video').src.includes('1.mp4')"))
             ck('الريلز: أزرار السابق/التالي وأيقونة حساب المعلن', await sx.evaluate("document.querySelectorAll('.rl .rvn button').length===2&&document.querySelectorAll('.rl .rva').length===1"))
