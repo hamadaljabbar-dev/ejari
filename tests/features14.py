@@ -327,7 +327,7 @@ async def main():
               sb.rpc=async(n,a)=>{window.__rpc.push([n,a]);if(n==='market_list')return{data:a.p_cat?window.__mk.filter(x=>x.c===a.p_cat):window.__mk};if(n==='market_add')return{data:{ok:1,id:'m9'}};return{data:{ok:1}}};
               window.media=async x=>im;
               S.me={phone:'07733333333',name:'زبون',role:'user'};LG=false;tab='home';detail=null;draw()})()""");await mk.wait_for_timeout(500)
-            ck('السوق: ثلاث بطاقات خدمات بالترتيب (طلبات سكن، سوق مستعمل، صيانة ونقل)', await mk.evaluate("(()=>{const b=[...document.querySelectorAll('.hxv button')].map(x=>x.getAttribute('onclick'));return b.length===3&&b[0].includes('wants')&&b[1].includes('mkt')&&b[2].includes('svOpen')})()"))
+            ck('السوق: ثلاث بطاقات خدمات بالترتيب (طلبات سكن، سوق الجمعة، صيانة ونقل)', await mk.evaluate("(()=>{const b=[...document.querySelectorAll('.hxv button')].map(x=>x.getAttribute('onclick'));return b.length===3&&b[0].includes('wants')&&b[1].includes('mkt')&&b[2].includes('svOpen')})()"))
             await mk.evaluate("go('mkt')");await mk.wait_for_timeout(700)
             ck('السوق: الصفحة تعرض الإعلانات والفئات', await mk.evaluate("document.querySelectorAll('#mkl .mkd').length===2&&document.querySelectorAll('.mkc button').length>=7&&__rpc.some(r=>r[0]==='market_list')"))
             await mk.evaluate("mkCat('furn')");await mk.wait_for_timeout(500)
