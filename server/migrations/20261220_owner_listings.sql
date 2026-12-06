@@ -1,4 +1,4 @@
--- NOT YET APPLIED (migration name owner_listings). Public profile: every active listing of one owner.
+-- APPLIED (migration name owner_listings). Public profile: every active listing of one owner.
 create or replace function public.market_by(p_u text) returns jsonb language plpgsql stable security definer set search_path to 'public' as $f$
 declare now_ms bigint := (extract(epoch from now())*1000)::bigint;
 begin
