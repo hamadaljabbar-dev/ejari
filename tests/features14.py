@@ -344,7 +344,9 @@ async def main():
             await mk.evaluate("MKF.t='طاولة';MKF.c='furn';MKF.p='25000';MKF.ph=['data:image/png;base64,AAAA'];draw()");await mk.wait_for_timeout(200)
             await mk.evaluate("mkSend()");await mk.wait_for_timeout(600)
             ck('السوق: النشر يرسل market_add بالبيانات الصحيحة', await mk.evaluate("(()=>{const r=__rpc.find(x=>x[0]==='market_add');return !!r&&r[1].p.t==='طاولة'&&r[1].p.c==='furn'&&r[1].p.p===25000&&r[1].p.ph.length===1&&tab==='mkt'})()"))
-            await mk.evaluate("mkRep('m1')");await mk.wait_for_timeout(300)
+            await mk.evaluate("(()=>{mkRep('m1');return 1})()");await mk.wait_for_timeout(300)
+            await mk.evaluate("(()=>{const y=document.querySelectorAll('.dlg button');y[y.length-1].click();return 1})()");await mk.wait_for_timeout(400)
+            ck('السوق: الإبلاغ يرسل market_report بعد التأكيد', await mk.evaluate("__rpc.some(r=>r[0]==='market_report'&&r[1].p_id==='m1')"))
         except Exception:
             ck('سيناريو سوق المستعمل', False, traceback.format_exc()[-700:])
         ck('ما في أخطاء JS', not ERR, ERR[:3])
