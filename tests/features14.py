@@ -373,6 +373,24 @@ async def main():
             ck('السيارات: النشر يرسل cars_add بالبيانات الصحيحة', await cr.evaluate("(()=>{const r=__rpc.find(x=>x[0]==='cars_add');return !!r&&r[1].p.mk==='هيونداي'&&r[1].p.yr===2019&&r[1].p.km===50000&&r[1].p.p===15000000&&r[1].p.ph.length===1&&tab==='car'})()"))
         except Exception:
             ck('سيناريو السيارات', False, traceback.format_exc()[-700:])
+        sx=await page('')
+        try:
+            await sx.evaluate("""(()=>{window.__rpc=[];const now=Date.now(),im='https://x.supabase.co/storage/v1/object/public/media/a/1.jpg';
+              sb.rpc=async(n,a)=>{window.__rpc.push([n,a]);if(n==='story_can')return{data:true};if(n==='story_feed')return{data:[]};if(n==='market_list')return{data:[{id:'m1',u:'07705020400',t:'ثلاجة',p:1000,c:'elec',cd:'g',ar:'عرفة',ph:[im],vd:'https://x.supabase.co/storage/v1/object/public/media/a/1.mp4',ts:now,ex:now+2e9,st:'a'},{id:'m2',u:'07705020401',t:'كنب',p:500,c:'furn',cd:'g',ar:'',ph:[im],vd:'',ts:now,ex:now+2e9,st:'a'}]};if(n==='cars_list')return{data:[{id:'c1',u:'07705020400',mk:'تويوتا',md:'كورولا',yr:2018,km:1,fu:'b',gb:'a',cd:'f',g:'كركوك',ar:'',p:1,ph:[im],vd:'https://x.supabase.co/storage/v1/object/public/media/a/2.mp4',ts:now,ex:now+2e9,st:'a'},{id:'c2',u:'07705020401',mk:'كيا',md:'سيراتو',yr:2016,km:1,fu:'d',gb:'m',cd:'i',g:'كركوك',ar:'',p:1,ph:[im],vd:'',ts:now,ex:now+2e9,st:'a'}]};return{data:{ok:1}}};
+              S.props=[];S.me={phone:'07744444444',name:'زبون',role:'user'};LG=false;tab='home';detail=null;draw();stLoad(1)})()""");await sx.wait_for_timeout(900)
+            ck('الستوري: أي مستخدم عنده إعلان (سيرفر story_can) يشوف زر قصتك', await sx.evaluate("STOK===1&&!!document.querySelector('#stwr .sti.add')"))
+            ck('بطاقة الخدمات المميزة موجودة بأربع بطاقات', await sx.evaluate("!!document.querySelector('.hxsv')&&document.querySelectorAll('.hxsv .hxv button').length===4"))
+            await sx.evaluate("(()=>{const im='https://x.supabase.co/storage/v1/object/public/media/a/1.jpg';STL=[{id:'a1',u:'07705020400',m:im,k:'i',c:'',ts:1000,ex:Date.now()+1e8,sn:0},{id:'b1',u:'07705020401',m:im,k:'i',c:'',ts:2000,ex:Date.now()+1e8,sn:0}];stOpen('07705020400');return 1})()");await sx.wait_for_timeout(300)
+            await sx.evaluate("(()=>{stNext();return 1})()");await sx.wait_for_timeout(300)
+            ck('الستوري: لما تخلص قصص المستخدم تنفتح قصة المستخدم اللي بعده', await sx.evaluate("!!SV&&SV.u==='07705020401'"))
+            await sx.evaluate("(()=>{stClose();mkReels();return 1})()");await sx.wait_for_timeout(700)
+            ck('الريلز: ريلز السوق تعرض فيديوهات السوق فقط', await sx.evaluate("tab==='mreels'&&document.querySelectorAll('.rl .rv').length===1&&document.querySelector('.rl video').src.includes('1.mp4')"))
+            await sx.evaluate("(()=>{crReels();return 1})()");await sx.wait_for_timeout(700)
+            ck('الريلز: ريلز السيارات تعرض فيديوهات السيارات فقط', await sx.evaluate("tab==='creels'&&document.querySelectorAll('.rl .rv').length===1&&document.querySelector('.rl video').src.includes('2.mp4')"))
+            await sx.evaluate("(()=>{back();return 1})()");await sx.wait_for_timeout(200)
+            ck('الريلز: الرجوع من ريلز السيارات لصفحة السيارات', await sx.evaluate("tab==='car'"))
+        except Exception:
+            ck('سيناريو الستوري الشامل والريلز', False, traceback.format_exc()[-700:])
         ck('ما في أخطاء JS', not ERR, ERR[:3])
         await br.close()
     srv.terminate()
