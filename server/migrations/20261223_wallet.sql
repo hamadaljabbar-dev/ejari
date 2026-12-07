@@ -1,4 +1,4 @@
--- 2026-12-23 DRAFT - NOT APPLIED (wallet). Needs the owner's explicit approval before apply_migration.
+-- 2026-12-23 APPLIED (migration wallet): in-app credit tables + service-only wallet_move; no client or edge-function use yet.
 -- "رصيد إيجاري": prepaid in-app credit. Non-withdrawable, non-transferable. Money in = SwiftPay top-up (edge fn kind 'topup'),
 -- money out = spending on the existing paid kinds (pub, pin, want, promo, renew) instead of the gateway.
 -- Security model (same as the rest of the project): RLS on, NO policies; clients only call wallet_get(); every balance change
