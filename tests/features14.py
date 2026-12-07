@@ -401,6 +401,23 @@ async def main():
             ck('الريلز: الرجوع من ريلز السيارات لصفحة السيارات', await sx.evaluate("tab==='car'"))
         except Exception:
             ck('سيناريو الستوري الشامل والريلز', False, traceback.format_exc()[-700:])
+        nw=await page('')
+        try:
+            await nw.evaluate("""(()=>{window.__rpc=[];const now=Date.now(),im='https://x.supabase.co/storage/v1/object/public/media/a/1.jpg';
+              sb.rpc=async(n,a)=>{window.__rpc.push([n,a]);if(n==='story_can')return{data:false};if(n==='story_feed')return{data:[]};
+                if(n==='market_list')return{data:[{id:'m1',u:'07705020400',t:'ثلاجة',p:1000,c:'elec',cd:'g',ar:'',ph:[im],vd:'',ts:now-1000,ex:now+2e9,st:'a'}]};
+                if(n==='cars_list')return{data:[{id:'c1',u:'07705020401',mk:'كيا',md:'ريو',yr:2016,km:1,fu:'b',p:8000,ph:[im],vd:'',ts:now,ex:now+2e9,st:'a'}]};
+                if(n==='market_by')return{data:[{id:'m7',u:'07744444444',t:'كنب',p:500,c:'furn',cd:'g',ar:'',ph:[im],vd:'',ts:now,ex:now+864e5,st:'a'}]};
+                if(n==='cars_by')return{data:[]};
+                if(n==='market_set')return{data:{ok:1}};
+                return{data:null}};
+              S.props=[];S.me={phone:'07744444444',name:'زبون',role:'user'};LG=false;tab='home';detail=null;draw();stLoad(1)})()""");await nw.wait_for_timeout(1200)
+            ck('الرئيسية: شريط جديد بالسوق والسيارات يعرض الأحدث (سيارة ثم مستعمل)', await nw.evaluate("document.querySelectorAll('#nwr .hxf button').length===2&&document.querySelector('#nwr .hxf button .pn').textContent==='سيارة'"))
+            ck('الرئيسية: تنبيه انتهاء الإعلان خلال يومين مع زر تجديد', await nw.evaluate("document.querySelectorAll('#exwr .exb').length===1&&document.querySelector('#exwr .exb button').textContent.includes('جدّد')"))
+            await nw.evaluate("(()=>{document.querySelector('#exwr .exb button').click();return 1})()");await nw.wait_for_timeout(500)
+            ck('الرئيسية: التجديد يستدعي market_set renew ويخفي التنبيه', await nw.evaluate("__rpc.some(r=>r[0]==='market_set'&&r[1].p_act==='renew'&&r[1].p_id==='m7')&&!document.querySelector('#exwr .exb')"))
+        except Exception:
+            ck('سيناريو شريط السوق وتنبيه الانتهاء', False, traceback.format_exc()[-700:])
         ck('ما في أخطاء JS', not ERR, ERR[:3])
         await br.close()
     srv.terminate()
