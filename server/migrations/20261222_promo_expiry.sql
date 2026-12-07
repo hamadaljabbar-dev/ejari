@@ -1,5 +1,5 @@
 -- 2026-12-22 PENDING APPROVAL: 25-day listing lifetime, paid renewal, promotion (boost) fields, cars currency, pre-deletion notices.
--- * ALL posts live 25 days. market/cars rows are deleted by the existing sweep; properties are hidden (client fresh()) until paid renewal.
+-- * ALL posts live 25 days. market/cars rows are deleted by the existing sweep; properties are hidden at day 25 and permanently deleted at day 26 (props_sweep).
 -- * Renewal/promotion are paid through the swiftpay edge function (service role writes bs / rn / ex). Users can no longer renew for free
 --   (market_set/cars_set 'renew' only for staff, or for everyone when settings.cfg.freeRenew is on, e.g. store builds).
 -- * data.bs = boosted-until (ms). Lists order boosted first. props_guard keeps bs / rn / xn server-only.
@@ -187,3 +187,24 @@ revoke execute on function public.exp_notify() from public, anon, authenticated;
 revoke execute on function public.free_renew() from public, anon;
 grant execute on function public.free_renew() to authenticated;
 select cron.schedule('exp_notify', '7 * * * *', $c$select public.exp_notify();$c$);
+
+-- properties: hidden at day 25 (client fresh()), permanently deleted at day 26 (1-day grace to renew). Media goes to story_trash for the storage GC.
+create or replace function public.props_sweep() returns void
+language plpgsql security definer set search_path to 'public' as $f$
+declare now_ms bigint := (extract(epoch from now())*1000)::bigint; ids text[];
+begin
+  select coalesce(array_agg(id), '{}') into ids from public.props
+    where (data->>'id') ~ '^[0-9]{13}$' and public.ji(data->'ok') = 1
+      and coalesce(public.data_rn(data), (data->>'id')::bigint) + 2246400000 < now_ms;
+  if array_length(ids, 1) is null then return; end if;
+  insert into public.story_trash(path, ts)
+    select regexp_replace(x, '^.*/object/public/media/', ''), now_ms from (
+      select jsonb_array_elements_text(case when jsonb_typeof(data->'photos') = 'array' then data->'photos' else '[]'::jsonb end) x from public.props where id = any(ids)
+      union all select nullif(data->>'photo', '') from public.props where id = any(ids)
+      union all select nullif(data->>'thumb', '') from public.props where id = any(ids)
+      union all select nullif(data->>'vid', '') from public.props where id = any(ids)) z
+    where x is not null and x like '%/object/public/media/%' on conflict do nothing;
+  delete from public.props where id = any(ids);
+end $f$;
+revoke execute on function public.props_sweep() from public, anon, authenticated;
+select cron.schedule('props_sweep', '17 * * * *', $c$select public.props_sweep();$c$);
