@@ -434,6 +434,24 @@ async def main():
             ck('الستوري: الضغط على مشاهد يفتح حسابه', await vw.evaluate("tab==='prof'&&PV==='07705020401'&&!document.querySelector('#stv')"))
         except Exception:
             ck('سيناريو مشاهدي الستوري', False, traceback.format_exc()[-700:])
+        ic_=await page('')
+        try:
+            await ic_.evaluate("""(()=>{const im='https://x.supabase.co/storage/v1/object/public/media/a/1.jpg',now=Date.now();
+              sb.rpc=async(n,a)=>({data:null});window.save=()=>{};
+              S.props=[];S.me={phone:'07744444444',name:'زبون',role:'user'};LG=false;
+              MK.l=[{id:'11111111-aaaa',u:'07705020400',t:'ثلاجة',p:1000,c:'elec',cd:'g',ar:'',ph:[im],vd:'',ts:now,ex:now+2e9,st:'a'}];MK.ok=1;mkOpen('11111111-aaaa');return 1})()""");await ic_.wait_for_timeout(400)
+            ck('المراسلة: زر مراسلة داخل التطبيق يظهر بتفاصيل الغرض', await ic_.evaluate("!!document.querySelector('button[onclick^=\"itChat\"]')"))
+            await ic_.evaluate("(()=>{document.querySelector('button[onclick^=\"itChat\"]').click();return 1})()");await ic_.wait_for_timeout(400)
+            ck('المراسلة: تفتح محادثة بعنوان الغرض بمفتاح رقمي صالح', await ic_.evaluate("tab==='dm'&&/^[0-9]{1,16}\\|[0-9]{11}$/.test(dmk)&&!!document.querySelector('.dmh')&&document.querySelector('.dmh').textContent.includes('ثلاجة')"))
+            await ic_.evaluate("(()=>{$('mi').value='هل متوفر؟';sendDm();return 1})()");await ic_.wait_for_timeout(300)
+            ck('المراسلة: الرسالة تُحفظ مع بيانات الغرض ومن دون إشعار عقار', await ic_.evaluate("(()=>{const m=(S.dm[dmk]||[])[0];return !!m&&m.it&&m.it.id==='11111111-aaaa'&&m.a==='07705020400'&&m.b==='07744444444'&&!S.nt.some(n=>n.k==='m')})()"))
+            ck('المراسلة: الرسالة تظهر بالصندوق', await ic_.evaluate("(()=>{go('inbox');return document.body.textContent.includes('ثلاجة')&&document.body.textContent.includes('هل متوفر؟')})()"))
+            await ic_.evaluate("(()=>{const k=dmk,m=S.dm[k];S.dm={};S.dm[k]=m;DMI={};S.me={phone:'07705020400',name:'بائع',role:'user'};dmk=k;tab='dm';draw();return 1})()");await ic_.wait_for_timeout(300)
+            ck('المراسلة: صاحب الغرض يشوف المحادثة بدون DMI ويراسل المشتري', await ic_.evaluate("(()=>{const c=dmCtx(dmk);return !!c&&c.it&&c.o==='07744444444'&&!!document.querySelector('.dmh')})()"))
+            await ic_.evaluate("(()=>{S.me={phone:'07766666666',name:'غريب',role:'user'};return dmCtx(dmk)===null})()")
+            ck('المراسلة: شخص ثالث ما يكدر يفتح المحادثة', await ic_.evaluate("dmCtx(dmk)===null"))
+        except Exception:
+            ck('سيناريو مراسلة السوق والسيارات', False, traceback.format_exc()[-700:])
         ck('ما في أخطاء JS', not ERR, ERR[:3])
         await br.close()
     srv.terminate()
