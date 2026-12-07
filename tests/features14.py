@@ -411,11 +411,19 @@ async def main():
                 if(n==='cars_by')return{data:[]};
                 if(n==='market_set')return{data:{ok:1}};
                 return{data:null}};
-              MK.ok=0;CR.ok=0;MK.l=[];CR.l=[];hxNwSec.b=0;S.props=[];S.me={phone:'07744444444',name:'زبون',role:'user'};LG=false;tab='home';detail=null;draw();stLoad(1)})()""");await nw.wait_for_timeout(1200)
-            ck('الرئيسية: بعد بطاقات العقارات تظهر بطاقة سيارات ثم سوق الجمعة', await nw.evaluate("(()=>{const h=[...document.querySelectorAll('#nwr .hxt b')].map(b=>b.textContent.replace(/\\s+/g,' ').trim());return h.length===2&&h[0].includes('سيارات')&&h[1].includes('سوق الجمعة')&&document.querySelectorAll('#nwr .card.cx').length===2&&!document.querySelector('.hxb .hnw')})()"))
+              MK.ok=0;CR.ok=0;MK.l=[];CR.l=[];S.props=[];S.me={phone:'07744444444',name:'زبون',role:'user'};LG=false;tab='home';detail=null;draw();stLoad(1)})()""");await nw.wait_for_timeout(1200)
+            ck('الرئيسية: ما في أقسام سيارات وسوق بعد العقارات', await nw.evaluate("!document.querySelector('#nwr')"))
             ck('الرئيسية: تنبيه انتهاء الإعلان خلال يومين مع زر تجديد', await nw.evaluate("document.querySelectorAll('#exwr .exb').length===1&&document.querySelector('#exwr .exb button').textContent.includes('جدّد')"))
             await nw.evaluate("(()=>{document.querySelector('#exwr .exb button').click();return 1})()");await nw.wait_for_timeout(500)
             ck('الرئيسية: التجديد يستدعي market_set renew ويخفي التنبيه', await nw.evaluate("__rpc.some(r=>r[0]==='market_set'&&r[1].p_act==='renew'&&r[1].p_id==='m7')&&!document.querySelector('#exwr .exb')"))
+            await nw.evaluate("(()=>{for(const k in PU)delete PU[k];tab='mine';detail=null;draw()})()");await nw.wait_for_timeout(700)
+            ck('إعلاناتي: تعرض إعلانات السوق المنشورة', await nw.evaluate("document.body.innerText.includes('سوق الجمعة')&&document.querySelectorAll('.card.cx').length>=1"))
+            await nw.evaluate("(()=>{document.querySelector('.card.cx').click()})()");await nw.wait_for_timeout(300)
+            ck('إعلاناتي: فتح إعلان ثم رجوع لإعلاناتي', await nw.evaluate("(()=>{const o=tab;back();return o==='mkd'&&tab==='mine'})()"))
+            await nw.evaluate("(()=>{tab='mkt';draw()})()");await nw.wait_for_timeout(300)
+            ck('سوق الجمعة: زر الريلز واضح', await nw.evaluate("!!document.querySelector('button.rlb')&&document.querySelector('button.rlb').textContent.includes('ريلز')"))
+            await nw.evaluate("(()=>{tab='car';draw()})()");await nw.wait_for_timeout(300)
+            ck('السيارات: زر الريلز واضح', await nw.evaluate("!!document.querySelector('button.rlb')"))
         except Exception:
             ck('سيناريو شريط السوق وتنبيه الانتهاء', False, traceback.format_exc()[-700:])
         vw=await page('')
