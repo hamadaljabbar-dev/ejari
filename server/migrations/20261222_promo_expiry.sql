@@ -1,4 +1,4 @@
--- 2026-12-22 PENDING APPROVAL: 25-day listing lifetime, paid renewal, promotion (boost) fields, cars currency, pre-deletion notices.
+-- 2026-12-22 APPLIED (migration promo_expiry): 25-day listing lifetime, paid renewal, promotion (boost) fields, cars currency, pre-deletion notices.
 -- * ALL posts live 25 days. market/cars rows are deleted by the existing sweep; properties are hidden at day 25 and permanently deleted at day 26 (props_sweep).
 -- * Renewal/promotion are paid through the swiftpay edge function (service role writes bs / rn / ex). Users can no longer renew for free
 --   (market_set/cars_set 'renew' only for staff, or for everyone when settings.cfg.freeRenew is on, e.g. store builds).
