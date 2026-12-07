@@ -479,6 +479,26 @@ async def main():
             ck('المراسلة: شخص ثالث ما يكدر يفتح المحادثة', await ic_.evaluate("dmCtx(dmk)===null"))
         except Exception:
             ck('سيناريو مراسلة السوق والسيارات', False, traceback.format_exc()[-700:])
+        wl=await page('')
+        try:
+            await wl.evaluate("""(()=>{window.save=()=>{};window.AL=[];window.alert=m=>AL.push(m);window.CALLS=[];S.props=[];S.me={phone:'07744444444',name:'زبون',role:'user'};LG=false;
+              sb.rpc=async(n,a)=>n==='wallet_get'?{data:{ok:1,bal:window.SRVB||12000,tx:[{d:10000,b:12000,k:'topup',n:'شحن رصيد',ts:Date.now()},{d:-5000,b:2000,k:'spend',n:'ترويج',ts:Date.now()}]}}:{data:null};
+              go('wal');return 1})()""");await wl.wait_for_timeout(500)
+            ck('المحفظة: صفحة رصيدي تعرض الرصيد وحزم الشحن وسجل الحركات', await wl.evaluate("tab==='wal'&&WB.bal===12000&&document.body.textContent.includes('رصيدي')&&document.querySelectorAll('button[onclick^=\"walTop\"]').length===3&&document.querySelectorAll('#app .mr').length>=2"))
+            ck('المحفظة: صف رصيدي بالملف الشخصي', await wl.evaluate("(()=>{tab='me';draw();return !!document.querySelector('.mr[onclick*=\"wal\"]')})()"))
+            await wl.evaluate("""(()=>{window.spFn=async(a,b)=>{CALLS.push([a,b]);if(b.wallet&&b.kind==='promo'){SRVB=7000;return {wallet:1,paid:1,bal:7000}}if(b.wallet){SRVB=100;return {error:'funds',bal:100}};return {error:'gateway_failed'}};window.pull=async()=>0;tab='mine';draw();spPay('123','',0,'promo',{tbl:'p',plan:5});return 1})()""");await wl.wait_for_timeout(300)
+            ck('المحفظة: عند وجود رصيد يظهر اختيار طريقة الدفع', await wl.evaluate("!!document.querySelector('#sht button[onclick=\"walPick(1)\"]')&&!!document.querySelector('#sht button[onclick=\"walPick(0)\"]')&&CALLS.length===0"))
+            await wl.evaluate("walPick(1)");await wl.wait_for_timeout(600)
+            ck('المحفظة: الدفع من الرصيد يرسل wallet:1 ويحدّث الرصيد', await wl.evaluate("CALLS.length===1&&CALLS[0][1].wallet===1&&CALLS[0][1].kind==='promo'&&WB.bal===7000&&AL.some(m=>m.includes('من رصيدك'))"))
+            await wl.evaluate("(()=>{CALLS.length=0;spPay('9','',0,'pin',{});return 1})()");await wl.wait_for_timeout(200)
+            await wl.evaluate("walPick(1)");await wl.wait_for_timeout(700)
+            ck('المحفظة: رصيد غير كافٍ يرجع للبوابة بدون رصيد (wallet:0)', await wl.evaluate("CALLS.length===2&&CALLS[0][1].wallet===1&&CALLS[1][1].wallet===0&&WB.bal===100"))
+            await wl.evaluate("(()=>{CALLS.length=0;walTop(25000);return 1})()");await wl.wait_for_timeout(300)
+            await wl.evaluate("(()=>{const b=document.querySelectorAll('.dlg button');b[1].click();return 1})()");await wl.wait_for_timeout(500)
+            ck('المحفظة: الشحن يرسل kind=topup مع الحزمة بدون خيار الرصيد', await wl.evaluate("CALLS.length===1&&CALLS[0][1].kind==='topup'&&CALLS[0][1].pack===25000&&CALLS[0][1].wallet===0"))
+            ck('المحفظة: بطاقة الإدارة تحتوي حقول الحزم والسقوف والمنح', await wl.evaluate("(()=>{const h=walAdm();return ['wk1','wk2','wk3','wg1','wg2','wg3'].every(x=>h.includes('id=\"'+x+'\"'))})()"))
+        except Exception:
+            ck('سيناريو المحفظة', False, traceback.format_exc()[-700:])
         ck('ما في أخطاء JS', not ERR, ERR[:3])
         await br.close()
     srv.terminate()
