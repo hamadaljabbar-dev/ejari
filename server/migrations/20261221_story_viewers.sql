@@ -1,4 +1,4 @@
--- NOT YET APPLIED (migration name story_viewers). Story owner (or staff) sees who viewed a story.
+-- APPLIED (migration name story_viewers). Story owner (or staff) sees who viewed a story.
 create or replace function public.story_viewers(p_id text) returns jsonb language plpgsql stable security definer set search_path to 'public' as $f$
 declare me text := public.my_phone();
 begin
