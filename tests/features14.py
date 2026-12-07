@@ -411,7 +411,7 @@ async def main():
                 if(n==='cars_by')return{data:[]};
                 if(n==='market_set')return{data:{ok:1}};
                 return{data:null}};
-              MK.ok=0;CR.ok=0;MK.l=[];CR.l=[];hxNew.b=0;S.props=[];S.me={phone:'07744444444',name:'زبون',role:'user'};LG=false;tab='home';detail=null;draw();stLoad(1)})()""");await nw.wait_for_timeout(1200)
+              MK.ok=0;CR.ok=0;MK.l=[];CR.l=[];hxNwA.b=0;S.props=[];S.me={phone:'07744444444',name:'زبون',role:'user'};LG=false;tab='home';detail=null;draw();stLoad(1)})()""");await nw.wait_for_timeout(1200)
             await nw.evaluate("(()=>{HXI=2;hxGo(2);return 1})()");await nw.wait_for_timeout(300)
             ck('الرئيسية: داخل المستطيل الأزرق صفوف جديد بالسوق والسيارات (سيارة ثم مستعمل)', await nw.evaluate("document.querySelectorAll('.hxb .hnw button').length===2&&document.querySelector('.hxb .hnw button').classList.contains('c')&&!document.querySelector('#nwr')"))
             ck('الرئيسية: تنبيه انتهاء الإعلان خلال يومين مع زر تجديد', await nw.evaluate("document.querySelectorAll('#exwr .exb').length===1&&document.querySelector('#exwr .exb button').textContent.includes('جدّد')"))
