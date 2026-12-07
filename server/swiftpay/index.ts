@@ -1,4 +1,5 @@
-// EJARI × SwiftPayIQ: paid listing publishing (kind "pub"), front-page pinning ("pin") and housing requests ("want").
+// EJARI × SwiftPayIQ: paid listing publishing (kind "pub"), front-page pinning ("pin"), housing requests ("want"), promotion ("promo"), 25-day renewal ("renew")
+// and wallet top-up ("topup", prepaid in-app credit). Any paid kind except topup can also be paid from the wallet balance (body.wallet = 1).
 //  - action "init"   (signed-in user): creates a single-use payment link for one of the caller's pending listings.
 //                      The amount is computed here from settings (+ a server-verified promo), never taken from the client.
 //  - action "status" (signed-in user): returns the caller's payment state for a ref.
@@ -40,6 +41,7 @@ async function priceFor(kind: string, promoCode: string, plan = 0) {
   const cfg = (s?.data?.cfg || {}) as Record<string, unknown>;
   if (kind === "pin") return numOr(cfg.pinPrice, 25000);
   if (kind === "want") return numOr(cfg.wantPrice, 1000);
+  if (kind === "topup") { const packs = Array.isArray(cfg.walletPacks) && cfg.walletPacks.length ? cfg.walletPacks.map((x) => numOr(x, 0)) : [10000, 25000, 50000]; return packs.includes(plan) ? plan : 0; }
   if (kind === "renew") return cfg.freeRenew ? 0 : numOr(cfg.renewPrice, 5000);
   if (kind === "promo") return plan === 5 ? numOr(cfg.boost5, 5000) : plan === 10 ? numOr(cfg.boost10, 10000) : plan === 30 ? numOr(cfg.boost30, 25000) : 0;
   if (cfg.freePub) return 0;
@@ -73,6 +75,11 @@ async function fulfilItem(kind: string, tbl: string, pid: string, user: string, 
 }
 
 async function fulfil(kind: string, pid: string, user: string, ref: string, tbl = "p", plan = 0) {
+  if (kind === "topup") {
+    const { data: r } = await db.rpc("wallet_move", { p_phone: user, p_delta: plan, p_kind: "topup", p_ref: ref, p_note: "شحن رصيد" });
+    if (!r?.ok) console.log(JSON.stringify({ wallet_topup_failed: ref, r }));
+    return;
+  }
   if (kind === "renew" || kind === "promo") return fulfilItem(kind, tbl, pid, user, ref, plan);
   const ts = Date.now();
   if (kind === "want") {
@@ -111,7 +118,7 @@ async function markPaid(link: string, amount: string, paymentId: string, provide
   const { data: won } = await db.from("pays").update({ data: { ...p, st: "مدفوع", unv: 0, gwId: paymentId, provider, live, paidAt: Date.now() } })
     .eq("id", rec.id).eq("data->>st", String(p.st)).select("id");
   if (!won?.length) return "already";
-  if (p.pid) await fulfil(String(p.kind || "pub"), String(p.pid), String(p.user), rec.id, String(p.tbl || "p"), Number(p.plan) || 0);
+  if (p.pid || p.kind === "topup") await fulfil(String(p.kind || "pub"), String(p.pid), String(p.user), rec.id, String(p.tbl || "p"), Number(p.plan) || 0);
   return "paid";
 }
 
@@ -177,12 +184,22 @@ Deno.serve(async (req) => {
     if (body.action === "init") {
       if (!KEY) return J({ error: "not_configured" }, 503);
       const pid = String(body.pid || "");
-      const kind = ["pin", "want", "promo", "renew"].includes(String(body.kind)) ? String(body.kind) : "pub";
+      const kind = ["pin", "want", "promo", "renew", "topup"].includes(String(body.kind)) ? String(body.kind) : "pub";
       const tbl = ["m", "c"].includes(String(body.tbl)) ? String(body.tbl) : "p";
-      const plan = [5, 10, 30].includes(Number(body.plan)) ? Number(body.plan) : 0;
+      const plan = kind === "topup" ? Math.round(Number(body.pack) || 0) : [5, 10, 30].includes(Number(body.plan)) ? Number(body.plan) : 0;
       let label = "";
       if (kind === "promo" && !plan) return J({ error: "bad_plan" }, 400);
-      if (kind === "promo" || kind === "renew") {
+      if (kind === "topup") {
+        if (!plan) return J({ error: "bad_pack" }, 400);
+        label = `إيجاري · شحن رصيد ${plan}`;
+        const { data: cur } = await db.from("wallets").select("bal").eq("phone", user).maybeSingle();
+        const { data: sc } = await db.from("settings").select("data").eq("id", "main").maybeSingle();
+        const wc = ((sc?.data as any)?.cfg || {}) as Record<string, unknown>;
+        const wmax = numOr(wc.walletMax, 500000), wcap = numOr(wc.walletDayCap, 200000);
+        if ((Number(cur?.bal) || 0) + plan > wmax) return J({ error: "wallet_max", max: wmax }, 409);
+        const { data: tx } = await db.from("wallet_tx").select("delta").eq("phone", user).eq("kind", "topup").gt("ts", Date.now() - 864e5);
+        if ((tx || []).reduce((a: number, x: any) => a + Number(x.delta), 0) + plan > wcap) return J({ error: "wallet_daycap", cap: wcap }, 409);
+      } else if (kind === "promo" || kind === "renew") {
         const table = tbl === "m" ? "market" : tbl === "c" ? "cars" : "props";
         const { data: it } = await db.from(table).select("id,data").eq("id", pid).maybeSingle();
         const idt = (it?.data || {}) as Record<string, unknown>;
@@ -215,6 +232,23 @@ Deno.serve(async (req) => {
       if (amount <= 0) {
         if (kind === "renew") { await fulfilItem(kind, tbl, pid, user, "free", 0); return J({ free: 1 }); }
         return J({ error: "free" }, 400);
+      }
+      if (ji(body.wallet) && kind !== "topup") { // pay from the in-app balance instead of the gateway
+        const wref = "WL" + Date.now() + Math.random().toString(36).slice(2, 6);
+        const rec = { ref: wref, user, amt: amount, gateway: "wallet", kind, pid, tbl, plan, st: "مدفوع", unv: 0, at: new Date().toISOString().slice(0, 10), ts: Date.now(), paidAt: Date.now() };
+        await db.from("pays").insert({ id: wref, data: rec });
+        const { data: mv } = await db.rpc("wallet_move", { p_phone: user, p_delta: -amount, p_kind: "spend", p_ref: wref, p_note: label.slice(0, 100) });
+        if (!mv?.ok) {
+          await db.from("pays").delete().eq("id", wref);
+          return J({ error: mv?.err === "funds" ? "funds" : "wallet_failed", bal: mv?.bal ?? null }, mv?.err === "funds" ? 402 : 500);
+        }
+        try { await fulfil(kind, pid, user, wref, tbl, plan); }
+        catch (e) {
+          await db.rpc("wallet_move", { p_phone: user, p_delta: amount, p_kind: "refund", p_ref: wref, p_note: "استرجاع: فشل التنفيذ" });
+          await db.from("pays").update({ data: { ...rec, st: "فشل وتم الاسترجاع" } }).eq("id", wref);
+          return J({ error: "server", detail: String(e).slice(0, 120) }, 500);
+        }
+        return J({ wallet: 1, paid: 1, ref: wref, amount, bal: mv.bal });
       }
       // reuse an open link for the same listing instead of creating a new one each tap
       const { data: open } = await db.from("pays").select("id,data").eq("data->>pid", pid).eq("data->>kind", kind).eq("data->>plan", String(plan)).eq("data->>st", "بالانتظار").gt("data->>ts", String(Date.now() - 3600e3 * 1.5)).limit(1);
