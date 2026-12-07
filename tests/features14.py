@@ -496,9 +496,29 @@ async def main():
             await wl.evaluate("(()=>{CALLS.length=0;walTop(25000);return 1})()");await wl.wait_for_timeout(300)
             await wl.evaluate("(()=>{const b=document.querySelectorAll('.dlg button');b[1].click();return 1})()");await wl.wait_for_timeout(500)
             ck('المحفظة: الشحن يرسل kind=topup مع الحزمة بدون خيار الرصيد', await wl.evaluate("CALLS.length===1&&CALLS[0][1].kind==='topup'&&CALLS[0][1].pack===25000&&CALLS[0][1].wallet===0"))
+            await wl.evaluate("""(()=>{const d=document.createElement('div');d.id='tmp';d.innerHTML=prAdm();document.body.appendChild(d);$('pr0').value='7000';$('pr1').value='6000';$('pr2').value='11000';$('pr3').value='26000';$('pr4').checked=true;$('pr5').checked=true;prSave();return 1})()""")
+            ck('الإدارة: حفظ أسعار الترويج والتجديد وإيقاف المحفظة', await wl.evaluate("S.cfg.renewPrice===7000&&S.cfg.boost5===6000&&S.cfg.boost10===11000&&S.cfg.boost30===26000&&S.cfg.freeRenew===1&&S.cfg.walletOff===1&&bsP(5)===6000&&rnP()===7000"))
             ck('المحفظة: بطاقة الإدارة تحتوي حقول الحزم والسقوف والمنح', await wl.evaluate("(()=>{const h=walAdm();return ['wk1','wk2','wk3','wg1','wg2','wg3'].every(x=>h.includes('id=\"'+x+'\"'))})()"))
         except Exception:
             ck('سيناريو المحفظة', False, traceback.format_exc()[-700:])
+        sh=await page('')
+        try:
+            await sh.evaluate("""(()=>{const im='https://x.supabase.co/storage/v1/object/public/media/a/1.jpg',now=Date.now();window.save=()=>{};window.RC=[];
+              sb.rpc=async(n,a)=>{RC.push([n,a]);return n==='story_add'?{data:{ok:1,id:'s1'}}:{data:null}};
+              S.me={phone:'07744444444',name:'زبون',role:'user'};LG=false;
+              S.props=[{id:5501,t:'house',st:'a',title:'بيت للايجار',gov:'كركوك',city:'عرفة',price:300000,owner:'07744444444',ok:1,pd:0,photo:im,photos:[im],ts:now}];
+              MK.l=[{id:'22222222-bbbb',u:'07744444444',t:'ثلاجة',p:1000,c:'elec',cd:'g',ar:'',ph:[im],vd:'',ts:now,ex:now+2e9,st:'a'}];MK.ok=1;mkOpen('22222222-bbbb');return 1})()""");await sh.wait_for_timeout(400)
+            ck('الستوري: زر شارك على قصتي بتفاصيل غرض السوق للمالك', await sh.evaluate("!!document.querySelector('button[onclick*=stShareOpen]')&&document.querySelector('button[onclick*=stShareOpen]').getAttribute('onclick').includes('m')"))
+            await sh.evaluate("document.querySelector('button[onclick*=stShareOpen]').click()");await sh.wait_for_timeout(300)
+            ck('الستوري: تظهر معاينة بالصورة ووصف جاهز', await sh.evaluate("!!document.querySelector('#sht .stpv img')&&$('stcp').value.includes('ثلاجة')"))
+            await sh.evaluate("stSend()");await sh.wait_for_timeout(500)
+            ck('الستوري: النشر يرسل story_add برابط صورة الإعلان نفسها بدون رفع', await sh.evaluate("(()=>{const c=RC.find(x=>x[0]==='story_add');return !!c&&c[1].p_url==='https://x.supabase.co/storage/v1/object/public/media/a/1.jpg'&&c[1].p_kind==='i'&&c[1].p_cap.includes('ثلاجة')})()"))
+            await sh.evaluate("(()=>{RC.length=0;const im='https://x.supabase.co/storage/v1/object/public/media/a/1.jpg';S.props=[{id:5501,t:'house',st:'a',title:'بيت للايجار',gov:'كركوك',city:'عرفة',price:300000,owner:'07744444444',ok:1,pd:0,photo:im,photos:[im],ts:Date.now()}];tab='home';detail=5501;draw();return 1})()");await sh.wait_for_timeout(300)
+            ck('الستوري: زر المشاركة بتفاصيل العقار للمالك فقط', await sh.evaluate("!!document.querySelector('button[onclick*=stShareOpen]')"))
+            await sh.evaluate("(()=>{S.me={phone:'07755555555',name:'غريب',role:'user'};draw();return 1})()");await sh.wait_for_timeout(200)
+            ck('الستوري: لا يظهر زر المشاركة لغير المالك', await sh.evaluate("!document.querySelector('button[onclick*=stShareOpen]')"))
+        except Exception:
+            ck('سيناريو مشاركة الإعلان على الستوري', False, traceback.format_exc()[-700:])
         ck('ما في أخطاء JS', not ERR, ERR[:3])
         await br.close()
     srv.terminate()
