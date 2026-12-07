@@ -1,4 +1,4 @@
--- 2026-12-24 DRAFT - NOT APPLIED (story_link). Needs the owner's explicit approval before apply_migration.
+-- 2026-12-24 APPLIED (migration story_link): stories carry an optional validated link to the owner's listing (data.lk); story_feed returns it.
 -- Stories shared from a listing carry a link to it (data.lk = 'p:<props.id>' | 'm:<market.id>' | 'c:<cars.id>').
 -- story_add gets an optional 4th arg p_lk, validated: format + the caller must own that listing. story_feed returns 'lk'.
 -- The old 3-arg story_add is dropped (the new one has a default, so existing 3-arg calls still resolve).
