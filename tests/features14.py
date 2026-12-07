@@ -411,9 +411,8 @@ async def main():
                 if(n==='cars_by')return{data:[]};
                 if(n==='market_set')return{data:{ok:1}};
                 return{data:null}};
-              MK.ok=0;CR.ok=0;MK.l=[];CR.l=[];hxNwA.b=0;S.props=[];S.me={phone:'07744444444',name:'زبون',role:'user'};LG=false;tab='home';detail=null;draw();stLoad(1)})()""");await nw.wait_for_timeout(1200)
-            await nw.evaluate("(()=>{HXI=2;hxGo(2);return 1})()");await nw.wait_for_timeout(300)
-            ck('الرئيسية: داخل المستطيل الأزرق صفوف جديد بالسوق والسيارات (سيارة ثم مستعمل)', await nw.evaluate("document.querySelectorAll('.hxb .hnw button').length===2&&document.querySelector('.hxb .hnw button').classList.contains('c')&&!document.querySelector('#nwr')"))
+              MK.ok=0;CR.ok=0;MK.l=[];CR.l=[];hxNwSec.b=0;S.props=[];S.me={phone:'07744444444',name:'زبون',role:'user'};LG=false;tab='home';detail=null;draw();stLoad(1)})()""");await nw.wait_for_timeout(1200)
+            ck('الرئيسية: بعد بطاقات العقارات تظهر بطاقة سيارات ثم سوق الجمعة', await nw.evaluate("(()=>{const h=[...document.querySelectorAll('#nwr .hxt b')].map(b=>b.textContent.replace(/\\s+/g,' ').trim());return h.length===2&&h[0].includes('سيارات')&&h[1].includes('سوق الجمعة')&&document.querySelectorAll('#nwr .card.cx').length===2&&!document.querySelector('.hxb .hnw')})()"))
             ck('الرئيسية: تنبيه انتهاء الإعلان خلال يومين مع زر تجديد', await nw.evaluate("document.querySelectorAll('#exwr .exb').length===1&&document.querySelector('#exwr .exb button').textContent.includes('جدّد')"))
             await nw.evaluate("(()=>{document.querySelector('#exwr .exb button').click();return 1})()");await nw.wait_for_timeout(500)
             ck('الرئيسية: التجديد يستدعي market_set renew ويخفي التنبيه', await nw.evaluate("__rpc.some(r=>r[0]==='market_set'&&r[1].p_act==='renew'&&r[1].p_id==='m7')&&!document.querySelector('#exwr .exb')"))
