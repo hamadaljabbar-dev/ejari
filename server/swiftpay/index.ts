@@ -190,6 +190,7 @@ Deno.serve(async (req) => {
         if (kind === "promo") {
           const live = table === "props" ? ji(idt.ok) && !ji(idt.pd) : idt.st === "a" && Number(idt.ex) > Date.now();
           if (!live) return J({ error: "not_live" }, 409);
+          if (Number(idt.bs) > Date.now()) return J({ error: "already_boosted" }, 409);
           label = `إيجاري · ترويج إعلان ${plan} يوم #${pid.slice(-6)}`;
         } else label = `إيجاري · تجديد إعلان 25 يوم #${pid.slice(-6)}`;
       } else if (kind === "want") {
