@@ -67,7 +67,7 @@ async def main():
               window.__db=[{id:'11111111-aaaa',title:'عقد إيجار بيت عرفة',kind:'rent',pid:null,pdf_path:'t.pdf',pdf_hash:null,a_phone:'07711111111',b_phone:'07722222222',a_name:null,b_name:null,a_sig:null,b_sig:null,a_at:null,b_at:null,status:'pending',done_at:null,exp:null,created_at:new Date().toISOString()}];
               window.__rpc=[];
               sb={auth:{getSession:async()=>({data:{session:{access_token:'t'}}})},from:t=>({select:()=>({order:()=>Promise.resolve({data:JSON.parse(JSON.stringify(__db))})}),delete:()=>({eq:()=>Promise.resolve({})})}),
-                  rpc:async(n,a)=>{if(n==='story_can')return{data:false};__rpc.push([n,a]);if(n==='sign_contract'){const c=__db[0];c.a_sig=a.p_sig;c.a_name=a.p_name;c.a_at=new Date().toISOString();if(c.b_at){c.status='done';c.done_at=new Date().toISOString();c.exp=new Date(Date.now()+30*864e5).toISOString()}return{data:c}}return{data:null}},
+                  rpc:async(n,a)=>{if(['story_can','market_by','cars_by','market_list','cars_list','story_feed'].includes(n))return{data:null};__rpc.push([n,a]);if(n==='sign_contract'){const c=__db[0];c.a_sig=a.p_sig;c.a_name=a.p_name;c.a_at=new Date().toISOString();if(c.b_at){c.status='done';c.done_at=new Date().toISOString();c.exp=new Date(Date.now()+30*864e5).toISOString()}return{data:c}}return{data:null}},
                   storage:{from:()=>({createSignedUrl:async()=>({data:{signedUrl:location.origin+'/t.pdf'}}),upload:async()=>({error:null}),remove:async()=>({})})}};
               S.me={phone:'07711111111',role:'user',name:'المؤجر'};tab='home';detail=null;F.pt='';})()""")
             await u.evaluate("loadCT()");await W(700)
