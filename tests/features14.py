@@ -418,6 +418,22 @@ async def main():
             ck('الرئيسية: التجديد يستدعي market_set renew ويخفي التنبيه', await nw.evaluate("__rpc.some(r=>r[0]==='market_set'&&r[1].p_act==='renew'&&r[1].p_id==='m7')&&!document.querySelector('#exwr .exb')"))
         except Exception:
             ck('سيناريو شريط السوق وتنبيه الانتهاء', False, traceback.format_exc()[-700:])
+        vw=await page('')
+        try:
+            await vw.evaluate("""(()=>{window.__rpc=[];const im='https://x.supabase.co/storage/v1/object/public/media/a/1.jpg';
+              sb.rpc=async(n,a)=>{window.__rpc.push([n,a]);if(n==='story_viewers')return{data:[{u:'07705020401',ts:Date.now()-120000},{u:'07705020402',ts:Date.now()-3600000}]};return{data:null}};
+              S.props=[];S.me={phone:'07744444444',name:'زبون',role:'user'};LG=false;tab='home';draw();
+              STL=[{id:'s9',u:'07744444444',m:im,k:'i',c:'',ts:Date.now()-1000,ex:Date.now()+1e8,sn:1,vw:2}];stOpen('07744444444');return 1})()""");await vw.wait_for_timeout(400)
+            ck('الستوري: صاحب القصة يشوف زر المشاهدين بعدد المشاهدات', await vw.evaluate("!!document.querySelector('#stv button.stvw')&&document.querySelector('#stv button.stvw').textContent.includes('2')"))
+            await vw.evaluate("(()=>{document.querySelector('#stv button.stvw').click();return 1})()");await vw.wait_for_timeout(500)
+            ck('الستوري: قائمة المشاهدين تُجلب بـ story_viewers وتعرض اثنين', await vw.evaluate("__rpc.some(r=>r[0]==='story_viewers'&&r[1].p_id==='s9')&&document.querySelectorAll('#stvl .stvr').length===2"))
+            await vw.evaluate("(()=>{document.querySelector('#stvl .stx').click();return 1})()");await vw.wait_for_timeout(300)
+            ck('الستوري: إغلاق القائمة يرجع للقصة', await vw.evaluate("!document.querySelector('#stvl')&&!!document.querySelector('#stv')"))
+            await vw.evaluate("(()=>{document.querySelector('#stv button.stvw').click();return 1})()");await vw.wait_for_timeout(500)
+            await vw.evaluate("(()=>{document.querySelector('#stvl .stvr').click();return 1})()");await vw.wait_for_timeout(300)
+            ck('الستوري: الضغط على مشاهد يفتح حسابه', await vw.evaluate("tab==='prof'&&PV==='07705020401'&&!document.querySelector('#stv')"))
+        except Exception:
+            ck('سيناريو مشاهدي الستوري', False, traceback.format_exc()[-700:])
         ck('ما في أخطاء JS', not ERR, ERR[:3])
         await br.close()
     srv.terminate()
