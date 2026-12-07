@@ -154,13 +154,15 @@ files = ['./', './index.html', './manifest.json', './vendor/supabase.js', './ico
 open(f'{OUT}/sw.js', 'w', encoding='utf-8').write('''/* EJARI service worker: works offline, pages update on the next open */
 const V='ejari-''' + VER + '''';
 const CORE=''' + json.dumps(files) + ''';
-self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>Promise.all(CORE.map(u=>c.add(u).catch(()=>{})))))});\nself.addEventListener('message',e=>{if(e.data&&e.data.type==='SKIP_WAITING')self.skipWaiting()});
+self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>Promise.all(CORE.map(u=>c.add(u).catch(()=>{})))))});\nself.addEventListener('message',e=>{if(e.data&&e.data.type==='SKIP_WAITING')self.skipWaiting();if(e.data&&e.data.type==='PREFS')e.waitUntil(caches.open('ejari-prefs').then(c=>c.put('p',new Response(JSON.stringify({s:e.data.s,v:e.data.v})))))});
 self.addEventListener('push',e=>{let d={};try{d=e.data?e.data.json():{}}catch(_){d={body:e.data&&e.data.text()}}
  const scope=self.registration.scope,adm=/^(admin|cs)\\//.test(d.url||''),ic=scope+'icons/'+(adm?(d.url||'').split('/')[0]:'app')+'-192.png';
- e.waitUntil(self.registration.showNotification(d.title||'إيجاري',{body:d.body||'',icon:ic,badge:scope+'icons/app-192.png',tag:d.tag||undefined,renotify:!!d.tag,dir:'rtl',lang:'ar',data:{url:d.url||''}}))});
+ e.waitUntil((async()=>{const o={body:d.body||'',icon:ic,badge:scope+'icons/app-192.png',tag:d.tag||undefined,renotify:!!d.tag,dir:'rtl',lang:'ar',data:{url:d.url||''}};
+  if(/^svo/.test(d.tag||'')){let p={s:1,v:1};try{const r=await caches.open('ejari-prefs').then(c=>c.match('p'));if(r)p=await r.json()}catch(_){}o.requireInteraction=true;o.vibrate=p.v?[600,250,600,250,600,250,600]:[];if(!p.s&&!p.v)o.silent=true}
+  return self.registration.showNotification(d.title||'إيجاري',o)})())});
 self.addEventListener('notificationclick',e=>{e.notification.close();const scope=self.registration.scope,u=new URL((e.notification.data&&e.notification.data.url)||'',scope).href,base=u.split('?')[0];
  e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>{const c=cs.find(c=>c.url.split('?')[0]===base);if(c)return c.navigate(u).then(w=>(w||c).focus()).catch(()=>c.focus());return self.clients.openWindow(u)}))});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&k!=='ejari-prefs').map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);
  const fonts=/fonts\\.(googleapis|gstatic)\\.com$/.test(u.hostname)||u.hostname==='cdn.jsdelivr.net';if(u.origin!==location.origin&&!fonts)return;
  if(r.mode==='navigate'){e.respondWith(fetch(r).then(res=>{const c=res.clone();caches.open(V).then(x=>x.put(r,c));return res}).catch(()=>caches.match(r,{ignoreSearch:true}).then(m=>m||caches.match('./index.html'))));return}
