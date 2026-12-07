@@ -512,13 +512,21 @@ async def main():
             await sh.evaluate("document.querySelector('button[onclick*=stShareOpen]').click()");await sh.wait_for_timeout(300)
             ck('الستوري: تظهر معاينة بالصورة ووصف جاهز', await sh.evaluate("!!document.querySelector('#sht .stpv img')&&$('stcp').value.includes('ثلاجة')"))
             await sh.evaluate("stSend()");await sh.wait_for_timeout(500)
-            ck('الستوري: النشر يرسل story_add برابط صورة الإعلان نفسها بدون رفع', await sh.evaluate("(()=>{const c=RC.find(x=>x[0]==='story_add');return !!c&&c[1].p_url==='https://x.supabase.co/storage/v1/object/public/media/a/1.jpg'&&c[1].p_kind==='i'&&c[1].p_cap.includes('ثلاجة')})()"))
+            ck('الستوري: النشر يرسل story_add برابط صورة الإعلان نفسها بدون رفع', await sh.evaluate("(()=>{const c=RC.find(x=>x[0]==='story_add');return !!c&&c[1].p_url==='https://x.supabase.co/storage/v1/object/public/media/a/1.jpg'&&c[1].p_kind==='i'&&c[1].p_cap.includes('ثلاجة')&&c[1].p_lk==='m:22222222-bbbb'})()"))
             await sh.evaluate("(()=>{RC.length=0;const im='https://x.supabase.co/storage/v1/object/public/media/a/1.jpg';S.props=[{id:5501,t:'house',st:'a',title:'بيت للايجار',gov:'كركوك',city:'عرفة',price:300000,owner:'07744444444',ok:1,pd:0,photo:im,photos:[im],ts:Date.now()}];tab='home';detail=5501;draw();return 1})()");await sh.wait_for_timeout(300)
             ck('الستوري: زر المشاركة بتفاصيل العقار للمالك فقط', await sh.evaluate("!!document.querySelector('button[onclick*=stShareOpen]')"))
             await sh.evaluate("(()=>{S.me={phone:'07755555555',name:'غريب',role:'user'};draw();return 1})()");await sh.wait_for_timeout(200)
             ck('الستوري: لا يظهر زر المشاركة لغير المالك', await sh.evaluate("!document.querySelector('button[onclick*=stShareOpen]')"))
         except Exception:
             ck('سيناريو مشاركة الإعلان على الستوري', False, traceback.format_exc()[-700:])
+        nt2=await page('')
+        try:
+            await nt2.evaluate("""(()=>{window.save=()=>{};S.props=[];S.me={phone:'07744444444',name:'زبون',role:'user'};LG=false;S.nt=[{id:'n1',k:'wt',to:'07744444444',from:'support',pid:'',t:'25000',ts:Date.now()}];tab='notif';detail=null;draw();return 1})()""");await nt2.wait_for_timeout(300)
+            ck('الإشعارات: شحن الرصيد يظهر ويفتح رصيدي', await nt2.evaluate("(()=>{const r=document.querySelector('#app .nr[data-k=\"wt\"]');if(!r||!r.innerText.includes('شحن'))return false;r.click();return tab==='wal'})()"))
+            await nt2.evaluate("""(()=>{window.RC=[];sb.rpc=async(n,a)=>{RC.push(n);return {data:null}};STL=[{id:'s9',u:'07705020400',m:'https://x.supabase.co/storage/v1/object/public/media/a/1.jpg',k:'i',c:'ثلاجة',ts:Date.now(),ex:Date.now()+9e6,sn:0,lk:'p:5501'}];S.props=[{id:5501,t:'house',st:'a',title:'بيت',gov:'كركوك',city:'عرفة',price:1,owner:'07705020400',ok:1,pd:0,ts:Date.now()}];tab='home';detail=null;draw();stOpen('07705020400');return 1})()""");await nt2.wait_for_timeout(300)
+            ck('الستوري: زر شوف الإعلان يفتح الإعلان المرتبط', await nt2.evaluate("(()=>{const b=document.querySelector('#stv button[onclick*=stGoItem]');if(!b)return false;b.click();return !document.querySelector('#stv')&&String(detail)==='5501'})()"))
+        except Exception:
+            ck('سيناريو إشعار الشحن ورابط الستوري', False, traceback.format_exc()[-700:])
         ck('ما في أخطاء JS', not ERR, ERR[:3])
         await br.close()
     srv.terminate()

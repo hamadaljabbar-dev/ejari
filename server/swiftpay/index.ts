@@ -78,6 +78,7 @@ async function fulfil(kind: string, pid: string, user: string, ref: string, tbl 
   if (kind === "topup") {
     const { data: r } = await db.rpc("wallet_move", { p_phone: user, p_delta: plan, p_kind: "topup", p_ref: ref, p_note: "شحن رصيد" });
     if (!r?.ok) console.log(JSON.stringify({ wallet_topup_failed: ref, r }));
+    else if (!r.dup) await db.from("notifs").insert({ id: crypto.randomUUID(), data: { k: "wt", to: user, from: "support", pid: "", t: String(plan), ts: Date.now() } });
     return;
   }
   if (kind === "renew" || kind === "promo") return fulfilItem(kind, tbl, pid, user, ref, plan);
