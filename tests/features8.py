@@ -22,7 +22,7 @@ async def main():
         ctx.set_default_timeout(8000)
         u=await ctx.new_page();u.on('pageerror',lambda e:ERR.append(str(e)))
         await u.goto(B);await u.wait_for_timeout(900)
-        await u.evaluate("(()=>{localStorage.setItem('ejari_ob','1');localStorage.setItem('ejari_tour2','1')})()");await u.reload();await u.wait_for_timeout(1000)
+        await u.evaluate("(()=>{localStorage.setItem('ejari_ob','1');localStorage.setItem('ejari_tour2','1')})()");await u.reload();await u.wait_for_timeout(1000);await u.evaluate("WOFF=1")
         W=lambda ms=500:u.wait_for_timeout(ms)
         try:
             await u.evaluate("""(()=>{S.me={phone:'07799999999',role:'user',name:'مالك'};window.alert=m=>{window.__al=m};window.__ask=null;window.ask=async q=>{window.__ask=q;return window.__askR!==false};
