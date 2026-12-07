@@ -35,11 +35,13 @@ function safeEq(a: string, b: string) {
 const ji = (v: unknown) => (v === 1 || v === "1" || v === true ? 1 : 0);
 
 const numOr = (v: unknown, d: number) => (v === undefined || v === null || v === "" || isNaN(Number(v)) ? d : Math.max(0, Math.round(Number(v))));
-async function priceFor(kind: string, promoCode: string) {
+async function priceFor(kind: string, promoCode: string, plan = 0) {
   const { data: s } = await db.from("settings").select("data").eq("id", "main").maybeSingle();
   const cfg = (s?.data?.cfg || {}) as Record<string, unknown>;
   if (kind === "pin") return numOr(cfg.pinPrice, 25000);
   if (kind === "want") return numOr(cfg.wantPrice, 1000);
+  if (kind === "renew") return cfg.freeRenew ? 0 : numOr(cfg.renewPrice, 5000);
+  if (kind === "promo") return plan === 5 ? numOr(cfg.boost5, 5000) : plan === 10 ? numOr(cfg.boost10, 10000) : plan === 30 ? numOr(cfg.boost30, 25000) : 0;
   if (cfg.freePub) return 0;
   const base = typeof cfg.price === "number" ? cfg.price : 5000;
   if (!promoCode) return base;
@@ -51,7 +53,27 @@ async function priceFor(kind: string, promoCode: string) {
 }
 
 // what a confirmed payment unlocks
-async function fulfil(kind: string, pid: string, user: string, ref: string) {
+const DAY25 = 25 * 864e5;
+async function fulfilItem(kind: string, tbl: string, pid: string, user: string, ref: string, plan: number) {
+  const ts = Date.now();
+  const table = tbl === "m" ? "market" : tbl === "c" ? "cars" : "props";
+  const { data: row } = await db.from(table).select("id,data").eq("id", pid).maybeSingle();
+  if (!row) return;
+  const d = row.data as Record<string, unknown>;
+  const upd: Record<string, unknown> = {};
+  if (kind === "renew") {
+    if (table === "props") upd.rn = ts; else { upd.ex = ts + DAY25; upd.st = "a"; }
+    upd.xn = "";
+  } else {
+    const cur = Math.max(ts, Number(d.bs) || 0);
+    upd.bs = cur + plan * 864e5;
+  }
+  await db.from(table).update({ data: { ...d, ...upd } }).eq("id", row.id);
+  await db.from("notifs").insert({ id: crypto.randomUUID(), data: { k: kind === "renew" ? "rn" : "bp", to: user, from: "support", pid, t: String(d.title || d.t || d.mk || "").slice(0, 60), ts } });
+}
+
+async function fulfil(kind: string, pid: string, user: string, ref: string, tbl = "p", plan = 0) {
+  if (kind === "renew" || kind === "promo") return fulfilItem(kind, tbl, pid, user, ref, plan);
   const ts = Date.now();
   if (kind === "want") {
     const { data: w } = await db.from("wants").select("id,data").eq("id", pid).maybeSingle();
@@ -89,7 +111,7 @@ async function markPaid(link: string, amount: string, paymentId: string, provide
   const { data: won } = await db.from("pays").update({ data: { ...p, st: "مدفوع", unv: 0, gwId: paymentId, provider, live, paidAt: Date.now() } })
     .eq("id", rec.id).eq("data->>st", String(p.st)).select("id");
   if (!won?.length) return "already";
-  if (p.pid) await fulfil(String(p.kind || "pub"), String(p.pid), String(p.user), rec.id);
+  if (p.pid) await fulfil(String(p.kind || "pub"), String(p.pid), String(p.user), rec.id, String(p.tbl || "p"), Number(p.plan) || 0);
   return "paid";
 }
 
@@ -155,9 +177,22 @@ Deno.serve(async (req) => {
     if (body.action === "init") {
       if (!KEY) return J({ error: "not_configured" }, 503);
       const pid = String(body.pid || "");
-      const kind = ["pin", "want"].includes(String(body.kind)) ? String(body.kind) : "pub";
+      const kind = ["pin", "want", "promo", "renew"].includes(String(body.kind)) ? String(body.kind) : "pub";
+      const tbl = ["m", "c"].includes(String(body.tbl)) ? String(body.tbl) : "p";
+      const plan = [5, 10, 30].includes(Number(body.plan)) ? Number(body.plan) : 0;
       let label = "";
-      if (kind === "want") {
+      if (kind === "promo" && !plan) return J({ error: "bad_plan" }, 400);
+      if (kind === "promo" || kind === "renew") {
+        const table = tbl === "m" ? "market" : tbl === "c" ? "cars" : "props";
+        const { data: it } = await db.from(table).select("id,data").eq("id", pid).maybeSingle();
+        const idt = (it?.data || {}) as Record<string, unknown>;
+        if (!it || (idt.owner ?? idt.u) !== user) return J({ error: "not_found" }, 404);
+        if (kind === "promo") {
+          const live = table === "props" ? ji(idt.ok) && !ji(idt.pd) : idt.st === "a" && Number(idt.ex) > Date.now();
+          if (!live) return J({ error: "not_live" }, 409);
+          label = `إيجاري · ترويج إعلان ${plan} يوم #${pid.slice(-6)}`;
+        } else label = `إيجاري · تجديد إعلان 25 يوم #${pid.slice(-6)}`;
+      } else if (kind === "want") {
         const { data: w } = await db.from("wants").select("id,data").eq("id", pid).maybeSingle();
         const wd = (w?.data || {}) as Record<string, unknown>;
         if (!w || wd.u !== user) return J({ error: "not_found" }, 404);
@@ -175,10 +210,13 @@ Deno.serve(async (req) => {
       const { count: recent } = await db.from("pays").select("id", { count: "exact", head: true })
         .eq("data->>user", user).gt("data->>ts", String(Date.now() - 3600e3));
       if ((recent || 0) >= 6) return J({ error: "rate" }, 429);
-      const amount = await priceFor(kind, kind === "pub" ? String(body.promo || "").trim() : "");
-      if (amount <= 0) return J({ error: "free" }, 400);
+      const amount = await priceFor(kind, kind === "pub" ? String(body.promo || "").trim() : "", plan);
+      if (amount <= 0) {
+        if (kind === "renew") { await fulfilItem(kind, tbl, pid, user, "free", 0); return J({ free: 1 }); }
+        return J({ error: "free" }, 400);
+      }
       // reuse an open link for the same listing instead of creating a new one each tap
-      const { data: open } = await db.from("pays").select("id,data").eq("data->>pid", pid).eq("data->>kind", kind).eq("data->>st", "بالانتظار").gt("data->>ts", String(Date.now() - 3600e3 * 1.5)).limit(1);
+      const { data: open } = await db.from("pays").select("id,data").eq("data->>pid", pid).eq("data->>kind", kind).eq("data->>plan", String(plan)).eq("data->>st", "بالانتظار").gt("data->>ts", String(Date.now() - 3600e3 * 1.5)).limit(1);
       if (open?.[0] && String((open[0].data as Record<string, unknown>).amt) === String(amount) && (open[0].data as Record<string, unknown>).url) {
         const o = open[0].data as Record<string, unknown>;
         return J({ url: o.url, ref: open[0].id, amount });
@@ -211,7 +249,7 @@ Deno.serve(async (req) => {
       const ref = "SP" + Date.now() + Math.random().toString(36).slice(2, 6);
       await db.from("pays").insert({
         id: ref,
-        data: { ref, user, amt: amount, gateway: "swiftpay", kind, pid, link: String(link.id), url: payUrl, st: "بالانتظار", unv: 1,
+        data: { ref, user, amt: amount, gateway: "swiftpay", kind, pid, tbl, plan, link: String(link.id), url: payUrl, st: "بالانتظار", unv: 1,
           at: new Date().toISOString().slice(0, 10), ts: Date.now() },
       });
       return J({ url: payUrl, ref, amount });
