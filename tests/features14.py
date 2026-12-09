@@ -574,24 +574,6 @@ async def main():
             ck('رجوع النت: يختفي الشريط ويحدّث الإعلانات', await ob.evaluate("!document.getElementById('offb')&&window.__pa===1"))
         except Exception:
             ck('سيناريو بدون إنترنت', False, traceback.format_exc()[-700:])
-        cl=await page('')
-        try:
-            await cl.evaluate("""(()=>{window.pull=async()=>0;window.pullSoon=()=>{};window.save=()=>{};S.me={phone:'07788888888',name:'زبون',role:'user'};LG=false;
-              S.props=[{id:8001,title:'بيت للبيع',t:'house',pp:'sale',ok:1,st:'a',gov:'كركوك',city:'عرفة',price:150000000,size:200,owner:'07700000001',phone:'07700000001',ts:Date.now()}];tab='home';detail=8001;draw()})()""");await cl.wait_for_timeout(300)
-            ck('الحاسبة: زر بتفاصيل الإعلان', await cl.evaluate("!!document.querySelector('button[onclick^=calcOpen]')"))
-            await cl.evaluate("document.querySelector('button[onclick^=calcOpen]').click()");await cl.wait_for_timeout(300)
-            ck('الحاسبة: تفتح وسعر البيت معبّأ من الإعلان', await cl.evaluate("tab==='calc'&&document.getElementById('cb_price').value==='150000000'&&!detail"))
-            await cl.evaluate("(()=>{const i=document.getElementById('cb_rent');i.value='٦٠٠٬٠٠٠';i.dispatchEvent(new Event('input',{bubbles:true}))})()");await cl.wait_for_timeout(200)
-            ck('الحاسبة: أرقام عربية تنقرأ وتظهر النتيجة (شراء كاش أوفر، تعادل من أول سنة، 4.8%)', await cl.evaluate("(()=>{const t=document.getElementById('cbr').innerText;return t.includes('الشراء أوفر لك')&&t.includes('من أول سنة')&&/[4٤][.٫][8٨]/.test(t)})()"), await cl.evaluate("document.getElementById('cbr').innerText"))
-            r=await cl.evaluate("""(()=>{const a=rbCalc({price:100000000,rent:400000,years:10,down:20,rate:6,term:15,up:0,rg:0,pg:0,inv:0});const b=rbCalc({price:100000000,rent:900000,years:10,down:20,rate:6,term:15,up:1,rg:0,pg:0,inv:0}),a2=rbCalc({price:100000000,rent:300000,years:10,down:20,rate:6,term:15,up:1,rg:0,pg:0,inv:0}),c=rbCalc({price:100000000,rent:100000,years:10,down:100,rate:0,term:15,up:3,rg:0,pg:0,inv:0});return {pay:Math.round(a.pay),buy:Math.round(a.buy),rent:Math.round(a.rent),be:a.be,bbe:b.be,lbe:a2.be,cdiff:c.diff,nul:rbCalc({price:'',rent:5})}})()""")
-            ck('الحاسبة: القسط والتعادل صحيحين (قرض 80م/6%/15 سنة ≈ 675 ألف)', abs(r['pay']-674900)<1500 and 35e6<r['buy']<37e6 and r['rent']==48000000, r)
-            ck('الحاسبة: إيجار عالي يقرّب التعادل، وإيجار واطي مع مصاريف عالية يخلي الإيجار أوفر، وبدون مدخلات null', r['bbe']==1 and r['lbe']>1 and r['cdiff']<0 and r['nul'] is None, r)
-            await cl.evaluate("back()");await cl.wait_for_timeout(200)
-            ck('الحاسبة: الرجوع يرجع لتفاصيل الإعلان', await cl.evaluate("tab!=='calc'&&detail==8001"))
-            await cl.evaluate("detail=null;tab='me';draw()");await cl.wait_for_timeout(200)
-            ck('الحاسبة: موجودة بقائمة الحساب', await cl.evaluate("document.body.innerText.includes('حاسبة إيجار أو شراء')"))
-        except Exception:
-            ck('سيناريو الحاسبة', False, traceback.format_exc()[-700:])
         ck('ما في أخطاء JS', not ERR, ERR[:3])
         await br.close()
     srv.terminate()

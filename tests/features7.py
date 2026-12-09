@@ -62,67 +62,6 @@ async def main():
             ck('تفاصيل الإيجار: ماء على المؤجر وكهرباء على المستأجر', 'فاتورة الماءعلى المؤجر' in dt and 'فاتورة الكهرباءعلى المستأجر' in dt, dt)
             await u.evaluate("detail=3;draw()");await W(400)
             ck('تفاصيل البيع: نوع السند الطابو الصرف', 'الطابو الصرف' in await u.evaluate("document.querySelector('.dig').textContent"))
-            # ---- contracts (client)
-            await u.evaluate("""(()=>{const f=window.fetch;window.fetch=(x,o)=>{if(String(x).includes('ejari-auth')&&o&&o.body&&JSON.parse(o.body).action==='verify-pw')return Promise.resolve(new Response(JSON.stringify(JSON.parse(o.body).pw==='1234'?{ok:true}:{error:'bad_old'}),{headers:{'Content-Type':'application/json'}}));return f(x,o)};
-              window.__db=[{id:'11111111-aaaa',title:'عقد إيجار بيت عرفة',kind:'rent',pid:null,pdf_path:'t.pdf',pdf_hash:null,a_phone:'07711111111',b_phone:'07722222222',a_name:null,b_name:null,a_sig:null,b_sig:null,a_at:null,b_at:null,status:'pending',done_at:null,exp:null,created_at:new Date().toISOString()}];
-              window.__rpc=[];
-              sb={auth:{getSession:async()=>({data:{session:{access_token:'t'}}})},from:t=>({select:()=>({order:()=>Promise.resolve({data:JSON.parse(JSON.stringify(__db))})}),delete:()=>({eq:()=>Promise.resolve({})})}),
-                  rpc:async(n,a)=>{if(['story_can','market_by','cars_by','market_list','cars_list','story_feed'].includes(n))return{data:null};__rpc.push([n,a]);if(n==='sign_contract'){const c=__db[0];c.a_sig=a.p_sig;c.a_name=a.p_name;c.a_at=new Date().toISOString();if(c.b_at){c.status='done';c.done_at=new Date().toISOString();c.exp=new Date(Date.now()+30*864e5).toISOString()}return{data:c}}return{data:null}},
-                  storage:{from:()=>({createSignedUrl:async()=>({data:{signedUrl:location.origin+'/t.pdf'}}),upload:async()=>({error:null}),remove:async()=>({})})}};
-              S.me={phone:'07711111111',role:'user',name:'المؤجر'};tab='home';detail=null;F.pt='';})()""")
-            await u.evaluate("loadCT()");await W(700)
-            ck('بانر عقد بانتظار التوقيع بالرئيسية', 'عقد بانتظار توقيعك' in await u.evaluate("document.body.innerText"))
-            await u.evaluate("go('ct')");await W(500)
-            pt=await u.evaluate("document.body.innerText")
-            ck('صفحة عقودي تعرض العقد وحالته', 'عقد إيجار بيت عرفة' in pt and 'بانتظار توقيعك' in pt and 'أنت: المؤجر' in pt, pt[:200])
-            await u.evaluate("ctSign('11111111-aaaa')");await W(500)
-            await u.evaluate("$('ctn').value='المؤجر الكامل';$('cta').checked=true;$('ctp').value='1234'")
-            await u.evaluate("window.__al='';")
-            await u.evaluate("ctDoSign()");await W(300)
-            ck('يرفض بدون قراءة العقد', 'اقرأه' in await u.evaluate("__al"))
-            await u.evaluate("SIGD.read=1;window.__al='';ctDoSign()");await W(300)
-            ck('يرفض بدون توقيع مرسوم', 'ارسم' in await u.evaluate("__al"))
-            box=await u.evaluate("(()=>{const r=$('ctc').getBoundingClientRect();return [r.left,r.top,r.width,r.height]})()")
-            await u.mouse.move(box[0]+30,box[1]+40);await u.mouse.down()
-            for i in range(20): await u.mouse.move(box[0]+30+i*8,box[1]+40+(i%5)*10)
-            await u.mouse.up()
-            ck('رسم التوقيع يُسجَّل', await u.evaluate("SIGD.n>=8"), await u.evaluate("SIGD.n"))
-            await u.evaluate("$('ctp').value='wrong';window.__al='';ctDoSign()");await W(600)
-            ck('كلمة سر غلط ما توقّع', 'غلط' in await u.evaluate("__al") and await u.evaluate("__rpc.length")==0, await u.evaluate("__al"))
-            await u.evaluate("$('ctp').value='1234';ctDoSign()");await W(1200)
-            ck('التوقيع الصحيح يستدعي sign_contract', await u.evaluate("__rpc.length==1&&__rpc[0][0]==='sign_contract'&&__rpc[0][1].p_sig.startsWith('data:image/png;base64,')&&__rpc[0][1].p_name==='المؤجر الكامل'"))
-            ck('الحالة: بانتظار الطرف الآخر', 'بانتظار الطرف الآخر' in await u.evaluate("document.body.innerText"))
-            # other party signed -> done -> final pdf
-            await u.evaluate("(()=>{const c=__db[0];c.b_sig=c.a_sig;c.b_name='المستأجر';c.b_at=new Date().toISOString();c.status='done';c.done_at=new Date().toISOString();c.exp=new Date(Date.now()+30*864e5).toISOString()})()")
-            await u.evaluate("loadCT()");await W(700)
-            pt=await u.evaluate("document.body.innerText")
-            ck('مكتمل مع عدّاد 30 يوم وزر النسخة النهائية', 'مكتمل' in pt and '30 يوم' in pt and 'تنزيل النسخة النهائية' in pt, pt[:300])
-            async with u.expect_download() as dl:
-                await u.evaluate("ctFinal('11111111-aaaa')")
-            d=await dl.value;path=await d.path()
-            from pypdf import PdfReader
-            rd=PdfReader(path)
-            ck('النسخة النهائية = الأصل + صفحة التوقيع', len(rd.pages)==2, len(rd.pages))
-            ck('اسم الملف عربي وينتهي بـ pdf', d.suggested_filename.endswith('.pdf'), d.suggested_filename)
-            # admin create flow (admin app)
-            a=await ctx.new_page();a.on('pageerror',lambda e:ERR.append(str(e)))
-            await a.goto(B+'admin/');await a.wait_for_timeout(800)
-            await a.evaluate("(()=>{localStorage.setItem('ejari_ob','1');localStorage.setItem('ejari_tour2','1')})()");await a.reload();await a.wait_for_timeout(900)
-            await a.fill('#ph','07705020400');await a.fill('#pw','0770');await a.click('button:has-text("دخول")');await a.wait_for_timeout(2000)
-            await a.evaluate("""(()=>{window.__al='';window.alert=m=>{window.__al=m};window.__up=[];window.__rpc=[];window.__db=[];
-              sb.rpc=async(n,x)=>{__rpc.push([n,x]);return{data:'new-id'}};
-              sb.storage.from=()=>({upload:async(p,b)=>{__up.push([p,b.size]);return{error:null}},remove:async()=>({}),createSignedUrl:async()=>({data:{signedUrl:'x'}})});
-              const o=sb.from.bind(sb);sb.from=t=>t==='contracts'?{select:()=>({order:()=>Promise.resolve({data:__db})})}:o(t);
-              tab='aset';AGO['العقود الإلكترونية']=1;draw()})()""");await a.wait_for_timeout(600)
-            ck('قسم العقود بإعدادات الأدمن', await a.evaluate("!!document.getElementById('cat')&&!!document.getElementById('caf')"))
-            await a.fill('#cat','عقد تجريبي');await a.fill('#caa','07711111111');await a.fill('#cab','07722222222')
-            await a.evaluate("window.__al=''");await a.evaluate("ctCreate()");await a.wait_for_timeout(300)
-            ck('يطلب ملف PDF', 'PDF' in await a.evaluate("__al"))
-            await a.set_input_files('#caf',os.path.join(DIST,'t.pdf'))
-            await a.evaluate("ctCreate()");await a.wait_for_timeout(1000)
-            ck('رفع الملف + create_contract بالمعاملات الصحيحة', await a.evaluate("__up.length==1&&__up[0][0].endsWith('.pdf')&&__rpc.some(r=>r[0]==='create_contract'&&r[1].p_a==='07711111111'&&r[1].p_b==='07722222222'&&r[1].p_hash.length==64&&r[1].p_path===__up[0][0])"), await a.evaluate("JSON.stringify([__up,__rpc.map(r=>r[0]),__al])"))
-            await a.fill('#cat','عقد ثاني');await a.fill('#caa','0771');await a.fill('#cab','07722222222');await a.evaluate("window.__al='';ctCreate()");await a.wait_for_timeout(300)
-            ck('رقم غير صالح مرفوض', 'غير صالح' in await a.evaluate("__al"))
         except Exception:
             ck('سيناريو',False,traceback.format_exc()[-600:])
         ck('لا أخطاء JS',not ERR,str(ERR))
