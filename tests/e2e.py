@@ -226,7 +226,7 @@ async def main():
         try:
             await u.evaluate("go('me')"); await W(u, 500)
             mt = await u.inner_text('#app')
-            ck('rewards', '«كود نشر مجاني» و«ادعُ صديقاً» ظاهرين بحسابي', 'كود نشر مجاني' in mt and 'ادعُ صديقاً' in mt)
+            ck('rewards', '«تخفيض بالفيديو» و«ادعُ صديقاً» ظاهرين بحسابي', 'تخفيض بالفيديو' in mt and 'ادعُ صديقاً' in mt)
             await a.evaluate("tab='aset';AGO['إعدادات التطبيق']=1;draw()"); await W(a, 500)
             await a.click('.mr:has-text("النشر مجاني")'); await W(a, 1500)
             ck('free', 'المدير يطفي النشر المجاني', await db(a, "D.tables.settings[0].data.cfg.freePub") == 0)

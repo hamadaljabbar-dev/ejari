@@ -148,10 +148,7 @@ async def main():
             uid1 = await u.evaluate("S.me.uid")
             await logout(u)
             await signup(u, 'مدعو', '07744444444', '444444', inv='EJ' + str(uid1))
-            ck('invite', 'المدعو يحصل رصيد نشر مجاني', await u.evaluate("S.me.credit") == 1, await u.evaluate("S.me.credit"))
-            ck('invite', 'الداعي يحصل رصيد نشر مجاني', await db(u, f"D.tables.profiles.find(r=>r.phone==='{U1}').data.credit") >= 1)
-            await publish(u, 'نشر برصيد الدعوة', 300000)
-            ck('invite', 'استخدام رصيد الدعوة ينقص الرصيد', await db(u, "D.tables.profiles.find(r=>r.phone==='07744444444').data.credit") == 0, await db(u, "D.tables.profiles.find(r=>r.phone==='07744444444').data.credit"))
+            ck('invite', 'التسجيل بكود دعوة ينجح (المكافأة تصير من السيرفر بالمحفظة)', await u.evaluate("!!S.me&&S.me.phone==='07744444444'"))
         except Exception:
             ck('promo', 'سيناريو البرومو والدعوة', False, traceback.format_exc()[-300:])
 

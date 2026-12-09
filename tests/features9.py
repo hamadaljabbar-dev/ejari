@@ -136,7 +136,7 @@ async def main():
             ck('البحث المحفوظ: أقل سعر وأقل مساحة (مطابقة + اسم البحث)', r[:6] == [1, 1, True, 1, True, 1] and 'أقل سعر' in r[6] and '100 م²' in r[6], r)
         except Exception: traceback.print_exc(); ck('saved search exception', False)
         try:
-            await u.evaluate("EA.code='EJTEST1';detail=null;NP=0;tab='earn';draw()"); await u.wait_for_timeout(500)
+            await u.evaluate("S.me={phone:'07711111111',name:'ت',role:'user'};EA.code='EJTEST1';detail=null;NP=0;tab='earn';draw()"); await u.wait_for_timeout(500)
             n0 = await u.evaluate("document.querySelectorAll('.scxc').length")
             bb = await u.evaluate("(()=>{const r=document.querySelector('.scxc').getBoundingClientRect();return [r.x,r.y,r.width,r.height]})()")
             await u.mouse.move(bb[0]+4, bb[1]+8); await u.mouse.down()
