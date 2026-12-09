@@ -120,6 +120,7 @@ async function markPaid(link: string, amount: string, paymentId: string, provide
     .eq("id", rec.id).eq("data->>st", String(p.st)).select("id");
   if (!won?.length) return "already";
   if (p.pid || p.kind === "topup") await fulfil(String(p.kind || "pub"), String(p.pid), String(p.user), rec.id, String(p.tbl || "p"), Number(p.plan) || 0);
+  if (p.vref) await db.rpc("vid_confirm", { p_ref: String(p.vref) });
   return "paid";
 }
 
@@ -229,14 +230,25 @@ Deno.serve(async (req) => {
       const { count: recent } = await db.from("pays").select("id", { count: "exact", head: true })
         .eq("data->>user", user).gt("data->>ts", String(Date.now() - 3600e3));
       if ((recent || 0) >= 6) return J({ error: "rate" }, 429);
-      const amount = await priceFor(kind, kind === "pub" ? String(body.promo || "").trim() : "", plan);
+      // video discount code (EJV-XXXXXX): issued by vid_claim, valid 24h, single use. Reserved now, confirmed when the payment is fulfilled.
+      const rawPromo = String(body.promo || "").trim(), vcode = String(body.vcode || (/^EJV-/i.test(rawPromo) ? rawPromo : "")).trim().toUpperCase();
+      let amount = await priceFor(kind, kind === "pub" && !/^EJV-/i.test(rawPromo) ? rawPromo : "", plan);
+      let vref = "";
+      if (vcode && kind !== "topup" && amount > 0) {
+        if (!/^EJV-[A-Z0-9]{6}$/.test(vcode)) return J({ error: "bad_code" }, 400);
+        const vr = `${kind}:${pid}:${plan}`;
+        const { data: rv } = await db.rpc("vid_reserve", { p_code: vcode, p_phone: user, p_ref: vr });
+        if (!rv?.ok) return J({ error: "bad_code" }, 400);
+        amount = Math.max(1, Math.round(amount * (100 - Number(rv.pct)) / 100));
+        vref = vr;
+      }
       if (amount <= 0) {
         if (kind === "renew") { await fulfilItem(kind, tbl, pid, user, "free", 0); return J({ free: 1 }); }
         return J({ error: "free" }, 400);
       }
       if (ji(body.wallet) && kind !== "topup") { // pay from the in-app balance instead of the gateway
         const wref = "WL" + Date.now() + Math.random().toString(36).slice(2, 6);
-        const rec = { ref: wref, user, amt: amount, gateway: "wallet", kind, pid, tbl, plan, st: "مدفوع", unv: 0, at: new Date().toISOString().slice(0, 10), ts: Date.now(), paidAt: Date.now() };
+        const rec = { ref: wref, user, amt: amount, gateway: "wallet", kind, pid, tbl, plan, vref, st: "مدفوع", unv: 0, at: new Date().toISOString().slice(0, 10), ts: Date.now(), paidAt: Date.now() };
         await db.from("pays").insert({ id: wref, data: rec });
         const { data: mv } = await db.rpc("wallet_move", { p_phone: user, p_delta: -amount, p_kind: "spend", p_ref: wref, p_note: label.slice(0, 100) });
         if (!mv?.ok) {
@@ -249,6 +261,7 @@ Deno.serve(async (req) => {
           await db.from("pays").update({ data: { ...rec, st: "فشل وتم الاسترجاع" } }).eq("id", wref);
           return J({ error: "server", detail: String(e).slice(0, 120) }, 500);
         }
+        if (vref) await db.rpc("vid_confirm", { p_ref: vref });
         return J({ wallet: 1, paid: 1, ref: wref, amount, bal: mv.bal });
       }
       // reuse an open link for the same listing instead of creating a new one each tap
@@ -285,7 +298,7 @@ Deno.serve(async (req) => {
       const ref = "SP" + Date.now() + Math.random().toString(36).slice(2, 6);
       await db.from("pays").insert({
         id: ref,
-        data: { ref, user, amt: amount, gateway: "swiftpay", kind, pid, tbl, plan, link: String(link.id), url: payUrl, st: "بالانتظار", unv: 1,
+        data: { ref, user, amt: amount, gateway: "swiftpay", kind, pid, tbl, plan, vref, link: String(link.id), url: payUrl, st: "بالانتظار", unv: 1,
           at: new Date().toISOString().slice(0, 10), ts: Date.now() },
       });
       return J({ url: payUrl, ref, amount });

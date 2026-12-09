@@ -203,13 +203,14 @@ Deno.serve(async (req) => {
       if (!name) return fail("no_name");
       if (phone === OWNER || await byPhone(phone)) return fail("exists");
       if (!(await checkOtp(phone, "signup", String(b.code || "")))) return fail("bad_code");
-      let credit = 0, inv: string | undefined;
+      let inv: string | undefined;
       const code = String(b.inv || "").trim().toUpperCase();
       if (code.startsWith("EJ")) {
         const ip = await resolve(code.slice(2));
-        if (ip) { credit = 1; inv = ip.phone; await setData(ip, { credit: (Number(ip.data.credit) || 0) + 1 }); }
+        if (ip) { inv = ip.phone; }
       }
-      await createAccount(phone, pw, { name, credit, inv });
+      await createAccount(phone, pw, { name, inv });
+      if (inv) { const { error: ie } = await admin.rpc("invite_reward", { p_inviter: inv, p_invitee: phone }); if (ie) console.log(JSON.stringify({ invite_reward_failed: ie.message })); }
       return json({ session: await session(phone, pw) });
     }
 
