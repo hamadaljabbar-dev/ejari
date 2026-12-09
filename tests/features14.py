@@ -519,6 +519,24 @@ async def main():
             ck('الستوري: لا يظهر زر المشاركة لغير المالك', await sh.evaluate("!document.querySelector('button[onclick*=stShareOpen]')"))
         except Exception:
             ck('سيناريو مشاركة الإعلان على الستوري', False, traceback.format_exc()[-700:])
+        sv=await page('')
+        try:
+            await sv.evaluate("""(()=>{const im='https://x.supabase.co/storage/v1/object/public/media/a/1.jpg',vd='https://x.supabase.co/storage/v1/object/public/media/a/v1.mp4';window.save=()=>{};window.RC=[];
+              sb.rpc=async(n,a)=>{RC.push([n,a]);return n==='story_add'?{data:{ok:1,id:'s1'}}:{data:null}};
+              S.me={phone:'07744444444',name:'زبون',role:'user'};LG=false;
+              S.props=[{id:6601,t:'house',st:'a',title:'بيت بفيديو',gov:'كركوك',city:'عرفة',price:300000,owner:'07744444444',ok:1,pd:0,photo:im,photos:[im],vid:vd,ts:Date.now()},{id:6602,t:'house',st:'a',title:'بيت فيديو بس',gov:'كركوك',city:'عرفة',price:300000,owner:'07744444444',ok:1,pd:0,vid:vd,ts:Date.now()},{id:6603,t:'house',st:'a',title:'بيت بدون فيديو',gov:'كركوك',city:'عرفة',price:300000,owner:'07744444444',ok:1,pd:0,photo:im,photos:[im],ts:Date.now()}];
+              stShareOpen('p',6601);return 1})()""");await sv.wait_for_timeout(300)
+            ck('ستوري الفيديو: يظهر اختيار صورة/فيديو والمعاينة صورة افتراضياً', await sv.evaluate("document.querySelectorAll('#stmd button').length===2&&!!document.querySelector('#stpvw img')&&STF.v===0"))
+            await sv.evaluate("stMode(1)");await sv.wait_for_timeout(200)
+            ck('ستوري الفيديو: اختيار الفيديو يغيّر المعاينة لفيديو', await sv.evaluate("!!document.querySelector('#stpvw video')&&STF.v===1&&!document.querySelector('#stpvw img')"))
+            await sv.evaluate("stSend()");await sv.wait_for_timeout(500)
+            ck('ستوري الفيديو: النشر يرسل رابط الفيديو نفسه بنوع v بدون رفع ويحافظ على رابط الإعلان', await sv.evaluate("(()=>{const c=RC.find(x=>x[0]==='story_add');return !!c&&c[1].p_url.endsWith('/a/v1.mp4')&&c[1].p_kind==='v'&&c[1].p_lk==='p:6601'&&!RC.some(x=>x[0]==='upload')})()"))
+            await sv.evaluate("closeSheet(1);stShareOpen('p',6602)");await sv.wait_for_timeout(300)
+            ck('ستوري الفيديو: إعلان بفيديو فقط (بلا صورة) ينفع ويطلع فيديو بدون خيارات', await sv.evaluate("!document.getElementById('stmd')&&!!document.querySelector('#stpvw video')&&STF.v===1"))
+            await sv.evaluate("closeSheet(1);stShareOpen('p',6603)");await sv.wait_for_timeout(300)
+            ck('ستوري الفيديو: إعلان بدون فيديو يبقى صورة بدون أزرار اختيار', await sv.evaluate("!document.getElementById('stmd')&&!!document.querySelector('#stpvw img')&&STF.v===0"))
+        except Exception:
+            ck('سيناريو ستوري الفيديو', False, traceback.format_exc()[-700:])
         nt2=await page('')
         try:
             await nt2.evaluate("""(()=>{window.save=()=>{};S.props=[];S.me={phone:'07744444444',name:'زبون',role:'user'};LG=false;S.nt=[{id:'n1',k:'wt',to:'07744444444',from:'support',pid:'',t:'25000',ts:Date.now()}];tab='notif';detail=null;draw();return 1})()""");await nt2.wait_for_timeout(300)
