@@ -1,4 +1,4 @@
--- 2026-12-27 DRAFT (NOT APPLIED, awaiting approval): "وظّفني" job board.
+-- 2026-12-27 APPLIED (migration jobs_board): "وظّفني" job board.
 -- Employers publish job posts (free, max 5 active per user, 30 days). Job seekers apply with a form + optional CV (PDF/JPG/PNG up to 5 MB).
 -- The employer sees applicants only for their own jobs and can download an Excel/CSV of them and the CVs. Phones stay visible as everywhere else.
 -- Security model as the rest: RLS on, NO policies on the tables, RPC only. CVs live in a PRIVATE bucket "cvs" (path: <auth uid>/<file>),
