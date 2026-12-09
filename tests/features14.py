@@ -574,6 +574,28 @@ async def main():
             ck('رجوع النت: يختفي الشريط ويحدّث الإعلانات', await ob.evaluate("!document.getElementById('offb')&&window.__pa===1"))
         except Exception:
             ck('سيناريو بدون إنترنت', False, traceback.format_exc()[-700:])
+        ca=await page('')
+        try:
+            await ca.evaluate("""(()=>{window.pull=async()=>0;window.pullSoon=()=>{};window.save=()=>{};S.me={phone:'07788888888',name:'زبون',role:'user',uid:5};LG=false;window.__rpc=[];
+              sb={rpc:async(n,a)=>{window.__rpc.push([n,a]);if(n==='car_alerts_my')return{data:{ok:1,rows:[{id:'a1',mk:'تويوتا',md:'كورولا',y1:2015,y2:null,p2:14000000,fu:'b',hits:[]}]}};
+                if(n==='car_alert_add')return{data:{ok:1,id:'a2',hits:[{id:'c9',u:'07700000009',mk:'تويوتا',md:'كورولا',yr:2018,km:90000,fu:'b',gb:'a',cd:'f',g:'كركوك',p:13000000,ph:[],dl:'معرض النور'}]}};
+                if(n==='cars_list')return{data:[]};return{data:null}},auth:{getSession:async()=>({data:{session:null}})}};
+              CR.l=[{id:'c1',u:'07700000001',mk:'كيا',md:'سيراتو',yr:2016,km:1,fu:'b',gb:'a',cd:'f',g:'كركوك',p:9000000,ph:[],dl:'معرض النور'},{id:'c2',u:'07700000002',mk:'نيسان',md:'صني',yr:2015,km:1,fu:'b',gb:'a',cd:'f',g:'كركوك',p:7000000,ph:[]}];CR.ok=1;CR.t=Date.now();
+              S.nt=[{id:'n1',k:'ca',to:'07788888888',from:'support',pid:'c9',t:'تويوتا كورولا 2018',ts:Date.now()}];tab='car';detail=null;draw()})()""");await ca.wait_for_timeout(400)
+            ck('السيارات: شارة المعرض على إعلان المعرض فقط', await ca.evaluate("document.querySelectorAll('.cx').length===2&&[...document.querySelectorAll('.cx')].filter(x=>x.innerText.includes('معرض النور')).length===1"))
+            ck('السيارات: فلتر معارض/أفراد موجود', await ca.evaluate("document.body.innerText.includes('معارض')&&document.body.innerText.includes('أفراد')"))
+            await ca.evaluate("crSet('dl','1')");await ca.wait_for_timeout(300)
+            ck('فلتر المعارض يرسل p_dl=1 للسيرفر', await ca.evaluate("window.__rpc.some(r=>r[0]==='cars_list'&&r[1].p_dl===1)"))
+            await ca.evaluate("crAlOpen()");await ca.wait_for_timeout(500)
+            ck('نبهني: النموذج يفتح مع تنبيهاتي', await ca.evaluate("!!document.getElementById('cam')&&document.getElementById('sht').innerText.includes('كورولا')"))
+            await ca.evaluate("document.getElementById('cam').value='تويوتا';document.getElementById('cad').value='كورولا';document.getElementById('cap').value='14000000'");
+            await ca.evaluate("crAlSave()");await ca.wait_for_timeout(500)
+            ck('نبهني: يرسل المواصفات ويعرض السيارات المطابقة فوراً', await ca.evaluate("(()=>{const r=window.__rpc.find(x=>x[0]==='car_alert_add');return !!r&&r[1].p.mk==='تويوتا'&&r[1].p.p2==='14000000'&&document.getElementById('sht').innerText.includes('تطابق طلبك')})()"))
+            ck('نبهني: فارغ يُرفض بدون استدعاء', await ca.evaluate("(()=>{window.alert=()=>{};const n=window.__rpc.filter(x=>x[0]==='car_alert_add').length;document.getElementById('cam').value='';document.getElementById('cad').value='';document.getElementById('cap').value='';crAlSave();return window.__rpc.filter(x=>x[0]==='car_alert_add').length===n})()"))
+            await ca.evaluate("closeSheet(1);NP=0;detail=null;tab='notif';draw()");await ca.wait_for_timeout(300)
+            ck('إشعار سيارة جديدة تطابق طلبك يظهر', await ca.evaluate("document.body.innerText.includes('سيارة جديدة تطابق طلبك')"))
+        except Exception:
+            ck('سيناريو معارض ونبهني', False, traceback.format_exc()[-700:])
         ck('ما في أخطاء JS', not ERR, ERR[:3])
         await br.close()
     srv.terminate()

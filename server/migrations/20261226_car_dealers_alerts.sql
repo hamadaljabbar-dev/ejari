@@ -1,4 +1,4 @@
--- 2026-12-26 DRAFT (NOT APPLIED, awaiting approval): car dealers section ("معارض السيارات") + "نبهني" car alerts.
+-- 2026-12-26 APPLIED (migration car_dealers_alerts): car dealers section + "نبهني" car alerts.
 -- Security model as the rest: RLS on, NO policies, clients only call the RPCs below.
 --  * car_dealers: staff-granted (a user can never make themselves a dealer). A dealer may keep more active ads (default 50 instead of 3),
 --    its ads carry data.dl = dealer name (badge + filter in the app).
