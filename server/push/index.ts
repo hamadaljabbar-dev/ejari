@@ -30,7 +30,7 @@ const TITLE: Record<string, string> = {
   a: "✅ تمت الموافقة على إعلانك", x: "❌ إعلانك يحتاج تعديل", s: "💬 رد من خدمة العملاء", m: "💬 رسالة جديدة",
   l: "❤️ أحد أعجبه إعلانك", f: "👤 متابع جديد", n: "🏠 إعلان جديد ممن تتابعهم",
   msg: "💬 رسالة دعم جديدة", pend: "🕒 إعلان ينتظر المراجعة", rep: "🚩 بلاغ جديد على إعلان", ann: "📣 إيجاري", ss: "🔔 إعلان جديد يطابق بحثك",
-  wm: "🔎 مستأجر يدوّر على شي مثل عقارك", wa: "✅ نشرنا طلب السكن مالتك", wx: "❌ طلب السكن يحتاج تعديل", wpend: "🕒 طلب سكن ينتظر المراجعة", wc: "💬 رسالة على طلب السكن", wr: "🏠 اكو نتائج مقاربة لطلبك", pd: "💳 وصلت دفعتك، إعلانك بالمراجعة", wpd: "💳 وصلت دفعة طلب السكن",
+  wm: "🔎 مستأجر يدوّر على شي مثل عقارك", wa: "✅ نشرنا طلب السكن مالتك", wx: "❌ طلب السكن يحتاج تعديل", wpend: "🕒 طلب سكن ينتظر المراجعة", wc: "💬 رسالة على طلب السكن", wr: "🏠 اكو نتائج مقاربة لطلبك", pd: "💳 وصلت دفعتك، إعلانك بالمراجعة", wpd: "💳 وصلت دفعة طلب السكن", wt: "💰 تم شحن رصيدك",
   ap: "👨‍👩‍👧 طلب جديد على عقارك", as: "📩 ردّ المؤجر على طلبك", sv: "🛠️ تحديث طلب الصيانة", svn: "🛠️ طلب صيانة جديد",
   dr: "📉 نزل سعر عقار بمفضلتك", wk: "🏠 ملخص الأسبوع من إيجاري", svo: "🛠️ طلب خدمة قريب منك", svt: "✅ قبل الفني طلبك", svd: "✔️ تم إنجاز طلبك", svm: "💬 رسالة من الفني", svmt: "💬 رسالة من الزبون",
 };
@@ -75,6 +75,7 @@ Deno.serve(async (req) => {
     if (k === "wr") body = "إذا تحب تتصفحها، اضغط هنا";
     if (k === "pd") body = "إعلانك ينتظر موافقة خدمة العملاء";
     if (k === "wpd") body = "طلبك ينتظر موافقة خدمة العملاء";
+    if (k === "wt") body = (Number(p.t) > 0 ? Number(p.t).toLocaleString("en") + " د.ع انضافت لرصيدك" : "انضاف المبلغ لرصيدك") + ". افتح التطبيق وشوف رصيدك";
     if (k === "sv") body = p.t === "done" ? "تم إنجاز طلبك" : "بدأنا بتنفيذ طلبك";
     if (k === "svo") body = "يبعد عنك " + (p.t || "") + " كم. افتح التطبيق وأقبل الطلب قبل غيرك";
     if (k === "svt") body = (p.t ? "الفني " + p.t : "الفني") + " قبل طلبك وراح يتواصل ويّاك";
@@ -89,7 +90,7 @@ Deno.serve(async (req) => {
     let sent = 0;
     await Promise.all(list.map(async (r) => {
       const base = p.staff ? (r.sub?.app || "cs/") : (k === "svo" || k === "svmt" ? "tech/" : "");
-      const url = base + (k === "s" ? "?a=chat" : k === "m" || k === "wc" ? "?a=inbox" : k === "msg" ? "?a=chat" : k === "ap" || k === "as" ? "?a=apps" : k === "sv" || k === "svt" || k === "svd" ? "?a=svc" : k === "svm" ? "?a=inbox" : k === "svmt" ? "?a=msgs" : k === "svo" ? "?a=offers" : k === "svn" ? "?a=svq" : k === "pend" || k === "rep" || k === "wpend" ? "?a=rev" : k === "wm" ? "?a=wants" : k === "wr" ? "?a=wres&w=" + p.pid : k === "wa" || k === "wx" || k === "wpd" ? "?a=wmine" : k === "pd" ? "?a=mine" : p.pid ? "?p=" + p.pid : "");
+      const url = base + (k === "s" ? "?a=chat" : k === "m" || k === "wc" ? "?a=inbox" : k === "msg" ? "?a=chat" : k === "ap" || k === "as" ? "?a=apps" : k === "sv" || k === "svt" || k === "svd" ? "?a=svc" : k === "svm" ? "?a=inbox" : k === "svmt" ? "?a=msgs" : k === "svo" ? "?a=offers" : k === "svn" ? "?a=svq" : k === "pend" || k === "rep" || k === "wpend" ? "?a=rev" : k === "wm" ? "?a=wants" : k === "wr" ? "?a=wres&w=" + p.pid : k === "wa" || k === "wx" || k === "wpd" ? "?a=wmine" : k === "pd" ? "?a=mine" : k === "wt" ? "?a=wal" : p.pid ? "?p=" + p.pid : "");
       const msg = JSON.stringify({ title, body: body.slice(0, 180), url, tag: k + (p.pid || p.th || "") });
       try {
         await s.subscribe({ endpoint: r.sub.endpoint, keys: r.sub.keys }).pushTextMessage(msg, { ttl: 86400 } as any);
