@@ -547,6 +547,15 @@ async def main():
             ck('المقارنة: إزالة إعلان تحدّث الجدول', await cm.evaluate("document.querySelectorAll('#sht .cmt tr:first-child th').length===3&&CMP.length===2"))
         except Exception:
             ck('سيناريو المقارنة', False, traceback.format_exc()[-700:])
+        ob=await page('')
+        try:
+            await ob.evaluate("(()=>{window.__pa=0;window.pullAll=async()=>{window.__pa++};window.dispatchEvent(new Event('offline'))})()");await ob.wait_for_timeout(200)
+            ck('بدون إنترنت: يظهر شريط التنبيه', await ob.evaluate("!!document.getElementById('offb')&&document.getElementById('offb').innerText.includes('بدون إنترنت')"))
+            ck('بدون إنترنت: الشريط ما يمنع الضغط', await ob.evaluate("getComputedStyle(document.getElementById('offb')).pointerEvents==='none'"))
+            await ob.evaluate("window.dispatchEvent(new Event('online'))");await ob.wait_for_timeout(300)
+            ck('رجوع النت: يختفي الشريط ويحدّث الإعلانات', await ob.evaluate("!document.getElementById('offb')&&window.__pa===1"))
+        except Exception:
+            ck('سيناريو بدون إنترنت', False, traceback.format_exc()[-700:])
         ck('ما في أخطاء JS', not ERR, ERR[:3])
         await br.close()
     srv.terminate()

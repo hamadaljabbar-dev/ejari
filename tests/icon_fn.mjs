@@ -78,5 +78,31 @@ ck('sitemap: served as xml', r.headers.get('Content-Type').startsWith('applicati
 globalThis.fetch = async () => { throw new Error('net'); };
 r = await smap({ request: new Request('https://ejari-iq.pages.dev/sitemap-listings.xml') });
 ck('sitemap: network error -> empty valid urlset', (await r.text()).includes('<urlset'));
+import fs from 'node:fs'; import vm from 'node:vm';
+{ // service worker: listing photos are cached (stale-while-revalidate, capped), nothing else from other hosts is touched
+  const store = new Map(), handlers = {}; let net = async () => new Response('IMG', { status: 200 }), hits = 0;
+  const cacheObj = name => { if (!store.has(name)) store.set(name, new Map()); const m = store.get(name); return { match: async u => m.get(typeof u === 'string' ? u : u.url), put: async (u, r) => { m.delete(u); m.set(u, r) }, keys: async () => [...m.keys()].map(url => ({ url })), delete: async k => m.delete(k.url) }; };
+  const sb = { self: { addEventListener: (n, f) => { handlers[n] = f }, registration: { scope: 'https://x/' }, skipWaiting() {}, clients: { claim() {} } }, caches: { open: async n => cacheObj(n), keys: async () => [...store.keys()], delete: async n => store.delete(n), match: async () => undefined }, fetch: u => { hits++; return net(u) }, location: { origin: 'https://ejari-iq.pages.dev' }, URL, Response, Promise, setTimeout, console };
+  vm.createContext(sb); vm.runInContext(fs.readFileSync(new URL('../dist/sw.js', import.meta.url), 'utf8'), sb);
+  const ev = (url, dest = 'image') => { const e = { request: { method: 'GET', url, mode: 'no-cors', destination: dest }, p: null, respondWith(p) { this.p = p }, waitUntil() {} }; handlers.fetch(e); return e; };
+  const IM = 'https://ekwbasxspwqynfelyhkr.supabase.co/storage/v1/object/public/media/u/';
+  let e = ev(IM + '1'); let rr = await e.p;
+  ck('sw: supabase listing photo is handled and fetched', e.p && (await rr.text()) === 'IMG' && hits === 1);
+  await new Promise(r => setTimeout(r, 20));
+  ck('sw: the photo is stored in the image cache', store.get('ejari-img').has(IM + '1'));
+  net = async () => { throw new Error('offline') };
+  e = ev(IM + '1'); rr = await e.p;
+  ck('sw: offline -> the saved photo is served', (await rr.text()) === 'IMG');
+  net = async () => new Response('IMG', { status: 200 });
+  for (let i = 2; i <= 170; i++) { e = ev(IM + i); await e.p; await new Promise(r => setTimeout(r, 0)); }
+  await new Promise(r => setTimeout(r, 50));
+  const kk = [...store.get('ejari-img').keys()];
+  ck('sw: image cache is capped at 150, oldest removed', kk.length === 150 && !kk.includes(IM + '1') && kk.includes(IM + '170'), kk.length);
+  e = ev(IM + '9', 'script'); ck('sw: non-image supabase request is not intercepted', e.p === null);
+  e = ev('https://evil.example/storage/v1/object/public/media/a.png'); ck('sw: other hosts are not intercepted', e.p === null);
+  e = ev('https://evil.supabase.co.attacker.io/storage/v1/object/public/media/a.png'); ck('sw: look-alike host is not intercepted', e.p === null);
+  await handlers.activate({ waitUntil: p => p });
+  ck('sw: activate keeps the image cache across versions', store.has('ejari-img'));
+}
 console.log(`${pass}/${pass + fail}`);
 process.exit(fail ? 1 : 0);
