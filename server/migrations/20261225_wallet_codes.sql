@@ -1,4 +1,4 @@
--- 2026-12-25 DRAFT (NOT APPLIED, awaiting approval): wallet voucher codes, server-side invite reward, video discount codes.
+-- 2026-12-25 APPLIED (migration wallet_codes_invite_video_discount): wallet voucher codes, server-side invite reward, video discount codes.
 -- Replaces the client-side forgeable "free publish code" (S.me.codes) and invite credit (u.credit).
 -- Security model is the same as the wallet: RLS on, NO policies. Clients only call the RPCs below; every balance change is one
 -- ledger row in wallet_tx (kind 'grant', unique(kind,ref) makes each code / each invited friend pay exactly once).
