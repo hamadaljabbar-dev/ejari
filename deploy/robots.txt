@@ -2,6 +2,7 @@ User-agent: *
 Allow: /
 Disallow: /admin/
 Disallow: /cs/
+Disallow: /tech/
 
 Sitemap: https://ejari-iq.pages.dev/sitemap.xml
-Disallow: /tech/
+Sitemap: https://ejari-iq.pages.dev/sitemap-listings.xml
