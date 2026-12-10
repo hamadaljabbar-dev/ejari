@@ -327,7 +327,7 @@ async def main():
               sb.rpc=async(n,a)=>{window.__rpc.push([n,a]);if(n==='market_list')return{data:a.p_cat?window.__mk.filter(x=>x.c===a.p_cat):window.__mk};if(n==='market_add')return{data:{ok:1,id:'m9'}};return{data:{ok:1}}};
               window.media=async x=>im;
               S.me={phone:'07733333333',name:'زبون',role:'user'};LG=false;tab='home';detail=null;draw()})()""");await mk.wait_for_timeout(500)
-            ck('السوق: أربع بطاقات خدمات بالترتيب (طلبات سكن، سوق الجمعة، صيانة ونقل)', await mk.evaluate("(()=>{const b=[...document.querySelectorAll('.hxv button')].map(x=>x.getAttribute('onclick'));return b.length===4&&b[0].includes('wants')&&b[1].includes('mkt')&&b[3].includes('svOpen')})()"))
+            ck('السوق: خمس بطاقات خدمات بالترتيب (طلبات سكن، سوق الجمعة، صيانة ونقل)', await mk.evaluate("(()=>{const b=[...document.querySelectorAll('.hxv button')].map(x=>x.getAttribute('onclick'));return b.length===5&&b[0].includes('wants')&&b[1].includes('mkt')&&b[4].includes('svOpen')})()"))
             await mk.evaluate("go('mkt')");await mk.wait_for_timeout(700)
             ck('السوق: الصفحة تعرض الإعلانات والفئات', await mk.evaluate("document.querySelectorAll('#mkl .cx').length===2&&document.querySelectorAll('.mkc button').length>=7&&__rpc.some(r=>r[0]==='market_list')"))
             await mk.evaluate("mkCat('furn')");await mk.wait_for_timeout(500)
@@ -356,7 +356,7 @@ async def main():
               sb.rpc=async(n,a)=>{window.__rpc.push([n,a]);if(n==='cars_list')return{data:a.p_mk?window.__cr.filter(x=>x.mk===a.p_mk):window.__cr};if(n==='cars_add')return{data:{ok:1,id:'c9'}};return{data:{ok:1}}};
               window.media=async x=>im;
               S.me={phone:'07733333333',name:'زبون',role:'user'};LG=false;tab='home';detail=null;draw()})()""");await cr.wait_for_timeout(500)
-            ck('السيارات: أربع بطاقات خدمات بالترتيب (سكن، سوق الجمعة، سيارات، صيانة)', await cr.evaluate("(()=>{const b=[...document.querySelectorAll('.hxv button')].map(x=>x.getAttribute('onclick'));return b.length===4&&b[1].includes('mkt')&&b[2].includes('car')&&b[3].includes('svOpen')})()"))
+            ck('السيارات: خمس بطاقات خدمات بالترتيب (سكن، سوق الجمعة، سيارات، صيانة)', await cr.evaluate("(()=>{const b=[...document.querySelectorAll('.hxv button')].map(x=>x.getAttribute('onclick'));return b.length===5&&b[1].includes('mkt')&&b[2].includes('car')&&b[3].includes('jobs')&&b[4].includes('svOpen')})()"))
             await cr.evaluate("go('car')");await cr.wait_for_timeout(700)
             ck('السيارات: الصفحة تعرض الإعلانات والفلاتر', await cr.evaluate("document.querySelectorAll('#crl .cx').length===2&&document.querySelectorAll('.mkc button').length>=10&&__rpc.some(r=>r[0]==='cars_list')"))
             await cr.evaluate("crSet('mk','كيا')");await cr.wait_for_timeout(500)
@@ -379,7 +379,7 @@ async def main():
               sb.rpc=async(n,a)=>{window.__rpc.push([n,a]);if(n==='story_can')return{data:true};if(n==='story_feed')return{data:[]};if(n==='market_list')return{data:[{id:'m1',u:'07705020400',t:'ثلاجة',p:1000,c:'elec',cd:'g',ar:'عرفة',ph:[im],vd:'https://x.supabase.co/storage/v1/object/public/media/a/1.mp4',ts:now,ex:now+2e9,st:'a'},{id:'m2',u:'07705020401',t:'كنب',p:500,c:'furn',cd:'g',ar:'',ph:[im],vd:'',ts:now,ex:now+2e9,st:'a'}]};if(n==='cars_list')return{data:[{id:'c1',u:'07705020400',mk:'تويوتا',md:'كورولا',yr:2018,km:1,fu:'b',gb:'a',cd:'f',g:'كركوك',ar:'',p:1,ph:[im],vd:'https://x.supabase.co/storage/v1/object/public/media/a/2.mp4',ts:now,ex:now+2e9,st:'a'},{id:'c2',u:'07705020401',mk:'كيا',md:'سيراتو',yr:2016,km:1,fu:'d',gb:'m',cd:'i',g:'كركوك',ar:'',p:1,ph:[im],vd:'',ts:now,ex:now+2e9,st:'a'}]};return{data:{ok:1}}};
               S.props=[];S.me={phone:'07744444444',name:'زبون',role:'user'};LG=false;tab='home';detail=null;draw();stLoad(1)})()""");await sx.wait_for_timeout(900)
             ck('الستوري: أي مستخدم عنده إعلان (سيرفر story_can) يشوف زر قصتك', await sx.evaluate("STOK===1&&!!document.querySelector('#stwr .sti.add')"))
-            ck('بطاقة الخدمات المميزة موجودة بأربع بطاقات', await sx.evaluate("!!document.querySelector('.hxsv')&&document.querySelectorAll('.hxsv .hxv button').length===4"))
+            ck('بطاقة الخدمات المميزة موجودة بخمس بطاقات', await sx.evaluate("!!document.querySelector('.hxsv')&&document.querySelectorAll('.hxsv .hxv button').length===5"))
             await sx.evaluate("(()=>{const im='https://x.supabase.co/storage/v1/object/public/media/a/1.jpg';STL=[{id:'a1',u:'07705020400',m:im,k:'i',c:'',ts:1000,ex:Date.now()+1e8,sn:0},{id:'b1',u:'07705020401',m:im,k:'i',c:'',ts:2000,ex:Date.now()+1e8,sn:0}];stOpen('07705020401');return 1})()");await sx.wait_for_timeout(300)
             await sx.evaluate("(()=>{stNext();return 1})()");await sx.wait_for_timeout(300)
             ck('الستوري: لما تخلص قصص المستخدم تنفتح قصة المستخدم اللي بعده', await sx.evaluate("!!SV&&SV.u==='07705020400'"))
@@ -596,6 +596,35 @@ async def main():
             ck('إشعار سيارة جديدة تطابق طلبك يظهر', await ca.evaluate("document.body.innerText.includes('سيارة جديدة تطابق طلبك')"))
         except Exception:
             ck('سيناريو معارض ونبهني', False, traceback.format_exc()[-700:])
+        jb=await page('')
+        try:
+            await jb.evaluate("""(()=>{window.pull=async()=>0;window.pullSoon=()=>{};window.save=()=>{};S.me={phone:'07799999999',name:'باحث',role:'user',uid:6};LG=false;ME_ID='uid-1';window.__rpc=[];window.alert=m=>{window.__al=m};
+              sb={rpc:async(n,a)=>{window.__rpc.push([n,a]);if(n==='jobs_list')return{data:[{id:'j1',u:'07700000001',t:'محاسب',co:'شركة النور',g:'كركوك',ar:'عرفة',ty:'f',sal:'800000',d:'نحتاج محاسب بخبرة سنتين',cp:'07700000001',ts:Date.now()},{id:'j2',u:'07799999999',t:'سائق',co:'مكتب',g:'بغداد',ar:'',ty:'p',sal:'',d:'سائق دوام جزئي مطلوب',cp:'',ts:Date.now()}]};
+                if(n==='jobs_add')return{data:{ok:1,id:'j3'}};if(n==='job_apply')return{data:{ok:1}};
+                if(n==='job_apps_list')return{data:{ok:1,rows:[{id:'a1',n:'علي "حسن"',ph:'07711111111',age:25,edu:'بكالوريوس',xp:'سنتين',note:'',cv:'',ts:Date.now()}]}};
+                return{data:null}},auth:{getSession:async()=>({data:{session:null}})},storage:{from:()=>({upload:async()=>({error:null}),remove:async()=>({}),createSignedUrl:async()=>({data:{signedUrl:'x'}})})}};
+              S.nt=[{id:'n1',k:'ja',to:'07799999999',from:'support',pid:'j2',t:'سائق',ts:Date.now()}];tab='jobs';detail=null;JB.ok=0;JB.t=0;draw()})()""");await jb.wait_for_timeout(500)
+            ck('وظّفني: الصفحة تعرض الوظائف', await jb.evaluate("document.body.innerText.includes('محاسب')&&document.body.innerText.includes('سائق')&&window.__rpc.some(r=>r[0]==='jobs_list')"))
+            await jb.evaluate("jbOpen('j1')");await jb.wait_for_timeout(200)
+            ck('وظّفني: تفاصيل وظيفة غيري فيها زر قدّم الآن', await jb.evaluate("document.getElementById('sht').innerText.includes('قدّم الآن')&&!document.getElementById('sht').innerText.includes('المتقدمين')"))
+            await jb.evaluate("jbApplySheet('j1')");await jb.wait_for_timeout(200)
+            await jb.evaluate("document.getElementById('ja_n').value='';jbApply('j1')");await jb.wait_for_timeout(100)
+            ck('وظّفني: التقديم بدون اسم يُرفض بدون استدعاء', await jb.evaluate("!window.__rpc.some(r=>r[0]==='job_apply')&&!!window.__al"))
+            await jb.evaluate("document.getElementById('ja_n').value='باحث';document.getElementById('ja_ph').value='07799999999';document.getElementById('ja_age').value='28';jbApply('j1')");await jb.wait_for_timeout(300)
+            ck('وظّفني: التقديم يرسل job_apply بالبيانات', await jb.evaluate("(()=>{const r=window.__rpc.find(x=>x[0]==='job_apply');return !!r&&r[1].p_jid==='j1'&&r[1].p.n==='باحث'&&r[1].p.age==='28'})()"))
+            await jb.evaluate("closeSheet(1);jbNew()");await jb.wait_for_timeout(200)
+            await jb.evaluate("window.__al='';document.getElementById('jf_t').value='ab';jbAdd()");await jb.wait_for_timeout(100)
+            ck('وظّفني: النشر بمعلومات ناقصة يُرفض', await jb.evaluate("!!window.__al&&!window.__rpc.some(r=>r[0]==='jobs_add')"))
+            await jb.evaluate("document.getElementById('jf_t').value='مهندس';document.getElementById('jf_d').value='مطلوب مهندس مدني بخبرة';jbAdd()");await jb.wait_for_timeout(300)
+            ck('وظّفني: النشر يرسل jobs_add', await jb.evaluate("window.__rpc.some(r=>r[0]==='jobs_add'&&r[1].p.t==='مهندس')"))
+            await jb.evaluate("jbApps('j2')");await jb.wait_for_timeout(300)
+            ck('وظّفني: قائمة المتقدمين وزر Excel', await jb.evaluate("document.getElementById('sht').innerText.includes('علي')&&document.getElementById('sht').innerText.includes('Excel')"))
+            ck('وظّفني: ملف CSV بـBOM وتهريب علامات الاقتباس', await jb.evaluate("(async()=>{let b;window.jbSave=x=>{b=x};jbCsv();const u=new Uint8Array(await b.arrayBuffer()),t=await b.text();return u[0]===0xEF&&u[1]===0xBB&&u[2]===0xBF&&t.includes('\"علي \"\"حسن\"\"\"')&&t.includes('=\"\"07711111111')})()"))
+            ck('وظّفني: ZIP صحيح (توقيع وCRC)', await jb.evaluate("(async()=>{const b=zipStore([{n:'a.txt',b:new TextEncoder().encode('hello')}]),u=new Uint8Array(await b.arrayBuffer()),d=new DataView(u.buffer);return d.getUint32(0,true)===0x04034b50&&d.getUint32(14,true)===0x3610a686&&d.getUint32(u.length-22,true)===0x06054b50})()"))
+            await jb.evaluate("closeSheet(1);NP=0;detail=null;tab='notif';draw()");await jb.wait_for_timeout(300)
+            ck('إشعار متقدم جديد على وظيفتك يظهر', await jb.evaluate("document.body.innerText.includes('متقدم جديد على وظيفتك')"))
+        except Exception:
+            ck('سيناريو وظّفني', False, traceback.format_exc()[-700:])
         ck('ما في أخطاء JS', not ERR, ERR[:3])
         await br.close()
     srv.terminate()
