@@ -1,4 +1,4 @@
--- 2026-12-28 DRAFT (NOT APPLIED, awaiting approval): notify the user when staff grants wallet balance.
+-- 2026-12-28 APPLIED (migration wallet_grant_notif): notify the user when staff grants wallet balance.
 -- Cause: wallet_grant -> wallet_move only changes the balance; only the gateway top-up (swiftpay) inserted the 'wt' notification.
 -- Fix: after a successful positive grant (not a duplicate), insert the same 'wt' notif (t = amount) the gateway path uses.
 -- The existing push_notifs trigger sends the push ("💰 تم شحن رصيدك" + amount), and the client already renders kind 'wt'.
