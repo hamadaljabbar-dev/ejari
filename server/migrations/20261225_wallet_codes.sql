@@ -30,7 +30,7 @@ create table if not exists public.wallet_codes (
   st       text not null default 'new' check (st in ('new','used','void')),
   by_phone text not null default '',
   ts       bigint not null default (extract(epoch from now())*1000)::bigint,
-  exp      bigint not null default ((extract(epoch from now())*1000)::bigint + 90*86400000),
+  exp      bigint not null default ((extract(epoch from now())*1000)::bigint + 90::bigint*86400000),
   used_by  text,
   used_ts  bigint
 );
