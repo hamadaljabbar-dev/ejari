@@ -1,4 +1,4 @@
--- 2026-12-30 DRAFT (NOT APPLIED, awaiting approval). Three small follow-ups:
+-- 2026-12-30 APPLIED (migration alerts_currency_invite_notif_cv_cron). Three small follow-ups:
 -- (1) car alerts understand currency (IQD vs USD), (2) notify both sides on the invite reward, (3) daily CV cleanup schedule.
 -- Needs the edge function server/cv-sweep deployed first (verify_jwt false, called by cron like story_gc).
 
