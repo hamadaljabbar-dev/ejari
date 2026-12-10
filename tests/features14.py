@@ -592,6 +592,9 @@ async def main():
             await ca.evaluate("crAlSave()");await ca.wait_for_timeout(500)
             ck('نبهني: يرسل المواصفات ويعرض السيارات المطابقة فوراً', await ca.evaluate("(()=>{const r=window.__rpc.find(x=>x[0]==='car_alert_add');return !!r&&r[1].p.mk==='تويوتا'&&r[1].p.p2==='14000000'&&document.getElementById('sht').innerText.includes('تطابق طلبك')})()"))
             ck('نبهني: فارغ يُرفض بدون استدعاء', await ca.evaluate("(()=>{window.alert=()=>{};const n=window.__rpc.filter(x=>x[0]==='car_alert_add').length;document.getElementById('cam').value='';document.getElementById('cad').value='';document.getElementById('cap').value='';crAlSave();return window.__rpc.filter(x=>x[0]==='car_alert_add').length===n})()"))
+            ck('نبهني: الإرسال الأول بالدينار افتراضياً', await ca.evaluate("window.__rpc.filter(x=>x[0]==='car_alert_add')[0][1].p.cu==='i'&&!!document.getElementById('cac')"))
+            await ca.evaluate("document.getElementById('cam').value='تويوتا';document.getElementById('cap').value='14000';document.getElementById('cac').value='u';crAlSave()");await ca.wait_for_timeout(400)
+            ck('نبهني: اختيار الدولار يرسل cu=u', await ca.evaluate("(()=>{const l=window.__rpc.filter(x=>x[0]==='car_alert_add');return l.length>=2&&l[l.length-1][1].p.cu==='u'})()"))
             await ca.evaluate("closeSheet(1);NP=0;detail=null;tab='notif';draw()");await ca.wait_for_timeout(300)
             ck('إشعار سيارة جديدة تطابق طلبك يظهر', await ca.evaluate("document.body.innerText.includes('سيارة جديدة تطابق طلبك')"))
         except Exception:
