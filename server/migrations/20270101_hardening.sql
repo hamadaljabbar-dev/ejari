@@ -1,4 +1,4 @@
--- DRAFT (not applied): low-risk hardening before launch.
+-- APPLIED: low-risk hardening before launch.
 -- 1) Pin search_path on two functions flagged by the advisor.
 alter function public._car_match(car_alerts, jsonb) set search_path = public;
 alter function public.data_rn(jsonb) set search_path = public;
