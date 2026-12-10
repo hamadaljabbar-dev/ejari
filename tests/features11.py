@@ -33,6 +33,8 @@ async def main():
             ck('نسخة Play: النشر وطلب السكن مجانيين', await u.evaluate("PR()===0&&wPrice()===0"))
             ck('نسخة Play: ماكو أزرار ترويج أو تثبيت', await u.evaluate("(()=>{const p={id:1,ok:1,pd:0,owner:'x'};return promoBtn(p)===''})()"))
             ck('نسخة Play: طلب التثبيت ما يسوي شي', await u.evaluate("(async()=>{window.ask=async()=>{throw 'asked'};await pinReq(1);await trReq(1);return true})()"))
+            ck('نسخة Play: صفحة الرصيد والترويج مقفولة', await u.evaluate("(async()=>{S.me={phone:'07700000001',name:'x',uid:100001};go('wal');const a=tab!=='wal';let n=0;window.sheetOpen=()=>{n++};boostOpen('m','1');await spPay('1','',0,'promo',{});return a&&n===0})()"))
+            ck('نسخة Play: الدعوة بدون ذكر رصيد', await u.evaluate("(()=>{S.me={phone:'07700000001',name:'x',uid:100001};S.users=[S.me];return !invite().includes('رصيد')})()"))
             await u.evaluate("window.pull=async()=>0;window.pullSoon=()=>{};S.me={phone:'07705020400',name:'المدير',role:'admin'};S.users=[S.me]")
             h=await u.evaluate("rvCard()")
             ck('بطاقة حساب المراجع بالإدارة', 'rvp' in h and 'rvw' in h and 'App access' in h)
