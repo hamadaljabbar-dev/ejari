@@ -4,3 +4,8 @@ __pycache__/
 *.zip
 .env
 *.pyc
+mobile/node_modules/
+mobile/ios/App/Pods/
+mobile/ios/App/App/public/
+mobile/ios/App/App/capacitor.config.json
+mobile/ios/DerivedData/

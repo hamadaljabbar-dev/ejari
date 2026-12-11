@@ -1,0 +1,10 @@
+{
+  "appId": "iq.ejari.app",
+  "appName": "إيجاري",
+  "webDir": "../dist",
+  "ios": { "contentInset": "always", "scheme": "Ejari" },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 800, "backgroundColor": "#F5F5F2", "showSpinner": false },
+    "StatusBar": { "style": "DARK", "backgroundColor": "#F2CC00" }
+  }
+}
