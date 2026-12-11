@@ -4,5 +4,5 @@ Disallow: /admin/
 Disallow: /cs/
 Disallow: /tech/
 
-Sitemap: https://ejari-iq.pages.dev/sitemap.xml
-Sitemap: https://ejari-iq.pages.dev/sitemap-listings.xml
+Sitemap: https://ejari.site/sitemap.xml
+Sitemap: https://ejari.site/sitemap-listings.xml

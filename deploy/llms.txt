@@ -8,6 +8,6 @@
 - خدمات إضافية: تثبيت الإعلان بأعلى الواجهة، عقود إيجار إلكترونية، خدمات صيانة ونقل وصبغ.
 
 ## روابط
-- [التطبيق](https://ejari-iq.pages.dev/)
-- [سياسة الخصوصية](https://ejari-iq.pages.dev/privacy.html)
-- [شروط الاستخدام](https://ejari-iq.pages.dev/terms.html)
+- [التطبيق](https://ejari.site/)
+- [سياسة الخصوصية](https://ejari.site/privacy.html)
+- [شروط الاستخدام](https://ejari.site/terms.html)
