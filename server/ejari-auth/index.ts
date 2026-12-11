@@ -145,6 +145,15 @@ async function tsOk(token: string, ip: string): Promise<boolean> {
   } catch (_) { return false; }
 }
 
+// Requests without a Turnstile token (slow or filtered networks) are tolerated, but only a few per IP per hour.
+const NT_MAX = 8, NT_WIN = 3600_000, ntHits = new Map<string, number[]>();
+function tokenlessAllowed(ip: string): boolean {
+  const now = Date.now(), k = ip || "?";
+  const a = (ntHits.get(k) || []).filter((t) => now - t < NT_WIN);
+  a.push(now); ntHits.set(k, a);
+  if (ntHits.size > 5000) for (const [key, v] of ntHits) if (!v.some((t) => now - t < NT_WIN)) ntHits.delete(key);
+  return a.length <= NT_MAX;
+}
 const setData = (p: Prof, patch: Record<string, unknown>) => admin.from("profiles").update({ data: { ...p.data, ...patch } }).eq("id", p.id);
 
 Deno.serve(async (req) => {
@@ -160,7 +169,9 @@ Deno.serve(async (req) => {
     if (TS_SECRET && (a === "otp-send" || a === "login")) {
       const tok = String(b.ts || "");
       let ok: boolean | null = null;
-      if (tok || Date.now() >= TS_GRACE) ok = await tsOk(tok, req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "");
+      const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "";
+      if (tok) ok = await tsOk(tok, ip);
+      else if (Date.now() >= TS_GRACE && !tokenlessAllowed(ip)) ok = false; // no token: allow only a few per IP per hour (slow/blocked Turnstile networks)
       // audit line (no personal data): lets us confirm real clients send a valid token before the grace period ends
       console.log(JSON.stringify({ ts_audit: a, token: tok ? "yes" : "no", valid: ok }));
       if (ok === false) return fail("bot", 403);
