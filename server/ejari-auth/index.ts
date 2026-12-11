@@ -145,7 +145,7 @@ async function tsOk(token: string, ip: string): Promise<boolean> {
 }
 
 // Requests without a Turnstile token (slow or filtered networks) are tolerated, but only a few per IP per hour.
-const NT_MAX = 20, NT_WIN = 3600_000, ntHits = new Map<string, number[]>();
+const NT_MAX = 3, NT_WIN = 24 * 3600_000, ntHits = new Map<string, number[]>();
 function tokenlessAllowed(ip: string): boolean {
   const now = Date.now(), k = ip || "?";
   const a = (ntHits.get(k) || []).filter((t) => now - t < NT_WIN);
