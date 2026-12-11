@@ -133,7 +133,6 @@ async function noteFail(key: string) {
 }
 
 const TS_SECRET = Deno.env.get("TURNSTILE_SECRET") || "";
-const TS_GRACE = Date.parse("2027-01-15T00:00:00Z");
 async function tsOk(token: string, ip: string): Promise<boolean> {
   if (!token || token.length > 2048) return false;
   try {
@@ -146,7 +145,7 @@ async function tsOk(token: string, ip: string): Promise<boolean> {
 }
 
 // Requests without a Turnstile token (slow or filtered networks) are tolerated, but only a few per IP per hour.
-const NT_MAX = 8, NT_WIN = 3600_000, ntHits = new Map<string, number[]>();
+const NT_MAX = 20, NT_WIN = 3600_000, ntHits = new Map<string, number[]>();
 function tokenlessAllowed(ip: string): boolean {
   const now = Date.now(), k = ip || "?";
   const a = (ntHits.get(k) || []).filter((t) => now - t < NT_WIN);
@@ -171,7 +170,7 @@ Deno.serve(async (req) => {
       let ok: boolean | null = null;
       const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "";
       if (tok) ok = await tsOk(tok, ip);
-      else if (Date.now() >= TS_GRACE && !tokenlessAllowed(ip)) ok = false; // no token: allow only a few per IP per hour (slow/blocked Turnstile networks)
+      else if (!tokenlessAllowed(ip)) ok = false; // no token: allow only a few per IP per hour (slow/blocked Turnstile networks)
       // audit line (no personal data): lets us confirm real clients send a valid token before the grace period ends
       console.log(JSON.stringify({ ts_audit: a, token: tok ? "yes" : "no", valid: ok }));
       if (ok === false) return fail("bot", 403);
