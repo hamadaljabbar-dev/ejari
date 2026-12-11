@@ -43,6 +43,18 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>نستخدم الكاميرا لتصوير العقار أو السيارة أو الهوية عند نشر إعلانك.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>نحتاج الوصول للصور لإرفاق صور إعلانك أو صورة ملفك الشخصي.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>لحفظ الصور في ألبوم الصور عند طلبك.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>نستخدم موقعك لعرض العقارات والخدمات القريبة منك وتحديد موقع إعلانك.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>للميكروفون عند تسجيل فيديو لإعلانك.</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
 </dict>
