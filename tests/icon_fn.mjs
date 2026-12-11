@@ -104,5 +104,17 @@ import fs from 'node:fs'; import vm from 'node:vm';
   await handlers.activate({ waitUntil: p => p });
   ck('sw: activate keeps the image cache across versions', store.has('ejari-img'));
 }
+{
+  const { onRequest } = await import('../functions/_middleware.js');
+  const nx = async () => new Response('next');
+  let r2 = await onRequest({ request: new Request('https://ejari-iq.pages.dev/p/123?x=1'), next: nx });
+  ck('domain: old host redirects permanently, keeping path and query', r2.status === 301 && r2.headers.get('Location') === 'https://ejari.site/p/123?x=1');
+  r2 = await onRequest({ request: new Request('https://ejari-iq.pages.dev/'), next: nx });
+  ck('domain: old root redirects to new root', r2.status === 301 && r2.headers.get('Location') === 'https://ejari.site/');
+  r2 = await onRequest({ request: new Request('https://ejari-iq.pages.dev/sw.js'), next: nx });
+  ck('domain: sw.js on the old host is not redirected', (await r2.text()) === 'next');
+  r2 = await onRequest({ request: new Request('https://ejari.site/p/123'), next: nx });
+  ck('domain: new host passes through', (await r2.text()) === 'next');
+}
 console.log(`${pass}/${pass + fail}`);
 process.exit(fail ? 1 : 0);
