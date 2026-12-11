@@ -16,4 +16,6 @@ for s in $SUITES; do
 done
 out=$(node tests/icon_fn.mjs 2>&1); rc=$?; sum=$(echo "$out" | grep -E "^[0-9]+/[0-9]+" | tail -1)
 if [ $rc -ne 0 ] || [ -z "$sum" ]; then echo "✗ icon_fn  ${sum:-no summary}"; echo "$out" | grep "^FAIL" | sed 's/^/    /'; BAD=1; else echo "✓ icon_fn  $sum"; fi
+out=$(node tests/otp_fn.mjs 2>&1); rc=$?; sum=$(echo "$out" | grep -E "^[0-9]+/[0-9]+" | tail -1)
+if [ $rc -ne 0 ] || [ -z "$sum" ]; then echo "✗ otp_fn  ${sum:-no summary}"; echo "$out" | grep "^FAIL" | sed 's/^/    /'; BAD=1; else echo "✓ otp_fn  $sum"; fi
 [ $BAD -eq 0 ] && echo "ALL SUITES PASSED" || { echo "SOME SUITES FAILED"; exit 1; }

@@ -1,6 +1,7 @@
 // EJARI accounts service: phone + password accounts on top of Supabase Auth.
 // Phones are mapped to internal e-mail addresses that are never shown or mailed.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { deliver, type WaCfg } from "./otp.ts";
 
 const SB_URL = Deno.env.get("SUPABASE_URL")!;
 const SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -80,6 +81,9 @@ async function welcome(phone: string) {
 // ---------- one-time codes (OTPIQ: SMS / WhatsApp for Iraq; test mode while no key is set)
 const OTPIQ_KEY = Deno.env.get("OTPIQ_API_KEY") || "";
 const OTPIQ_PROVIDER = Deno.env.get("OTPIQ_PROVIDER") || "whatsapp-sms";
+const WA: WaCfg | null = Deno.env.get("WA_TOKEN") && Deno.env.get("WA_PHONE_ID")
+  ? { token: Deno.env.get("WA_TOKEN")!, phoneId: Deno.env.get("WA_PHONE_ID")!, template: Deno.env.get("WA_TEMPLATE") || "ejari_otp", lang: Deno.env.get("WA_LANG") || "ar" }
+  : null;
 async function sha(t: string) {
   const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
   return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -93,24 +97,14 @@ async function sendOtp(phone: string, purpose: string) {
   const n = new Uint32Array(1); crypto.getRandomValues(n);
   const code = String(100000 + (n[0] % 900000));
   await admin.from("otp").upsert({ phone, purpose, hash: await otpHash(phone, purpose, code), exp: new Date(Date.now() + 10 * 60_000).toISOString(), tries: 0, sent_at: new Date().toISOString() });
-  if (!OTPIQ_KEY) {
+  if (!OTPIQ_KEY && !WA) {
     await admin.from("otp_test").upsert({ id: phone, data: { code, purpose, at: Date.now() } });
     await admin.from("otp_log").insert({ phone, purpose, ok: true, info: "test-mode" });
     return "test";
   }
-  try {
-    const r = await fetch("https://api.otpiq.com/api/sms", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${OTPIQ_KEY}` },
-      body: JSON.stringify({ phoneNumber: "964" + phone.slice(1), smsType: "verification", verificationCode: code, provider: OTPIQ_PROVIDER }),
-    });
-    const txt = (await r.text()).slice(0, 400);
-    await admin.from("otp_log").insert({ phone, purpose, ok: r.ok, info: `${r.status} ${txt}` });
-    return r.ok ? "sent" : "send_failed";
-  } catch (e) {
-    await admin.from("otp_log").insert({ phone, purpose, ok: false, info: String(e).slice(0, 400) });
-    return "send_failed";
-  }
+  const r = await deliver(fetch as never, { wa: WA, otpiqKey: OTPIQ_KEY, otpiqProvider: OTPIQ_PROVIDER }, phone, code);
+  await admin.from("otp_log").insert({ phone, purpose, ok: r.ok, info: (r.via ? r.via + ": " : "") + r.info.slice(0, 380) });
+  return r.ok ? "sent" : "send_failed";
 }
 async function checkOtp(phone: string, purpose: string, code: string) {
   const { data: o } = await admin.from("otp").select("*").eq("phone", phone).maybeSingle();
