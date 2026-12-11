@@ -133,7 +133,7 @@ async function noteFail(key: string) {
 }
 
 const TS_SECRET = Deno.env.get("TURNSTILE_SECRET") || "";
-const TS_GRACE = Date.parse("2026-12-05T00:00:00Z");
+const TS_GRACE = Date.parse("2027-01-15T00:00:00Z");
 async function tsOk(token: string, ip: string): Promise<boolean> {
   if (!token || token.length > 2048) return false;
   try {
