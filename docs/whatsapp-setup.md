@@ -14,3 +14,16 @@
 7. Tell Claude "تم": it deploys ejari-auth (index.ts + otp.ts) after your approval and tests via otp_log.
 
 If WhatsApp fails or the template is not approved yet, the function falls back to OTPIQ automatically.
+
+## Current setup (Dec 2026): OTPIQ first, WhatsApp via the MOK messaging service as backup
+
+`ejari-auth` sends each code by OTPIQ first. If OTPIQ fails, it asks the MOK messaging service
+(https://msg.ejari.site, `POST /v1/otp/deliver`) to send the same code as a WhatsApp authentication template.
+A resend within 15 minutes of an OTPIQ code goes by WhatsApp first, in case the first code did not arrive.
+
+Secrets in Supabase -> Edge Functions (enter yourself):
+- `MSG_API_KEY`: an API key created in msg.ejari.site (OTP page -> API keys), named "Ejari App".
+- `MSG_URL` (optional): defaults to https://msg.ejari.site.
+
+The WhatsApp template (`otp_code`, Arabic) is created by the messaging service automatically once Meta
+finishes business verification; until then the backup fails fast and OTPIQ stays the only working channel.

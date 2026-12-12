@@ -1,7 +1,7 @@
 // EJARI accounts service: phone + password accounts on top of Supabase Auth.
 // Phones are mapped to internal e-mail addresses that are never shown or mailed.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { deliver, type WaCfg } from "./otp.ts";
+import { deliver, DEFAULT_ORDER, type Channel, type MsgCfg, type WaCfg } from "./otp.ts";
 
 const SB_URL = Deno.env.get("SUPABASE_URL")!;
 const SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -81,6 +81,8 @@ async function welcome(phone: string) {
 // ---------- one-time codes (OTPIQ: SMS / WhatsApp for Iraq; test mode while no key is set)
 const OTPIQ_KEY = Deno.env.get("OTPIQ_API_KEY") || "";
 const OTPIQ_PROVIDER = Deno.env.get("OTPIQ_PROVIDER") || "whatsapp-sms";
+// MOK messaging service (msg.ejari.site): WhatsApp authentication template. Backup channel after OTPIQ.
+const MSG: MsgCfg | null = Deno.env.get("MSG_API_KEY") ? { url: Deno.env.get("MSG_URL") || "https://msg.ejari.site", key: Deno.env.get("MSG_API_KEY")! } : null;
 const WA: WaCfg | null = Deno.env.get("WA_TOKEN") && Deno.env.get("WA_PHONE_ID")
   ? { token: Deno.env.get("WA_TOKEN")!, phoneId: Deno.env.get("WA_PHONE_ID")!, template: Deno.env.get("WA_TEMPLATE") || "ejari_otp", lang: Deno.env.get("WA_LANG") || "ar" }
   : null;
@@ -97,12 +99,18 @@ async function sendOtp(phone: string, purpose: string) {
   const n = new Uint32Array(1); crypto.getRandomValues(n);
   const code = String(100000 + (n[0] % 900000));
   await admin.from("otp").upsert({ phone, purpose, hash: await otpHash(phone, purpose, code), exp: new Date(Date.now() + 10 * 60_000).toISOString(), tries: 0, sent_at: new Date().toISOString() });
-  if (!OTPIQ_KEY && !WA) {
+  if (!OTPIQ_KEY && !WA && !MSG) {
     await admin.from("otp_test").upsert({ id: phone, data: { code, purpose, at: Date.now() } });
     await admin.from("otp_log").insert({ phone, purpose, ok: true, info: "test-mode" });
     return "test";
   }
-  const r = await deliver(fetch as never, { wa: WA, otpiqKey: OTPIQ_KEY, otpiqProvider: OTPIQ_PROVIDER }, phone, code);
+  // OTPIQ is the main channel. A resend within 15 minutes after an OTPIQ send tries WhatsApp (MOK) first: the first code may not have arrived.
+  let order: Channel[] = DEFAULT_ORDER;
+  if (MSG) {
+    const { data: prev } = await admin.from("otp_log").select("info").eq("phone", phone).eq("ok", true).gte("at", new Date(Date.now() - 15 * 60_000).toISOString()).order("at", { ascending: false }).limit(1).maybeSingle();
+    if (prev && String(prev.info || "").startsWith("otpiq:")) order = ["msg", "otpiq", "wa"];
+  }
+  const r = await deliver(fetch as never, { msg: MSG, wa: WA, otpiqKey: OTPIQ_KEY, otpiqProvider: OTPIQ_PROVIDER, order }, phone, code);
   await admin.from("otp_log").insert({ phone, purpose, ok: r.ok, info: (r.via ? r.via + ": " : "") + r.info.slice(0, 380) });
   return r.ok ? "sent" : "send_failed";
 }
