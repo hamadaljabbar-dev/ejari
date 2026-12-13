@@ -40,6 +40,11 @@ async def main():
             ck('إنترنت ضعيف: شريط تنبيه', await u.evaluate("(document.getElementById('offb')||{}).textContent==='الإنترنت ضعيف، قد يتأخر التحميل'"), await u.evaluate("(document.getElementById('offb')||{}).textContent"))
             await u.evaluate("Object.defineProperty(navigator,'connection',{value:{effectiveType:'4g',rtt:80,addEventListener(){}},configurable:true});offBar()")
             ck('رجوع السرعة: يختفي الشريط', await u.evaluate("!document.getElementById('offb')"))
+            await u.evaluate("S.props=[{id:1,t:'x'}];S.users=[];S.anns=[];S.chats=[];0")
+            ck('مؤشر حجم البيانات بالإدارة: يعرض الأجزاء والمجموع', await u.evaluate("(()=>{const h=dataCard();return h.includes('حجم البيانات المحمّلة')&&h.includes('المجموع')&&h.includes('KB')&&h.includes('حجم مريح')})()"))
+            await u.evaluate("S.props=Array.from({length:2100},(_,i)=>({id:i}));0")
+            ck('مؤشر حجم البيانات: تحذير عند كثرة الإعلانات', await u.evaluate("dataCard().includes('الحجم كبير')"))
+            await u.evaluate("S.props=[];0")
         except Exception:
             ck('سيناريو الأوفلاين', False, traceback.format_exc()[-600:])
         ck('ما في أخطاء JS', not ERR, ERR[:3])
