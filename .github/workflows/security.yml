@@ -1,0 +1,29 @@
+name: Security scan
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '17 3 * * 1'
+jobs:
+  semgrep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install semgrep
+      - name: Extract inline scripts so the rules can read them
+        run: |
+          mkdir -p /tmp/scan
+          python3 - <<'PY'
+          import re
+          s = open('src/index.html', encoding='utf-8').read()
+          for i, m in enumerate(re.findall(r'<script>([\s\S]*?)</script>', s)):
+              open(f'/tmp/scan/inline{i}.js', 'w', encoding='utf-8').write(m)
+          PY
+      - name: Semgrep (report only for now)
+        run: |
+          semgrep scan --metrics=off --config p/javascript --config p/typescript --config p/secrets \
+            /tmp/scan server functions tools --exclude vendor || true
