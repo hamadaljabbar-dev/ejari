@@ -1,0 +1,67 @@
+// Unit test for the R2 storage functions (/api/up, /api/dl, /api/rm). Supabase and R2 are mocked: no network.
+import { serveUp, serveDl, serveRm, cleanPath } from '../functions/_lib/store.js';
+let pass = 0, fail = 0;
+const ck = (n, c, d = '') => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : ' -- ' + d)); };
+const UID = '11111111-1111-1111-1111-111111111111', OTHER = '22222222-2222-2222-2222-222222222222';
+let admin = false;
+globalThis.fetch = async (u, o) => {
+  u = String(u);
+  if (u.endsWith('/auth/v1/user')) return /good/.test(o.headers.Authorization) ? new Response(JSON.stringify({ id: UID }), { status: 200 }) : new Response('{}', { status: 401 });
+  if (u.endsWith('/rpc/is_admin')) return new Response(JSON.stringify(admin), { status: 200 });
+  throw new Error('unexpected ' + u);
+};
+const mk = () => { const m = new Map(); return { m, put: async (k, v, o) => { m.set(k, { v, o }) }, get: async k => m.has(k) ? { body: m.get(k).v, httpMetadata: m.get(k).o.httpMetadata } : null, delete: async k => { m.delete(k) } }; };
+const env = { MEDIA: mk(), KYC: mk(), TPIC: mk(), SVMEDIA: mk(), CVS: mk() };
+const up = (qs, ct, body, tok = 'good') => serveUp({ env, request: new Request('https://ejari.site/api/up?' + qs, { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': ct }, body }) });
+const dl = (qs, tok = 'good') => serveDl({ env, request: new Request('https://ejari.site/api/dl?' + qs, { headers: { Authorization: 'Bearer ' + tok } }) });
+const rm = (b, tok = 'good') => serveRm({ env, request: new Request('https://ejari.site/api/rm', { method: 'POST', headers: { Authorization: 'Bearer ' + tok }, body: JSON.stringify(b) }) });
+const bytes = new Uint8Array([1, 2, 3, 4]);
+
+ck('cleanPath accepts uid/file', cleanPath(UID + '/1.jpg') === UID + '/1.jpg');
+ck('cleanPath rejects traversal and odd paths', !cleanPath('../x/a.jpg') && !cleanPath(UID + '/../a') && !cleanPath('a') && !cleanPath(UID + '/a b.jpg') && !cleanPath(''));
+let r = await up('b=kyc&p=' + UID + '/1.jpg', 'image/jpeg', bytes, 'bad');
+ck('bad token -> 401', r.status === 401);
+r = await up('b=kyc&p=' + UID + '/1.jpg', 'image/jpeg', bytes);
+ck('own kyc upload stored private', r.status === 200 && env.KYC.m.has(UID + '/1.jpg') && /private/.test(env.KYC.m.get(UID + '/1.jpg').o.httpMetadata.cacheControl));
+r = await up('b=kyc&p=' + OTHER + '/1.jpg', 'image/jpeg', bytes);
+ck("cannot write into someone else's folder", r.status === 403 && !env.KYC.m.has(OTHER + '/1.jpg'));
+r = await up('b=kyc&p=' + UID + '/2.pdf', 'application/pdf', bytes);
+ck('wrong content type for kyc -> 415', r.status === 415);
+r = await up('b=cvs&p=' + UID + '/cv.pdf', 'application/pdf', bytes);
+ck('cv pdf allowed', r.status === 200 && env.CVS.m.has(UID + '/cv.pdf'));
+r = await up('b=nope&p=' + UID + '/1.jpg', 'image/jpeg', bytes);
+ck('unknown bucket -> 400', r.status === 400);
+r = await up('b=media&p=' + UID + '/a.jpg', 'image/jpeg', bytes);
+ck('media upload is public + immutable cache', r.status === 200 && /immutable/.test(env.MEDIA.m.get(UID + '/a.jpg').o.httpMetadata.cacheControl));
+r = await up('b=media&p=site/a512.png', 'image/png', bytes);
+ck('site icons need admin', r.status === 403);
+admin = true;
+r = await up('b=media&p=site/a512.png', 'image/png', bytes);
+ck('admin may upload site icons', r.status === 200 && env.MEDIA.m.has('site/a512.png'));
+admin = false;
+const big = new Uint8Array(7 * 1048576);
+r = await up('b=kyc&p=' + UID + '/big.jpg', 'image/jpeg', big);
+ck('oversize -> 413', r.status === 413);
+
+r = await dl('b=kyc&p=' + UID + '/1.jpg');
+ck('download returns the file, no-store, correct type', r.status === 200 && r.headers.get('Content-Type') === 'image/jpeg' && /no-store/.test(r.headers.get('Cache-Control')));
+r = await dl('b=kyc&p=' + UID + '/1.jpg', 'bad');
+ck('download needs a valid session', r.status === 401);
+r = await dl('b=media&p=' + UID + '/a.jpg');
+ck('public bucket is not served by /api/dl', r.status === 400);
+r = await dl('b=kyc&p=' + UID + '/none.jpg');
+ck('missing file -> 404 (client falls back to Supabase)', r.status === 404);
+
+r = await rm({ b: 'kyc', ps: [UID + '/1.jpg', OTHER + '/x.jpg'] });
+ck('remove: own file only', (await r.json()).removed === 1 && !env.KYC.m.has(UID + '/1.jpg'));
+env.CVS.m.set(OTHER + '/c.pdf', { v: 1, o: {} });
+r = await rm({ b: 'cvs', ps: [OTHER + '/c.pdf'] });
+ck("job owner can remove an applicant's CV (as before)", (await r.json()).removed === 1);
+env.KYC.m.set(OTHER + '/k.jpg', { v: 1, o: {} });
+admin = true;
+r = await rm({ b: 'kyc', ps: [OTHER + '/k.jpg'] });
+ck('admin can remove any file', (await r.json()).removed === 1);
+r = await rm({ b: 'kyc', ps: [UID + '/1.jpg'] }, 'bad');
+ck('remove needs a valid session', r.status === 401);
+console.log(`${pass}/${pass + fail}`);
+process.exit(fail ? 1 : 0);

@@ -4,7 +4,7 @@
 // Reads with the PUBLIC anon key; RLS (props_read) only returns approved, non-hidden listings. Any failure -> generic card + redirect.
 const SB = 'https://ekwbasxspwqynfelyhkr.supabase.co';
 const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVrd2Jhc3hzcHdxeW5mZWx5aGtyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUyMDczMzAsImV4cCI6MjExMDc4MzMzMH0.aZP-buku2UZ5Lo6td7wqOkHHIe26xSAOiXxbOFQR6WM';
-const IMG = SB + '/storage/v1/object/public/media/';
+const IMG = SB + '/storage/v1/object/public/media/', IMG2 = 'https://media.ejari.site/';
 const TYPE = { apt: 'شقة', annex: 'مشتمل', house: 'بيت', farm: 'مزرعة', shop: 'محل', store: 'مخزن', land: 'قطعة أرض', mall: 'مجمع تجاري', complex: 'مجمع سكني' };
 const LEG = { housesale: ['house', 'sale'], aptsale: ['apt', 'sale'], farm: ['farm', 'sale'], farmrent: ['farm', 'rent'], store: ['store', 'rent'], shop: ['shop', 'rent'], land: ['land', 'sale'], complex: ['complex', 'sale'], house: ['house', 'rent'], apt: ['apt', 'rent'] };
 
@@ -20,7 +20,7 @@ export function card(p, id, origin, bot) {
     const t = String(p.title || '').slice(0, 80);
     title = [t, kind && kind + (pp === 'sale' ? ' للبيع' : ' للإيجار'), price].filter(Boolean).join(' — ') || title;
     desc = [p.gov, p.city, +p.size > 0 ? p.size + ' م²' : ''].filter(Boolean).join(' · ') || desc;
-    const ph = [p.photo, p.thumb, Array.isArray(p.photos) ? p.photos[0] : ''].find(u => typeof u === 'string' && u.startsWith(IMG));
+    const ph = [p.photo, p.thumb, Array.isArray(p.photos) ? p.photos[0] : ''].find(u => typeof u === 'string' && (u.startsWith(IMG) || u.startsWith(IMG2)));
     if (ph) img = ph;
     if (bot) {
       const url0 = origin + '/p/' + id, loc = [p.city, p.gov].filter(Boolean).join('، ');

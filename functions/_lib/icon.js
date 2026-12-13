@@ -3,6 +3,7 @@
 export const SB = 'https://ekwbasxspwqynfelyhkr.supabase.co';
 export const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVrd2Jhc3hzcHdxeW5mZWx5aGtyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUyMDczMzAsImV4cCI6MjExMDc4MzMzMH0.aZP-buku2UZ5Lo6td7wqOkHHIe26xSAOiXxbOFQR6WM';
 const OK = SB + '/storage/v1/object/public/media/site/';
+const OK2 = 'https://media.ejari.site/site/';
 const MAP = { 'app-192.png': 'a192', 'app-512.png': 'a512', 'app-maskable-512.png': 'm512', 'app-180.png': 'a180' };
 
 export async function serveIcon(ctx, name) {
@@ -15,7 +16,7 @@ export async function serveIcon(ctx, name) {
     if (r.ok) {
       const rows = await r.json();
       const url = rows && rows[0] && rows[0].icons && rows[0].icons[MAP[name]];
-      if (typeof url === 'string' && url.startsWith(OK)) {
+      if (typeof url === 'string' && (url.startsWith(OK) || url.startsWith(OK2))) {
         const img = await fetch(url, { cf: { cacheTtl: 3600, cacheEverything: true } });
         if (img.ok) return new Response(img.body, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=300' } });
       }
