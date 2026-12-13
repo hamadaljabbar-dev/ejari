@@ -25,7 +25,7 @@ async def main():
         await u.evaluate("(()=>{localStorage.setItem('ejari_ob','1');localStorage.setItem('ejari_tour2','1')})()");await u.reload();await u.wait_for_timeout(1000)
         W=lambda ms=500:u.wait_for_timeout(ms)
         try:
-            await u.evaluate("""(()=>{window.pull=async()=>0;window.pullSoon=()=>{};window.__rpc=[];window.__ans={};sb.rpc=async(n,a)=>{__rpc.push([n,a]);return {data:typeof __ans[n]==='function'?__ans[n](a):__ans[n]}};
+            await u.evaluate("""(()=>{window.pull=async()=>0;try{netScr(0)}catch(_){}window.pullSoon=()=>{};window.__rpc=[];window.__ans={};sb.rpc=async(n,a)=>{__rpc.push([n,a]);return {data:typeof __ans[n]==='function'?__ans[n](a):__ans[n]}};
               S.cfg.teaser={on:1,title:'نزلني',start:new Date(Date.now()-3*864e5).toISOString(),end:new Date(Date.now()+5*864e5).toISOString(),hints:'تطبيق عراقي جديد\\nيخص السكن\\nأول حرف: إ\\nآخر حرف: ي',win:50,prize:'كارت 5,000'};
               __ans.teaser_stats={users:120,solved:7};S.me={phone:'g_zz',name:'ضيف',guest:1,role:'guest'};S.users=[];tab='home';detail=null;draw()})()""");await W(700)
             t=await u.evaluate("document.querySelector('#app').innerText")
