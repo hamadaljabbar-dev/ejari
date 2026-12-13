@@ -1,0 +1,38 @@
+default_platform(:android)
+
+platform :android do
+  desc "Upload store listing text and images to Google Play (needs PLAY_JSON_KEY_FILE env pointing to a service-account json)"
+  lane :metadata do
+    upload_to_play_store(
+      json_key: ENV.fetch("PLAY_JSON_KEY_FILE"),
+      skip_upload_apk: true, skip_upload_aab: true,
+      skip_upload_changelogs: true, skip_upload_metadata: false,
+      skip_upload_images: false, skip_upload_screenshots: false
+    )
+  end
+
+  desc "Upload the signed AAB to a Play track (default: internal). Usage: fastlane android release aab:path/to/app.aab track:alpha"
+  lane :release do |o|
+    upload_to_play_store(
+      json_key: ENV.fetch("PLAY_JSON_KEY_FILE"),
+      aab: o[:aab] || ENV.fetch("AAB_PATH"),
+      track: o[:track] || "internal",
+      release_status: "draft",
+      skip_upload_metadata: true, skip_upload_images: true, skip_upload_screenshots: true
+    )
+  end
+end
+
+platform :ios do
+  desc "Upload App Store text and screenshots (needs ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_FILE env). Does not submit for review."
+  lane :metadata do
+    key = app_store_connect_api_key(
+      key_id: ENV.fetch("ASC_KEY_ID"), issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+      key_filepath: ENV.fetch("ASC_KEY_FILE")
+    )
+    deliver(
+      api_key: key, metadata_path: "fastlane/metadata/ios", screenshots_path: "fastlane/screenshots",
+      skip_binary_upload: true, submit_for_review: false, force: true, run_precheck_before_submit: false
+    )
+  end
+end
