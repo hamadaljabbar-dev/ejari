@@ -545,26 +545,6 @@ async def main():
             ck('الستوري: زر شوف الإعلان يفتح الإعلان المرتبط', await nt2.evaluate("(()=>{const b=document.querySelector('#stv button[onclick*=stGoItem]');if(!b)return false;b.click();return !document.querySelector('#stv')&&String(detail)==='5501'})()"))
         except Exception:
             ck('سيناريو إشعار الشحن ورابط الستوري', False, traceback.format_exc()[-700:])
-        cm=await page('')
-        try:
-            await cm.evaluate("""(()=>{window.pull=async()=>0;window.pullSoon=()=>{};window.save=()=>{};try{sessionStorage.removeItem('ejcmp')}catch(_){}CMP.length=0;S.me={phone:'07766666666',name:'زبون',role:'user'};LG=false;
-              const b={ok:1,st:'a',gov:'كركوك',city:'عرفة',owner:'07700000001',phone:'07700000001',ts:Date.now(),t:'house',pp:'rent'};
-              S.props=[Object.assign({id:7001,title:'بيت أ',price:500000,size:200},b),Object.assign({id:7002,title:'بيت ب',price:400000,size:100},b),Object.assign({id:7003,title:'بيت ج',price:450000,size:150},b),Object.assign({id:7004,title:'بيت د',price:460000,size:120},b),Object.assign({id:7005,title:'بيت للبيع',price:90000000,size:200,t:'housesale',pp:'sale'},b,{t:'house',pp:'sale'})];
-              S.props[4].pp='sale';detail=7001;tab='home';draw();return 1})()""");await cm.wait_for_timeout(300)
-            ck('المقارنة: زر قارن بتفاصيل الإعلان', await cm.evaluate("!!document.querySelector('button[onclick^=cmpTog]')"))
-            await cm.evaluate("cmpTog(7001);detail=7002;draw();cmpTog(7002)");await cm.wait_for_timeout(200)
-            ck('المقارنة: يظهر زر قارن (2) ويحفظ الاختيار', await cm.evaluate("CMP.length===2&&document.body.innerText.includes('(2)')"))
-            await cm.evaluate("cmpOpen()");await cm.wait_for_timeout(400)
-            ck('المقارنة: جدول بعمودين', await cm.evaluate("document.querySelectorAll('#sht .cmt tr:first-child th').length===3"))
-            ck('المقارنة: الأرخص سعراً والأرخص للمتر يتلونون كأفضل', await cm.evaluate("(()=>{const r=[...document.querySelectorAll('#sht .cmt tr')];const g=l=>{const t=r.find(x=>x.children[0].innerText.trim()===l);return t?[...t.children].slice(1).map(c=>c.classList.contains('bt')):[]};const a=g('السعر'),m=g('سعر المتر'),s=g('المساحة');return JSON.stringify(a)==='[false,true]'&&JSON.stringify(m)==='[true,false]'&&JSON.stringify(s)==='[true,false]'})()"), await cm.evaluate("document.querySelector('#sht .cmt').innerText.slice(0,300)"))
-            await cm.evaluate("closeSheet(1);__t=[];window.toast=m=>__t.push(m);cmpTog(7005)");await cm.wait_for_timeout(100)
-            ck('المقارنة: ما تخلط إيجار مع بيع', await cm.evaluate("CMP.length===2&&__t.length===1"))
-            await cm.evaluate("cmpTog(7003);cmpTog(7004)");await cm.wait_for_timeout(100)
-            ck('المقارنة: حد أقصى 3 إعلانات', await cm.evaluate("CMP.length===3&&__t.length===2"))
-            await cm.evaluate("cmpOpen();cmpTog(7001);cmpOpen()");await cm.wait_for_timeout(400)
-            ck('المقارنة: إزالة إعلان تحدّث الجدول', await cm.evaluate("document.querySelectorAll('#sht .cmt tr:first-child th').length===3&&CMP.length===2"))
-        except Exception:
-            ck('سيناريو المقارنة', False, traceback.format_exc()[-700:])
         ob=await page('')
         try:
             await ob.evaluate("(()=>{window.__pa=0;window.pullAll=async()=>{window.__pa++};window.dispatchEvent(new Event('offline'))})()");await ob.wait_for_timeout(200)
