@@ -608,7 +608,7 @@ async def main():
             ck('وظّفني: النشر يرسل نوع المكان والإحداثيات', await jb.evaluate("(()=>{const r=window.__rpc.find(x=>x[0]==='jobs_add');return !!r&&r[1].p.wt==='school'&&r[1].p.la===35.4681&&r[1].p.lo===44.3922})()"))
             ck('وظّفني: قراءة الإحداثيات من أشكال الروابط', await jb.evaluate("(()=>{const a=jbLL('35.46,44.39'),b=jbLL('https://x/!3d35.5!4d44.4'),c=jbLL('10.1,20.2');return a&&a[0]===35.46&&b&&b[1]===44.4&&c===null&&jbLL('')===null})()"))
             await jb.evaluate("JB.l[0].la=35.4681;JB.l[0].lo=44.3922;JB.l[0].wt='clinic';jbOpen('j1')");await jb.wait_for_timeout(200)
-            ck('وظّفني: تفاصيل الوظيفة فيها زر المسار ونوع المكان', await jb.evaluate("(()=>{const l=document.querySelector('#sht a[href*="maps/dir"]');return !!l&&l.href.includes('destination=35.4681,44.3922')&&document.getElementById('sht').innerText.includes('عيادة')})()"))
+            ck('وظّفني: تفاصيل الوظيفة فيها زر المسار ونوع المكان', await jb.evaluate("(()=>{const l=document.querySelector('#sht a[href*=\\'maps/dir\\']');return !!l&&l.href.includes('destination=35.4681,44.3922')&&document.getElementById('sht').innerText.includes('عيادة')})()"))
             await jb.evaluate("closeSheet(1);JB.w='school';draw()");await jb.wait_for_timeout(200)
             ck('وظّفني: فلتر نوع المكان يخفي غير المطابق', await jb.evaluate("!document.body.innerText.includes('محاسب')"))
             await jb.evaluate("JB.w='';draw()")
