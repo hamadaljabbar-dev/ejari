@@ -11,6 +11,12 @@
   window.__calls = [];
   const prev = window.fetch;
   window.fetch = async function (u, o) {
+    // Legacy checkout fixtures use the local pay double. Never let provider
+    // readiness depend on the live gateway. features8 supplies its own spFn.
+    if (typeof u === 'string' && u.includes('/functions/v1/swiftpay')) {
+      const b = JSON.parse(o.body);
+      return b.action === 'ready' ? J({ ready: false }) : J({ error: 'not_mocked' }, 503);
+    }
     if (typeof u === 'string' && u.includes('/functions/v1/pay')) {
       const b = JSON.parse(o.body), db = L(), me = meOf(o);
       window.__calls.push(['pay', b.action]);

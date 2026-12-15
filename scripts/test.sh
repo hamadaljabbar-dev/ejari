@@ -8,6 +8,10 @@ SUITES=${SUITES:-"css_lint structure a11y i18n e2e e2e2 features features2 featu
 BAD=0; PORT=${PORT:-8870}
 node tests/auth_fn.mjs || BAD=1
 node tests/ai_fn.mjs || BAD=1
+node tests/push_fn.mjs || BAD=1
+node tests/cv_cleanup.mjs || BAD=1
+node tests/cv_worker.mjs || BAD=1
+node tests/video_duration.mjs || BAD=1
 for s in $SUITES; do
   out=$(timeout 900 python3 tests/$s.py dist $PORT 2>&1); rc=$?
   sum=$(echo "$out" | grep -E "TOTAL|^[0-9]+/[0-9]+" | tail -1)
