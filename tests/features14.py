@@ -302,7 +302,7 @@ async def main():
         try:
             r=await ve.evaluate("""(async()=>{const c=document.createElement('canvas');c.width=320;c.height=240;const x=c.getContext('2d');const st=c.captureStream(20);const rc=new MediaRecorder(st,{mimeType:'video/webm'});const ch=[];rc.ondataavailable=e=>e.data.size&&ch.push(e.data);const done=new Promise(r=>rc.onstop=r);rc.start(200);let n=0;const t=setInterval(()=>{x.fillStyle='hsl('+(n*9)+',70%,50%)';x.fillRect(0,0,320,240);n++},50);await new Promise(r=>setTimeout(r,3200));clearInterval(t);rc.stop();await done;window.__vf=new File([new Blob(ch,{type:'video/webm'})],'t.webm',{type:'video/webm'});return window.__vf.size})()""")
             ck('المحرر: توليد فيديو تجريبي', r>1000, r)
-            await ve.evaluate("(()=>{window.__vp=vidEdit(window.__vf,15,30);return 1})()");await ve.wait_for_timeout(1500)
+            await ve.evaluate("(()=>{window.__vp=vidEdit(window.__vf,15,30);return 1})()");await ve.wait_for_function("VE && VE.d >= 2 && !document.getElementById('vdv').seeking && document.getElementById('vdv').readyState >= 2", timeout=15000)
             ck('المحرر: النافذة تفتح بالفيديو والشرائح والأزرار', await ve.evaluate("!!document.getElementById('vde')&&document.querySelectorAll('#vde input[type=range]').length>=2&&!!document.querySelector('#vde .vdbt')&&VE.d>1"))
             await ve.evaluate("(()=>{const a=document.getElementById('vda');a.value=0.5;a.dispatchEvent(new Event('input'));const b=document.getElementById('vdb');b.value=2;b.dispatchEvent(new Event('input'))})()")
             ck('المحرر: القص يضبط البداية والنهاية', await ve.evaluate("VE.a===0.5&&VE.b===2"))
@@ -312,7 +312,7 @@ async def main():
             ck('المحرر: حجم ولون النص', await ve.evaluate("VE.tx[0].s>.07&&VE.tx[0].c==='#ff4d4d'"))
             await ve.evaluate("vdMute()")
             ck('المحرر: كتم الصوت', await ve.evaluate("VE.mute===true"))
-            await ve.evaluate("vdDone(1)");await ve.wait_for_timeout(400)
+            await ve.wait_for_function("!document.getElementById('vdv').seeking");await ve.evaluate("vdDone(1)");await ve.wait_for_timeout(400)
             ck('المحرر: شاشة التقدم تظهر أثناء التجهيز', await ve.evaluate("!document.getElementById('vde')||document.getElementById('vdpr').classList.contains('on')"))
             out=await ve.evaluate("window.__vp.then(f=>f?{t:f.type,s:f.size,ed:!!f._ed}:null)")
             ck('المحرر: يطلع ملف فيديو جديد بعد التصدير', out and out['t'].startswith('video/') and out['s']>500 and out['ed'], out)

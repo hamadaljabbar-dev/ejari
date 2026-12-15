@@ -42,6 +42,7 @@ async def main():
         ctx.set_default_timeout(15000)
         u = await ctx.new_page(); errs = []; u.on('pageerror', lambda e: errs.append(str(e)))
         dl = []; u.on('dialog', lambda d: (dl.append(d.message), asyncio.ensure_future(d.accept())))
+        u.on("console", lambda msg: print(msg.text[:150], flush=True) if msg.text.startswith("Video conversion unavailable") else None)
         await u.goto(B); await u.wait_for_timeout(900)
         await u.evaluate("localStorage.setItem('ejari_ob','1');localStorage.setItem('ejari_tour2','1')"); await u.reload(); await u.wait_for_timeout(1000)
         await u.evaluate("goLogin();LGM='up';SU={};draw()"); await u.wait_for_timeout(300)
