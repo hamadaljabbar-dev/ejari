@@ -1,6 +1,7 @@
 import os
 """v3.9.24: private family listing, services, maintenance mode, promo keep"""
 import subprocess, sys, time, traceback
+from _browser import CHROME
 from playwright.async_api import async_playwright
 import asyncio
 DIST = sys.argv[1]; PORT = sys.argv[2]; B = f'http://127.0.0.1:{PORT}/'
@@ -12,13 +13,14 @@ OWN = '07799999999'; U = '07711111111'
 async def main():
     srv = subprocess.Popen(['python3', '-m', 'http.server', PORT, '--bind', '127.0.0.1'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
     async with async_playwright() as p:
-        br = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        br = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
         ctx = await br.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
         async def rsb(r):
             if 'supabase' in r.request.url: await r.fulfill(status=200, content_type='application/javascript', body=MOCK)
             else: await r.abort()
         await ctx.route('**/vendor/supabase.js', rsb); await ctx.route('**/cdn.jsdelivr.net/**', rsb); await ctx.route('**/fonts.g*/**', lambda r: r.abort()); await ctx.route('**/unpkg.com/**', lambda r: r.abort())
         ctx.set_default_timeout(8000)
+        ctx.set_default_navigation_timeout(30000)
         async def page(path):
             pg = await ctx.new_page(); pg.on('pageerror', lambda e: ERR.append(path + ': ' + str(e)))
             await pg.goto(B + path); await pg.wait_for_timeout(900); return pg

@@ -1,6 +1,7 @@
 """Accessibility guard: clickable elements are keyboard-reachable, icon-only controls and inputs are named,
 images have alt, sheets are dialogs, Escape closes them, Enter activates cards."""
 import os, subprocess, sys, time, traceback, asyncio
+from _browser import CHROME
 from playwright.async_api import async_playwright
 from _fixture import SETUP, PAGES
 DIST = sys.argv[1]; PORT = sys.argv[2]; B = f'http://127.0.0.1:{PORT}/'
@@ -21,7 +22,7 @@ AUDIT = """(()=>{const bad={clickNoRole:[],noName:[],inputNoName:[],imgNoAlt:[]}
 async def main():
     srv = subprocess.Popen(['python3', '-m', 'http.server', PORT, '--bind', '127.0.0.1'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
     async with async_playwright() as p:
-        br = await p.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox'])
+        br = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
         ctx = await br.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
         async def rsb(r):
             if 'supabase' in r.request.url: await r.fulfill(status=200, content_type='application/javascript', body=MOCK)
@@ -29,13 +30,17 @@ async def main():
         await ctx.route('**/vendor/supabase.js', rsb); await ctx.route('**/cdn.jsdelivr.net/**', rsb)
         await ctx.route('**/fonts.g*/**', lambda r: r.abort()); await ctx.route('**/unpkg.com/**', lambda r: r.abort())
         ctx.set_default_timeout(8000)
+        ctx.set_default_navigation_timeout(30000)
         u = await ctx.new_page(); u.on('pageerror', lambda e: ERR.append(str(e)[:200]))
         await u.goto(B); await u.wait_for_timeout(700)
         await u.evaluate("(()=>{localStorage.setItem('ejari_ob','1');localStorage.setItem('ejari_tour2','1')})()"); await u.reload(); await u.wait_for_timeout(900)
         await u.evaluate(SETUP)
         for name, js in PAGES:
             try:
-                await u.evaluate(js); await u.wait_for_timeout(600)
+                await u.evaluate(js)
+                # The application's mutation observer adds labels asynchronously.
+                await u.wait_for_timeout(200)
+                await u.wait_for_function("() => Object.values(" + AUDIT + ").every(items => !items.length)", timeout=8000)
                 r = await u.evaluate(AUDIT)
                 ck(f'a11y: {name}', not any(r.values()), r)
             except Exception as e:
@@ -47,7 +52,8 @@ async def main():
             ck('a11y: النافذة dialog + aria-modal', r == ['dialog', 'true'], r)
             await u.keyboard.press('Escape'); await u.wait_for_timeout(600)
             ck('a11y: Escape يغلق النافذة', await u.evaluate("!document.getElementById('sht')"))
-            await u.evaluate("tab='home';detail=null;draw()"); await u.wait_for_timeout(500)
+            await u.evaluate("tab='home';detail=null;draw()")
+            await u.wait_for_function("""document.querySelector('#list .card')?.tabIndex === 0""")
             r = await u.evaluate("(()=>{const c=document.querySelector('#list .card');c.focus();window.__o=0;const d=detail;return [c.getAttribute('role'),c.tabIndex,document.activeElement===c]})()")
             ck('a11y: البطاقة قابلة للتركيز بلوحة المفاتيح', r == ['button', 0, True], r)
             await u.keyboard.press('Enter'); await u.wait_for_timeout(500)

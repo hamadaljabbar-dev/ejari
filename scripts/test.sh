@@ -5,7 +5,9 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 scripts/build.sh >/dev/null || { echo "build failed"; exit 1; }
 SUITES=${SUITES:-"css_lint structure a11y i18n e2e e2e2 features features2 features3 features4 features5 features6 features7 features8 features9 features10 features11 features12 features13 features14 features15 features16 features17 features18 privacy video"}
-BAD=0; PORT=8000
+BAD=0; PORT=${PORT:-8870}
+node tests/auth_fn.mjs || BAD=1
+node tests/ai_fn.mjs || BAD=1
 for s in $SUITES; do
   out=$(timeout 900 python3 tests/$s.py dist $PORT 2>&1); rc=$?
   sum=$(echo "$out" | grep -E "TOTAL|^[0-9]+/[0-9]+" | tail -1)

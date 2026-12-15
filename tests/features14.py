@@ -1,5 +1,6 @@
 """Technicians app (phase 2): offers, accept/decline/done through RPC, tabs, and the customer / admin views of an assigned request."""
 import os, subprocess, sys, time, traceback, asyncio
+from _browser import CHROME
 from playwright.async_api import async_playwright
 DIST=sys.argv[1]; PORT=sys.argv[2]; B=f'http://127.0.0.1:{PORT}/'
 D=os.path.dirname(os.path.abspath(__file__))
@@ -10,13 +11,14 @@ def ck(n,ok,d=''):
 async def main():
     srv=subprocess.Popen(['python3','-m','http.server',PORT,'--bind','127.0.0.1'],cwd=DIST,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
     async with async_playwright() as p:
-        br=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+        br=await p.chromium.launch(executable_path=CHROME,args=['--no-sandbox'])
         ctx=await br.new_context(viewport={'width':390,'height':844},service_workers='block')
         async def rsb(r):
             if 'supabase' in r.request.url: await r.fulfill(status=200,content_type='application/javascript',body=MOCK)
             else: await r.abort()
         await ctx.route('**/vendor/supabase.js',rsb);await ctx.route('**/cdn.jsdelivr.net/**',rsb);await ctx.route('**/fonts.g*/**',lambda r:r.abort());await ctx.route('**/unpkg.com/**',lambda r:r.abort())
         ctx.set_default_timeout(8000)
+        ctx.set_default_navigation_timeout(30000)
         async def page(path):
             pg=await ctx.new_page();pg.on('pageerror',lambda e:ERR.append(path+': '+str(e)[:200]))
             await pg.goto(B+path);await pg.wait_for_timeout(900)
@@ -154,7 +156,7 @@ async def main():
             ck('السحب لليسار ما يحذف المحادثة', await sw.evaluate("document.querySelectorAll('#app .swm').length===1"))
             await sw.evaluate("(a)=>("+SW+")('#app .swm',a)",150);await sw.wait_for_timeout(600)
             ck('الفني: السحب لليمين يحذف المحادثة من المجلد', await sw.evaluate("document.querySelectorAll('#app .swm').length===0&&!!hmGet()['s:07733333333']"))
-            await sw.evaluate("SVTH=[{sid:'a2',f:'07733333333',t:'جديدة',ts:Date.now()+5000}];draw()")
+            await sw.evaluate("SVTT=Date.now();SVTH=[{sid:'a2',f:'07733333333',t:'جديدة',ts:Date.now()+5000}];draw()")
             ck('رسالة جديدة بعد الحذف ترجّع المحادثة', await sw.evaluate("document.querySelectorAll('#app .swm').length===1"))
         except Exception:
             ck('سيناريو سحب الحذف', False, traceback.format_exc()[-600:])

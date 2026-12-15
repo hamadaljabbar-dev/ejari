@@ -20,7 +20,7 @@ const cors = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
-const J = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
+const J = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, "Cache-Control": "no-store", "Content-Type": "application/json" } });
 const te = new TextEncoder();
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 async function hmacHex(secret: string, msg: string) {
@@ -259,7 +259,7 @@ Deno.serve(async (req) => {
         catch (e) {
           await db.rpc("wallet_move", { p_phone: user, p_delta: amount, p_kind: "refund", p_ref: wref, p_note: "استرجاع: فشل التنفيذ" });
           await db.from("pays").update({ data: { ...rec, st: "فشل وتم الاسترجاع" } }).eq("id", wref);
-          return J({ error: "server", detail: String(e).slice(0, 120) }, 500);
+          return J({ error: "server" }, 500);
         }
         if (vref) await db.rpc("vid_confirm", { p_ref: vref });
         return J({ wallet: 1, paid: 1, ref: wref, amount, bal: mv.bal });
@@ -320,6 +320,6 @@ Deno.serve(async (req) => {
 
     return J({ error: "unknown_action" }, 400);
   } catch (e) {
-    return J({ error: "server", detail: String(e).slice(0, 200) }, 500);
+    return J({ error: "server" }, 500);
   }
 });

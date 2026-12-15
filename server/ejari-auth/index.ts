@@ -19,12 +19,17 @@ const cors = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
-const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
+const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Cache-Control": "no-store", "Content-Type": "application/json" } });
 const fail = (code: string, s = 400) => json({ error: code }, s);
 
 const admin = createClient(SB_URL, SRK, { auth: { persistSession: false, autoRefreshToken: false } });
 const email = (ph: string) => `${ph}@${DOMAIN}`;
 const wrap = (pw: string) => `ej:${pw}:ej`;
+
+async function setPassword(id: string, password: string) {
+  const { error } = await admin.auth.admin.updateUserById(id, { password: wrap(password) });
+  if (error) throw error;
+}
 
 type Prof = { id: string; phone: string; data: Record<string, any> };
 
@@ -58,9 +63,11 @@ async function session(phone: string, pw: string) {
   return { access_token: data.session.access_token, refresh_token: data.session.refresh_token };
 }
 async function createAccount(phone: string, pw: string, d: { name: string; role?: string; credit?: number; inv?: string }) {
+  // Reserve the sequence value first so a failed RPC leaves no orphan Auth user.
+  const { data: uid, error: uidError } = await admin.rpc("next_uid");
+  if (uidError || uid == null || !Number.isSafeInteger(Number(uid))) throw new Error("uid_failed");
   const { data, error } = await admin.auth.admin.createUser({ email: email(phone), password: wrap(pw), email_confirm: true });
   if (error || !data.user) throw new Error(error?.message || "create_failed");
-  const { data: uid } = await admin.rpc("next_uid");
   const prof: Record<string, unknown> = { phone, name: d.name, role: d.role || "user", ts: Date.now(), at: new Date().toLocaleDateString("ar-IQ"), uid: Number(uid), ban: 0, credit: d.credit || 0 };
   if (d.inv) prof.inv = d.inv;
   const { error: e2 } = await admin.from("profiles").insert({ id: data.user.id, phone, data: prof });
@@ -153,12 +160,17 @@ function tokenlessAllowed(ip: string): boolean {
   if (ntHits.size > 5000) for (const [key, v] of ntHits) if (!v.some((t) => now - t < NT_WIN)) ntHits.delete(key);
   return a.length <= NT_MAX;
 }
-const setData = (p: Prof, patch: Record<string, unknown>) => admin.from("profiles").update({ data: { ...p.data, ...patch } }).eq("id", p.id);
+async function setData(p: Prof, patch: Record<string, unknown>) {
+  const { error } = await admin.from("profiles").update({ data: { ...p.data, ...patch } }).eq("id", p.id).select("id").single();
+  if (error) throw error;
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
-    const b = await req.json().catch(() => ({}));
+    if (req.method !== "POST") return fail("method", 405);
+    const b = await req.json().catch(() => null);
+    if (!b || typeof b !== "object" || Array.isArray(b)) return fail("bad_json");
     const a = String(b.action || "");
     const pw = String(b.pw ?? "");
 
@@ -195,7 +207,7 @@ Deno.serve(async (req) => {
       if (weak(pw)) return fail("weak_pw");
       if (!(await checkOtp(phone, "reset", String(b.code || "")))) return fail("bad_code");
       if (Number(p.data.ban) === 1) return fail("banned", 403);
-      await admin.auth.admin.updateUserById(p.id, { password: wrap(pw) });
+      await setPassword(p.id, pw);
       return json({ session: await session(phone, pw) });
     }
 
@@ -261,7 +273,7 @@ Deno.serve(async (req) => {
       if (await lockedFor(me.phone)) return fail("locked", 429);
       if (!(await session(me.phone, String(b.old)))) { await noteFail(me.phone); return fail("bad_old"); }
       await admin.from("login_fail").delete().eq("id", me.phone);
-      await admin.auth.admin.updateUserById(me.id, { password: wrap(pw) });
+      await setPassword(me.id, pw);
       return json({ ok: true });
     }
     if (a === "change-phone" || a === "move") {
@@ -280,13 +292,16 @@ Deno.serve(async (req) => {
       if (n === OWNER || await byPhone(n)) return fail("exists");
       const { error } = await admin.auth.admin.updateUserById(target.id, { email: email(n), email_confirm: true });
       if (error) throw new Error(error.message);
-      await admin.rpc("migrate_phone", { o: target.phone, n });
+      const { error: migrationError } = await admin.rpc("migrate_phone", { o: target.phone, n });
+      if (migrationError) throw migrationError;
       return json({ ok: true, phone: n });
     }
     if (a === "delete-me") {
       if (me.phone === OWNER) return fail("forbidden", 403);
-      await admin.rpc("purge_phone", { o: me.phone });
-      await admin.auth.admin.deleteUser(me.id);
+      const { error: purgeError } = await admin.rpc("purge_phone", { o: me.phone });
+      if (purgeError) throw purgeError;
+      const { error: deleteError } = await admin.auth.admin.deleteUser(me.id);
+      if (deleteError) throw deleteError;
       return json({ ok: true });
     }
     if (a === "reset-pw") {
@@ -295,7 +310,7 @@ Deno.serve(async (req) => {
       if (!t) return fail("not_found", 404);
       if (t.phone === OWNER || (t.data.role === "admin" && !isAdmin)) return fail("forbidden", 403);
       if (pw.length < MIN_PW) return fail("short_pw");
-      await admin.auth.admin.updateUserById(t.id, { password: wrap(pw) });
+      await setPassword(t.id, pw);
       return json({ ok: true });
     }
     if (a === "staff-create") {
@@ -307,7 +322,7 @@ Deno.serve(async (req) => {
       const ex = await byPhone(phone);
       if (ex) {
         if (ex.data.role === "admin") return fail("forbidden", 403);
-        await admin.auth.admin.updateUserById(ex.id, { password: wrap(pw) });
+        await setPassword(ex.id, pw);
         await setData(ex, { role: "cs", ...(name ? { name } : {}) });
       } else await createAccount(phone, pw, { name: name || "موظف", role: "cs" });
       return json({ ok: true });
@@ -330,13 +345,13 @@ Deno.serve(async (req) => {
       if (phone === OWNER) return fail("forbidden", 403);
       let ex = await byPhone(phone);
       if (ex && Number(ex.data.rv) !== 1) return fail("exists");
-      if (ex) await admin.auth.admin.updateUserById(ex.id, { password: wrap(pw) });
+      if (ex) await setPassword(ex.id, pw);
       else { await createAccount(phone, pw, { name: "Google Play Review" }); ex = await byPhone(phone); }
       if (ex) await setData(ex, { rv: 1, ea: 1, ban: 0 });
       return json({ ok: true });
     }
     return fail("unknown_action");
-  } catch (e) {
-    return json({ error: String((e as Error)?.message || e) }, 500);
+  } catch {
+    return fail("server", 500);
   }
 });

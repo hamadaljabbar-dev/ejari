@@ -1,6 +1,7 @@
 import os
 """v3.9.18: saved searches, renew, rooms, verified, share"""
 import asyncio, subprocess, sys, time, traceback
+from _browser import CHROME
 from playwright.async_api import async_playwright
 DIST = sys.argv[1]; PORT = sys.argv[2]; B = f'http://127.0.0.1:{PORT}/'
 MOCK = open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','tools','mock_supabase.js'), encoding='utf-8').read() + '\n' + open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'mock_ext.js'), encoding='utf-8').read()
@@ -12,7 +13,7 @@ OWN = '07799999999'; U = '07711111111'
 async def main():
     srv = subprocess.Popen(['python3', '-m', 'http.server', PORT, '--bind', '127.0.0.1'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
     async with async_playwright() as p:
-        br = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        br = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
         ctx = await br.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
         await ctx.add_init_script("""try{const p=JSON.parse(localStorage.getItem('ejari5_pref')||'{}');if(p.hv===undefined){p.hv=1;localStorage.setItem('ejari5_pref',JSON.stringify(p))}}catch(e){}""")  # these suites cover the classic home
         async def rsb(r):
@@ -21,6 +22,7 @@ async def main():
         await ctx.route('**/vendor/supabase.js', rsb); await ctx.route('**/cdn.jsdelivr.net/**', rsb); await ctx.route('**/fonts.g*/**', lambda r: r.abort()); await ctx.route('**/unpkg.com/**', lambda r: r.abort())
         await ctx.add_init_script("""window.__toasts=[];new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.classList&&n.classList.contains('tst'))window.__toasts.push(n.textContent)}).observe(document,{childList:true,subtree:true})""")
         ctx.set_default_timeout(8000)
+        ctx.set_default_navigation_timeout(30000)
         async def page(path):
             pg = await ctx.new_page(); pg.on('pageerror', lambda e: ERR.append(path + ': ' + str(e)))
             await pg.goto(B + path); await pg.wait_for_timeout(900); return pg

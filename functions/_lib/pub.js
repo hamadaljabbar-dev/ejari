@@ -12,7 +12,7 @@ const T = {
   anns: ['anns', 'id,data', 0],
 };
 const TTL = 30;
-const json = (body, status, extra) => new Response(body, { status, headers: Object.assign({ 'Content-Type': 'application/json' }, extra || {}) });
+const json = (body, status, extra) => new Response(body, { status, headers: Object.assign({ 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, extra || {}) });
 
 export async function servePub(ctx, anonKey) {
   const u = new URL(ctx.request.url), t = u.searchParams.get('t') || '';
@@ -25,12 +25,16 @@ export async function servePub(ctx, anonKey) {
   if (def[2]) {
     if (since) q += '&updated_at=gte.' + encodeURIComponent(since);
     q += '&order=updated_at.asc,id.asc';
+  } else {
+    q += '&order=id.asc';
   }
-  q += '&limit=1000&offset=' + off;
+  q += '&limit=1000&offset=' + Number(off);
   const k = anonKey || KEY;
   try {
-    const r = await fetch(q, { headers: { apikey: k, Authorization: 'Bearer ' + k }, cf: { cacheTtl: TTL, cacheEverything: true } });
+    const r = await fetch(q, { headers: { apikey: k, Authorization: 'Bearer ' + k }, cf: { cacheTtlByStatus: { 200: TTL, "201-599": -1 }, cacheEverything: true } });
     if (!r.ok) return json('{"error":"upstream"}', 502);
-    return json(await r.text(), 200, { 'Cache-Control': 'public, max-age=10, s-maxage=' + TTL });
+    const body = await r.text();
+    if (!Array.isArray(JSON.parse(body))) return json('{"error":"upstream"}', 502);
+    return json(body, 200, { 'Cache-Control': 'public, max-age=10, s-maxage=' + TTL });
   } catch (_) { return json('{"error":"net"}', 502); }
 }

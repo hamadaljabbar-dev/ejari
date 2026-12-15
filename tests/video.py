@@ -1,6 +1,7 @@
 import os
 """In-app video compression: accept big videos, shrink before upload."""
 import asyncio, subprocess, sys, time, base64, json, traceback
+from _browser import CHROME
 from playwright.async_api import async_playwright
 DIST = sys.argv[1]; PORT = sys.argv[2]; B = f'http://127.0.0.1:{PORT}/'
 MOCK = open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','tools','mock_supabase.js'), encoding='utf-8').read() + '\n' + open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'mock_ext.js'), encoding='utf-8').read()
@@ -32,7 +33,7 @@ async def pick(u, path):
 async def main():
     srv = subprocess.Popen(['python3', '-m', 'http.server', PORT, '--bind', '127.0.0.1'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
     async with async_playwright() as p:
-        br = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--autoplay-policy=no-user-gesture-required'])
+        br = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox', '--disable-gpu', '--autoplay-policy=no-user-gesture-required'])
         ctx = await br.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
         async def rsb(r):
             if 'supabase' in r.request.url: await r.fulfill(status=200, content_type='application/javascript', body=MOCK)
@@ -65,7 +66,7 @@ async def main():
                 w, h = (vs[0].get('width', 0), vs[0].get('height', 0)) if vs else (0, 0)
                 ck(f'{name}: الأبعاد صارت ≤720 للضلع القصير وبنفس النسبة', vs and min(w, h) <= 722 and abs(w / h - ow / oh) < 0.03, (w, h))
                 dur = float(pr['format'].get('duration') or 0)
-                ck(f'{name}: المدة محفوظة (~{dur:.1f}ث)', abs(dur - (10 if ow > oh else 8)) < 2.5, dur)
+                ck(f'{name}: المدة محفوظة (~{dur:.1f}ث)', abs(dur - float(orig['format']['duration'])) < 2.5, dur)
                 vol = mean_vol(out) if au else None
                 ck(f'{name}: الصوت موجود وغير صامت', au and vol is not None and vol > -60, (bool(au), vol))
                 print(f'   وقت الضغط {el:.1f}ث', flush=True)
@@ -85,7 +86,7 @@ async def main():
             sz = await u.evaluate("DR.vf.size")
             b64 = await u.evaluate("new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(',')[1]);f.readAsDataURL(DR.vf)})")
             open('/tmp/out_resume.mp4', 'wb').write(base64.b64decode(b64)); pr = probe('/tmp/out_resume.mp4'); dur = float(pr['format'].get('duration') or 0)
-            ck('بعد الرجوع يكمل الضغط وينتهي بفيديو سليم ومدته صحيحة', sz < 4e6 and abs(dur - 10) < 2.5, (sz, dur))
+            ck('بعد الرجوع يكمل الضغط وينتهي بفيديو سليم ومدته صحيحة', sz < 4e6 and abs(dur - float(probe('/tmp/big1080.mp4')['format']['duration'])) < 2.5, (sz, dur))
         except Exception:
             ck('سيناريو الخروج والرجوع', False, traceback.format_exc()[-500:])
         # small video is passed through untouched
