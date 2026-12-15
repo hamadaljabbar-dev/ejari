@@ -1851,7 +1851,9 @@ const vidMime=()=>['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/w
 const vidMeta=f=>new Promise((res,rej)=>{const v=document.createElement('video'),u=URL.createObjectURL(f),t=setTimeout(()=>{URL.revokeObjectURL(u);rej(new Error('meta'))},10000);v.preload='metadata';v.muted=true;v.onloadedmetadata=()=>{clearTimeout(t);const r={w:v.videoWidth,h:v.videoHeight,d:v.duration};URL.revokeObjectURL(u);res(r)};v.onerror=()=>{clearTimeout(t);URL.revokeObjectURL(u);rej(new Error('meta'))};v.src=u});
 function vidCompress(f,m,onp){return new Promise((res,rej)=>{
  const mt=vidMime();if(!mt||!m||!m.w||!m.h)return rej(new Error('unsupported'));
- const v=document.createElement('video'),url=URL.createObjectURL(f),k=Math.min(1,VSHORT/Math.min(m.w,m.h)),W=Math.max(2,Math.round(m.w*k/2)*2),H=Math.max(2,Math.round(m.h*k/2)*2),cap=Math.min(isFinite(m.d)&&m.d>0?m.d:VMAXS,VMAXS),ch=[];
+ // Keep real-time recording in sync when software encoding shares a few CPU cores.
+ const limited=navigator.hardwareConcurrency>0&&navigator.hardwareConcurrency<=4;
+ const v=document.createElement('video'),url=URL.createObjectURL(f),k=Math.min(1,(limited?480:VSHORT)/Math.min(m.w,m.h)),W=Math.max(2,Math.round(m.w*k/2)*2),H=Math.max(2,Math.round(m.h*k/2)*2),cap=Math.min(isFinite(m.d)&&m.d>0?m.d:VMAXS,VMAXS),ch=[];
  let done=0,rec,last=Date.now(),lid=0,vis=null;
  const wd=setInterval(()=>{if(document.hidden)last=Date.now();else if(Date.now()-last>20000)fail(new Error('stalled'))},4000);
  const fail=e=>{if(done)return;done=1;clearInterval(wd);if(vis)document.removeEventListener('visibilitychange',vis);try{v.pause()}catch(_){}try{if(rec&&rec.state!=='inactive'){rec.onstop=null;rec.stop()}}catch(_){}URL.revokeObjectURL(url);rej(e)};
@@ -1859,7 +1861,7 @@ function vidCompress(f,m,onp){return new Promise((res,rej)=>{
  const stop=()=>{try{v.pause()}catch(_){}if(rec&&rec.state!=='inactive')rec.stop()};
  v.muted=true;v.playsInline=true;v.preload='auto';v.onerror=()=>fail(new Error('decode'));
  v.onloadeddata=()=>{last=Date.now();const c=document.createElement('canvas');c.width=W;c.height=H;const cx=c.getContext('2d');let st;
-  try{st=c.captureStream(30);const vs=v.captureStream?v.captureStream():null;if(vs)vs.getAudioTracks().forEach(t=>st.addTrack(t));rec=new MediaRecorder(st,{mimeType:mt,videoBitsPerSecond:cap>90?9e5:VBPS,audioBitsPerSecond:96e3})}catch(e){return fail(e)}
+  try{st=c.captureStream(limited?24:30);const vs=v.captureStream?v.captureStream():null;if(vs)vs.getAudioTracks().forEach(t=>st.addTrack(t));rec=new MediaRecorder(st,{mimeType:mt,videoBitsPerSecond:cap>90?9e5:VBPS,audioBitsPerSecond:96e3})}catch(e){return fail(e)}
   rec.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};rec.onstop=ok;rec.onerror=()=>fail(new Error('rec'));
   const loop=()=>{const id=++lid,tick=()=>{if(done||id!==lid)return;cx.drawImage(v,0,0,W,H);last=Date.now();const t=v.currentTime;if(onp)onp(Math.min(99,Math.round(t/cap*100)));if(t>=cap||v.ended)return stop();v.requestVideoFrameCallback?v.requestVideoFrameCallback(tick):requestAnimationFrame(tick)};tick()};
   vis=()=>{if(done)return;if(document.hidden){lid++;try{v.pause()}catch(_){}try{if(rec.state==='recording')rec.pause()}catch(_){}}else{last=Date.now();v.play().then(()=>{try{if(rec.state==='paused')rec.resume()}catch(_){}loop()}).catch(fail)}};
