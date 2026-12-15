@@ -1,0 +1,34 @@
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+const { PGlite } = createRequire(import.meta.url)('@electric-sql/pglite');
+const pg = new PGlite();
+const read = path => readFileSync(new URL('../server/'+path, import.meta.url), 'utf8');
+const uid = '12345678-1234-1234-1234-123456789012';
+await pg.exec(`create role anon; create role authenticated;
+ create schema auth;
+ create function auth.uid() returns uuid language sql as $$select '${uid}'::uuid$$;
+ create function public.my_phone() returns text language sql as $$select 'mock'::text$$;
+ create function public.is_staff() returns boolean language sql as $$select false$$;
+ create function public.is_banned_phone(text) returns boolean language sql as $$select false$$;
+ create table public.jobs(id text primary key,data jsonb not null);`);
+const sql = read('migrations/20261228_fix_int_overflow.sql');
+await pg.exec(sql.slice(sql.indexOf('create or replace function public.jobs_add'),sql.indexOf('grant execute on function public.jobs_add')));
+await pg.exec(read('job-cards/jobs_add_card.sql'));
+const photo = 'https://media.ejari.site/'+uid+'/job-'+uid+'.jpg';
+async function add(style,cover,title='Engineer'){
+  const r = await pg.query('select public.jobs_add_card($1,$2,$3) as result',[JSON.stringify({t:title,d:'Job description',la:35.47,lo:44.3}),style,cover]);
+  return r.rows[0].result;
+}
+assert.equal((await add('sea',photo)).ok,1);
+assert.equal((await add('plum','')).ok,1);
+assert.equal((await add('invalid','')).err,'design');
+assert.equal((await add('gold',photo.replace(uid,'other'))).err,'cover');
+assert.equal((await add('gold','','x')).err,'title');
+const rows=(await pg.query("select data from jobs where data->>'theme'='sea'")).rows;
+assert.equal(rows[0].data.cover,photo);
+assert.equal(rows[0].data.la,35.47);
+await pg.exec('set role anon');
+await assert.rejects(add('gold',''),/permission denied/);
+await pg.close();
+console.log('8/8');

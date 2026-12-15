@@ -65,7 +65,7 @@ async def main():
             # locate-me + publish
             await u.evaluate("tab='add';draw()"); await W(u, 800)
             ck('زر «حدّد موقعي» موجود بالنشر', await u.query_selector('#lmb'))
-            await u.evaluate("navigator.geolocation.getCurrentPosition=(ok)=>ok({coords:{latitude:35.4701,longitude:44.3902}});locMe()"); await W(u, 600)
+            await u.evaluate("navigator.geolocation.watchPosition=(ok)=>{ok({timestamp:Date.now(),coords:{latitude:35.4701,longitude:44.3902,accuracy:10}});return 1};locMe()"); await W(u, 600)
             la = await u.evaluate("$('la').value+'|'+$('lo').value")
             ck('الزر يعبي الإحداثيات', la=='35.47010|44.39020', la)
             await u.evaluate("go('out')"); await W(u, 800)

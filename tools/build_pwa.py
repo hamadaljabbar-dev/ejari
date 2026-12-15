@@ -111,6 +111,8 @@ for k, a in APPS.items():
 
 # ---------- self-hosted supabase-js (no render-blocking third-party CDN script; CDN stays as fallback)
 os.makedirs(OUT + '/vendor', exist_ok=True)
+for asset in ('mediabunny-1.66.8.js', 'mediabunny-LICENSE.txt', 'mediabunny-SOURCE.txt'):
+    shutil.copy(os.path.join(os.path.dirname(__file__), 'vendor', asset), OUT + '/vendor/')
 shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vendor', 'supabase-2.45.4.js'), OUT + '/vendor/supabase.js')
 
 # ---------- privacy page
@@ -161,17 +163,21 @@ function imgSwr(r,e){return caches.open(IMGC).then(async c=>{const m=await c.mat
  if(m){e.waitUntil(net.catch(()=>{}));return m}return net})}
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>Promise.all(CORE.map(u=>c.add(u).catch(()=>{})))))});\nself.addEventListener('message',e=>{if(e.data&&e.data.type==='SKIP_WAITING')self.skipWaiting();if(e.data&&e.data.type==='PREFS')e.waitUntil(caches.open('ejari-prefs').then(c=>c.put('p',new Response(JSON.stringify({s:e.data.s,v:e.data.v})))))});
 self.addEventListener('push',e=>{let d={};try{d=e.data?e.data.json():{}}catch(_){d={body:e.data&&e.data.text()}}
- const scope=self.registration.scope,adm=/^(admin|cs)\\//.test(d.url||''),ic=scope+'icons/'+(adm?(d.url||'').split('/')[0]:'app')+'-192.png';
+ const scope=new URL('./',self.location.href).href,adm=/^(admin|cs)\\//.test(d.url||''),ic=scope+'icons/'+(adm?(d.url||'').split('/')[0]:/^svo|^svmt/.test(d.tag||'')?'tech':'app')+'-192.png';
  e.waitUntil((async()=>{const o={body:d.body||'',icon:ic,badge:scope+'icons/app-192.png',tag:d.tag||undefined,renotify:!!d.tag,dir:'rtl',lang:'ar',data:{url:d.url||''}};
-  if(/^svo/.test(d.tag||'')){let p={s:1,v:1};try{const r=await caches.open('ejari-prefs').then(c=>c.match('p'));if(r)p=await r.json()}catch(_){}o.requireInteraction=true;o.vibrate=p.v?[600,250,600,250,600,250,600]:[];if(!p.s&&!p.v)o.silent=true}
-  return self.registration.showNotification(d.title||'إيجاري',o)})())});
-self.addEventListener('notificationclick',e=>{e.notification.close();const scope=self.registration.scope,u=new URL((e.notification.data&&e.notification.data.url)||'',scope).href,base=u.split('?')[0];
+  if(/^svo/.test(d.tag||'')){let p={s:1,v:1};try{const r=await caches.open('ejari-prefs').then(c=>c.match('p'));if(r)p=await r.json()}catch(_){}o.requireInteraction=true;
+   // The web platform has no independent sound control for vibration-only alerts.
+   if(!p.s&&!p.v)o.silent=true;
+   else{o.silent=false;o.vibrate=p.v?[180,80,180,100,420,300,250]:[]}}
+  try{return await self.registration.showNotification(d.title||'إيجاري',o)}
+  catch(err){if(err.name!=='TypeError')throw err;delete o.vibrate;delete o.requireInteraction;return self.registration.showNotification(d.title||'إيجاري',o)}})())});
+self.addEventListener('notificationclick',e=>{e.notification.close();const scope=new URL('./',self.location.href).href,u=new URL((e.notification.data&&e.notification.data.url)||'',scope).href,base=u.split('?')[0];
  e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>{const c=cs.find(c=>c.url.split('?')[0]===base);if(c)return c.navigate(u).then(w=>(w||c).focus()).catch(()=>c.focus());return self.clients.openWindow(u)}))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&k!=='ejari-prefs'&&k!==IMGC).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);
  if(r.destination==='image'&&u.protocol==='https:'&&/\\.supabase\\.co$/.test(u.hostname)&&u.pathname.startsWith('/storage/v1/object/public/')){e.respondWith(imgSwr(r,e));return}
  const fonts=/fonts\\.(googleapis|gstatic)\\.com$/.test(u.hostname)||u.hostname==='cdn.jsdelivr.net';if(u.origin!==location.origin&&!fonts)return;
- if(r.mode==='navigate'){e.respondWith(fetch(r).then(res=>{const c=res.clone();caches.open(V).then(x=>x.put(r,c));return res}).catch(()=>caches.match(r,{ignoreSearch:true}).then(m=>m||caches.match('./index.html'))));return}
+ if(r.mode==='navigate'){e.respondWith(fetch(r).then(res=>{const c=res.clone();caches.open(V).then(x=>x.put(r,c));return res}).catch(()=>caches.match(r,{ignoreSearch:true}).then(m=>m||caches.match(self.registration.scope+'index.html'))));return}
  e.respondWith(caches.match(r).then(m=>{const net=fetch(r).then(res=>{if(res.ok||res.type==='opaque'){const c=res.clone();caches.open(V).then(x=>x.put(r,c))}return res}).catch(()=>m);return m||net}))});
 ''')
 
