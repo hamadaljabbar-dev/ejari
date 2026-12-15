@@ -25,6 +25,14 @@ r = await call('t=settings', { Authorization: 'Bearer user-token', Cookie: 'a=b'
 ck('visitor Authorization/cookie are not forwarded', !JSON.stringify(seen[0][1].headers).includes('user-token') && !('Cookie' in seen[0][1].headers));
 ck('settings (no delta) has no updated_at filter', !seen[0][0].includes('updated_at'));
 ck('response is edge-cacheable', r.headers.get('Cache-Control').includes('s-maxage=30') && seen[0][1].cf.cacheEverything === true);
+ck('stable ordering without delta', seen[0][0].includes('order=id.asc'));
+ck('only successful reads cached', seen[0][1].cf.cacheTtlByStatus['201-599'] === -1);
+for (const body of ['<html>', '{"error":true}']) {
+  mock(200, body);
+  r = await call('t=settings&off=0001');
+  ck('invalid payload fails closed', r.status === 502 && r.headers.get('cache-control') === 'no-store');
+  ck('normalized offset', seen[0][0].endsWith('offset=1'));
+}
 mock(500);
 r = await call('t=props');
 ck('upstream error -> 502 (client falls back)', r.status === 502);

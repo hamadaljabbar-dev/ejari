@@ -24,6 +24,6 @@ Deno.serve(async () => {
     return json({ removed, of: paths.length });
   } catch (e) {
     console.error(e);
-    return json({ error: String(e) }, 500);
+    return json({ error: "server" }, 500);
   }
 });

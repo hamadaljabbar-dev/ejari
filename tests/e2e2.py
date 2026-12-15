@@ -1,6 +1,10 @@
 import os
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
 """Edge cases + security + real service-worker update test. Usage: python3 e2e2.py <dist> <port>"""
 import asyncio, subprocess, sys, time, json, traceback, shutil, os, re
+from _browser import CHROME
 from playwright.async_api import async_playwright
 
 DIST = sys.argv[1]; PORT = sys.argv[2]
@@ -25,13 +29,14 @@ async def mkctx(br, sw='block'):
     await ctx.route('**/*.tile.openstreetmap.org/**', lambda r: r.abort())
     await ctx.add_init_script(TOAST_JS)
     ctx.set_default_timeout(8000)
+    ctx.set_default_navigation_timeout(30000)
     return ctx
 
 async def main():
     srv = subprocess.Popen(['python3', '-m', 'http.server', PORT, '--bind', '127.0.0.1'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(1)
     async with async_playwright() as p:
-        br = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        br = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
         ctx = await mkctx(br)
         async def page(path, app):
             pg = await ctx.new_page(); ERRS.setdefault(app, [])
@@ -207,8 +212,9 @@ async def main():
         # ---------------------------------------------------------------- real service-worker update A -> B
         try:
             upd = '/tmp/ejUPD'; shutil.rmtree(upd, ignore_errors=True); shutil.copytree(DIST, upd); _ud=os.path.join(DIST,'..','dist','index.html'); shutil.copy(_ud, upd+'/index.html') if os.path.exists(_ud) else None; open(upd+'/vendor/supabase.js','w',encoding='utf-8').write(MOCK)  # packed bundle hides VER; use unpacked copy
-            srv2 = subprocess.Popen(['python3', '-m', 'http.server', str(int(PORT) + 1), '--bind', '127.0.0.1'], cwd=upd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
-            B2 = f'http://127.0.0.1:{int(PORT)+1}/'
+            srv2 = ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, directory=upd))
+            Thread(target=srv2.serve_forever, daemon=True).start()
+            B2 = f'http://127.0.0.1:{srv2.server_port}/'
             ctx2 = await mkctx(br, sw='allow')
             pg = await ctx2.new_page(); swerr = []
             pg.on('pageerror', lambda e: swerr.append(str(e)))
@@ -234,7 +240,7 @@ async def main():
             v2 = await pg.evaluate("VER")
             ck('update', f'بعد «تحديث الآن» يشتغل الإصدار الجديد ({v2})', v2 == nv, f'{v1}->{v2}')
             ck('update', 'بدون أخطاء أثناء التحديث', not swerr, swerr[:3])
-            await ctx2.close(); srv2.terminate()
+            await ctx2.close(); srv2.shutdown(); srv2.server_close()
         except Exception:
             ck('update', 'سيناريو التحديث', False, traceback.format_exc()[-300:])
         await br.close()

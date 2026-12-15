@@ -108,6 +108,6 @@ Deno.serve(async (req) => {
     return json({ sent, of: list.length });
   } catch (e) {
     console.error(e);
-    return json({ error: String(e) }, 500);
+    return json({ error: "server" }, 500);
   }
 });

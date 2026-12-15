@@ -5,7 +5,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 const URL = Deno.env.get("SUPABASE_URL")!;
 const db = createClient(URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type, authorization, apikey, x-client-info" };
-const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
+const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Cache-Control": "no-store", "Content-Type": "application/json" } });
 const MODEL = "claude-haiku-5-5";
 
 const SYS_DESC = `You write short real-estate listing descriptions for an Iraqi property platform.
@@ -25,7 +25,7 @@ async function claude(system: string, user: string, max: number) {
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
     body: JSON.stringify({ model: MODEL, max_tokens: max, system, messages: [{ role: "user", content: user }] }),
   });
-  if (!r.ok) { console.error("anthropic", r.status, (await r.text()).slice(0, 300)); return { err: "ai_failed" }; }
+  if (!r.ok) { console.error("anthropic", r.status); return { err: "ai_failed" }; }
   const j = await r.json();
   return { text: (j.content || []).map((c: { text?: string }) => c.text || "").join("").trim() };
 }
@@ -45,16 +45,35 @@ Deno.serve(async (req) => {
     if ((pr.data as { ban?: unknown })?.ban) return json({ error: "banned" }, 403);
     const staff = role === "admin" || role === "cs";
 
-    const b = await req.json();
+    const b = await req.json().catch(() => null);
+    if (!b || typeof b !== "object") return json({ error: "bad_json" }, 400);
     const action = String(b.action || "");
     if (action !== "desc" && action !== "review") return json({ error: "bad_action" }, 400);
     if (action === "review" && !staff) return json({ error: "forbidden" }, 403);
 
     // daily limit per user and action
     const day = new Date().toISOString().slice(0, 10), id = `${u.user.id}|${day}|${action}`, lim = action === "desc" ? 15 : 300;
-    const { data: us } = await db.from("ai_usage").select("n").eq("id", id).maybeSingle();
-    if ((us?.n ?? 0) >= lim) return json({ error: "limit" }, 429);
-    await db.from("ai_usage").upsert({ id, n: (us?.n ?? 0) + 1 });
+    // Compare and increment in one conditional write. A concurrent winner
+    // makes the update match zero rows, so re-read before reserving a slot.
+    let reserved = false;
+    for (let attempt = 0; attempt < 3 && !reserved; attempt++) {
+      const usage = db.from("ai_usage");
+      const { data: us, error } = await usage.select("n").eq("id", id).maybeSingle();
+      if (error) throw error;
+      if (us && us.n >= lim) return json({ error: "limit" }, 429);
+      if (!us) {
+        const { error: insertError } = await db.from("ai_usage").insert({ id, n: 1 });
+        if (insertError?.code === "23505") continue;
+        if (insertError) throw insertError;
+        reserved = true;
+      } else {
+        const result = await db.from("ai_usage").update({ n: Number(us.n) + 1 })
+          .eq("id", id).eq("n", us.n).select("id").maybeSingle();
+        if (result.error) throw result.error;
+        reserved = !!result.data;
+      }
+    }
+    if (!reserved) return json({ error: "busy" }, 503);
 
     const f = b.f || {};
     const fields = { type: cut(f.t, 40), purpose: cut(f.pp, 10), governorate: cut(f.gov, 40), area: cut(f.city, 60), size_m2: cut(f.size, 10), price_iqd: cut(f.price, 14), title: cut(f.title, 120), notes: cut(f.desc, 600) };
