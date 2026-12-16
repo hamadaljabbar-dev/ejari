@@ -93,7 +93,42 @@
         onAuthStateChange() { return { data: { subscription: { unsubscribe() {} } } }; }
       },
       from: q,
-      async rpc(n, a) { const db = load(); if (n === 'check_promo') { const p = (T(db, 'secret')[0] || {}).data || {}; return { data: !!p.promo && a.code === p.promo }; } return { data: null }; },
+      async rpc(n, a = {}) {
+        const db = load();
+        if (n === 'check_promo') { const p = (T(db, 'secret')[0] || {}).data || {}; return { data: !!p.promo && a.code === p.promo }; }
+        if (n === 'public_props_list') {
+          const me = myPhone(), staffUser = staff(), since = a.p_since || '';
+          const rows = T(db, 'props').filter(r => (r.data.ok == 1 || r.data.owner === me || staffUser) && (!since || (r.updated_at || '') >= since)).slice().sort((x, y) => (x.updated_at || '').localeCompare(y.updated_at || '') || String(x.id).localeCompare(String(y.id))).slice(+a.p_offset || 0, (+a.p_offset || 0) + Math.min(1000, Math.max(1, +a.p_limit || 1000))).map(r => {
+            const data = JSON.parse(JSON.stringify(r.data));
+            if (data.pv == 1 && data.owner !== me && !staffUser) { delete data.owner; delete data.phone; }
+            return { id: r.id, data, updated_at: r.updated_at || new Date().toISOString() };
+          });
+          return { data: rows, error: null };
+        }
+        if (n === 'public_profiles_list') {
+          const approved = T(db, 'props').filter(r => r.data.ok == 1 && r.data.pd != 1).map(r => r.data.owner);
+          const rows = T(db, 'profiles').filter(r => approved.includes(r.phone) && r.data.ban != 1).slice().sort((x, y) => String(x.id).localeCompare(String(y.id))).slice(+a.p_offset || 0, (+a.p_offset || 0) + Math.min(1000, Math.max(1, +a.p_limit || 1000))).map(r => {
+            const data = { phone: r.phone };
+            for (const k of ['un', 'name']) if (typeof r.data[k] === 'string' && r.data[k]) data[k] = r.data[k].slice(0, k === 'name' ? 80 : 40);
+            if (typeof r.data.photo === 'string' && /^https:\/\/[^\s"<>]+$/.test(r.data.photo)) data.photo = r.data.photo;
+            if (r.data.vf == 1) data.vf = 1;
+            return { id: r.id, phone: r.phone, data, updated_at: r.updated_at || new Date().toISOString() };
+          });
+          return { data: rows, error: null };
+        }
+        if (n === 'public_ratings_list') {
+          const active = new Set(T(db, 'props').filter(r => r.data.ok == 1 && r.data.pd != 1).map(r => String(r.data.id || r.id)));
+          const offset = +a.p_offset || 0, limit = Math.min(1000, Math.max(1, +a.p_limit || 1000));
+          const rows = T(db, 'ratings').filter(r => active.has(String(r.data.pid))).slice().sort((x, y) => String(x.data.pid).localeCompare(String(y.data.pid)) || String(x.id).localeCompare(String(y.id))).slice(offset, offset + limit).map((r, i) => {
+            const data = { pid: r.data.pid, s: +r.data.s };
+            if (typeof r.data.t === 'string' && r.data.t) data.t = r.data.t.slice(0, 500);
+            if (r.data.u === myPhone()) data.u = r.data.u;
+            return { id: String(r.data.pid) + ':' + (offset + i + 1), data, updated_at: r.updated_at || new Date().toISOString() };
+          });
+          return { data: rows, error: null };
+        }
+        return { data: null, error: null };
+      },
       storage: { from() { return { async upload(path, blob) { window.__uploads = (window.__uploads || 0) + 1; return { error: null }; }, getPublicUrl(path) { return { data: { publicUrl: 'https://mock.storage/' + path } }; } }; } },
       channel() { const c = { on(_, __, f) { listeners.push(f); return c; }, subscribe() { return c; } }; return c; },
       __key: key

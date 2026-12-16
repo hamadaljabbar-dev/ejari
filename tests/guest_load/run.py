@@ -12,7 +12,7 @@ from pathlib import Path
 clock = time.perf_counter
 random.seed(194)
 bundle = "--bundle" in sys.argv
-names = ["profiles", "props", "ratings", "vip_ads", "settings", "anns"]
+names = ["profiles", "props", "ratings", "settings", "anns"]
 paths = ["home"] if bundle else names
 
 
@@ -103,7 +103,7 @@ async def main(port):
             async with s.get("/api/pub?t=" + k) as r:
                 data = await r.read()
                 rows = json.loads(data)
-                sizes = dict(zip(names, [100, 300, 120, 5, 1, 4]))
+                sizes = dict(zip(names, [100, 300, 120, 1, 4]))
                 if bundle:
                     assert {key: len(v) for key, v in rows.items()} == sizes
                 else:

@@ -22,7 +22,7 @@ async def run():
         guest_gate.set()
         page.on("pageerror", lambda exc: errors.append(str(exc)))
 
-        home = {k: [] for k in ("profiles", "settings", "props", "ratings", "anns", "vip_ads")}
+        home = {k: [] for k in ("profiles", "settings", "props", "ratings", "anns")}
         home["profiles"] = [{"id": "public", "phone": "demo", "data": {"name": "Public"}}]
 
         async def offline(route):

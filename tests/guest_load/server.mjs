@@ -7,7 +7,6 @@ const sizes = {
   props_public: 300,
   profiles: 100,
   ratings: 120,
-  vip_ads: 5,
   settings: 1,
   anns: 4,
 };
@@ -24,8 +23,10 @@ for (const [name, n] of Object.entries(sizes)) {
           ok: 1,
         }
       : name === 'profiles'
-        ? { role: 'user', name: 'اختبار' }
-        : { v: 1 };
+        ? { name: 'اختبار', un: 'load_test', vf: 1 }
+        : name === 'ratings'
+          ? { pid: 1, s: 5, t: 'Synthetic rating' }
+          : { v: 1 };
   await db.exec(
     'create table ' +
       name +
@@ -40,7 +41,8 @@ const cache = new Map();
 let misses = 0;
 globalThis.fetch = async (url, opt) => {
   const u = new URL(url),
-    name = u.pathname.split('/').pop();
+    path = u.pathname.split('/').pop(),
+    name = path === 'public_props_list' ? 'props_public' : path === 'public_profiles_list' ? 'profiles' : path === 'public_ratings_list' ? 'ratings' : path;
   if (!Object.hasOwn(sizes, name)) throw Error('unexpected');
   let item = cache.get(url);
   if (!item || item.exp < Date.now()) {
@@ -51,6 +53,8 @@ globalThis.fetch = async (url, opt) => {
         : ['props_public', 'ratings'].includes(name)
           ? 'id,data,updated_at'
           : 'id,data';
+    const limit = Number(u.searchParams.get('p_limit') || 1000);
+    const offset = Number(u.searchParams.get('p_offset') || 0);
     const rows = db
       .query(
         'select ' +
@@ -59,7 +63,7 @@ globalThis.fetch = async (url, opt) => {
           name +
           ' order by ' +
           (cols.includes('updated_at') ? 'updated_at,' : '') +
-          'id limit 1000',
+          'id limit ' + limit + ' offset ' + offset,
       )
       .then((r) => JSON.stringify(r.rows));
     item = { rows, exp: Date.now() + opt.cf.cacheTtlByStatus[200] * 1000 };
