@@ -9,5 +9,6 @@
 
 ## روابط
 - [التطبيق](https://ejari.site/)
+- [من نحن واتصل بنا](https://ejari.site/about.html)
 - [سياسة الخصوصية](https://ejari.site/privacy.html)
 - [شروط الاستخدام](https://ejari.site/terms.html)
