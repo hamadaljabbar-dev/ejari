@@ -1685,7 +1685,19 @@ async function pull(t,full,initial){let rows;const uid=ME_ID,D=!!DELTA[t],w=D&&!
  try{if(S.me&&unm()>b)snd('msg')}catch(_){}
  try{if(document.hidden&&S.me&&unm()>b&&window.Notification&&Notification.permission=='granted')new Notification('إيجاري',{body:tr('وصلتك رسالة جديدة')})}catch(_){}return ch}
 function cacheSave(){if(ME_ID&&(!S.me||S.me.guest))return;try{const C={};['users','props','rt','ads','cfg','banners','guide','movers','adv','sales','nt','chats','dm','pays'].forEach(k=>C[k]=S[k]);C.cfg=Object.assign({},C.cfg,{promo:undefined,tzAns:undefined,tzCode:undefined});localStorage.setItem(K+'_cache_'+APP,JSON.stringify({uid:ME_ID,S:C,ID2PH}))}catch(_){}}
-function pullSoon(t){if(!RO[t])return;clearTimeout(PULLT[t]);PULLT[t]=setTimeout(async()=>{if(PUSHT||PUSHING)return pullSoon(t);try{if(await pull(t)){cacheSave();safeDraw();if(t==='anns')annPop()}}catch(e){console.warn('pull',t,e)}},450)}
+function pullSoon(t){
+ if(!RO[t])return;
+ const current=PULLT[t];
+ if(current){if(current.running)current.pending=true;return}
+ const task=PULLT[t]={running:false,pending:false};
+ setTimeout(async()=>{
+  if(PUSHT||PUSHING){delete PULLT[t];pullSoon(t);return}
+  task.running=true;
+  try{if(await pull(t)){cacheSave();safeDraw();if(t==='anns')annPop()}}
+  catch(e){console.warn('pull',t,e)}
+  finally{delete PULLT[t];if(task.pending)pullSoon(t)}
+ },450)
+}
 async function pullAll(){const L=PUB.concat(S.me&&!S.me.guest?PRIV:[]).concat(admin()?['logs','secret']:[]);await Promise.all(L.map(pull));cacheSave();}
 function schedPush(){if(!sb||!S.me||S.me.guest)return;clearTimeout(PUSHT);PUSHT=setTimeout(()=>{PUSHT=null;PUSHING=push().finally(()=>PUSHING=null)},300)}
 async function push(){let err=0;const re=new Set();

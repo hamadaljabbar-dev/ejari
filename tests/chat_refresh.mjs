@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const html = fs.readFileSync(new URL('../src/index.html', import.meta.url), 'utf8');
+const queue = [];
+let reads = 0, release;
+const ctx = vm.createContext({RO:{dms:1}, PULLT:{}, PUSHT:0, PUSHING:null,
+  setTimeout:fn=>queue.push(fn), pull:()=>{reads++;return new Promise(resolve=>{release=resolve})}});
+vm.runInContext(html.slice(html.indexOf('function pullSoon('),html.indexOf('async function pullAll(')),ctx);
+for(let i=0;i<10000;i++)ctx.pullSoon('dms');
+assert.equal(queue.length,1);
+const first=queue.shift()();
+for(let i=0;i<10000;i++)ctx.pullSoon('dms');
+assert.equal(reads,1);
+assert.equal(queue.length,0);
+release(false);
+await first;
+assert.equal(queue.length,1);
+const last=queue.shift()();
+release(false);
+await last;
+assert.equal(reads,2);
+assert.equal(queue.length,0);
+console.log('PASS message refresh under continuous events');
