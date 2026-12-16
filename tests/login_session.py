@@ -22,6 +22,9 @@ async def run():
         guest_gate.set()
         page.on("pageerror", lambda exc: errors.append(str(exc)))
 
+        home = {k: [] for k in ("profiles", "settings", "props", "ratings", "anns", "vip_ads")}
+        home["profiles"] = [{"id": "public", "phone": "demo", "data": {"name": "Public"}}]
+
         async def offline(route):
             url = route.request.url
             if not url.startswith(BASE):
@@ -31,7 +34,7 @@ async def run():
             elif url.startswith(BASE + "api/pub?"):
                 guest_reads.append(url)
                 await guest_gate.wait()
-                await route.fulfill(json=[])
+                await route.fulfill(json=home if url.endswith("?t=home") else [])
             else:
                 path = DIST / (urlsplit(url).path.strip("/") or "index.html")
                 if path.is_file():
@@ -48,6 +51,22 @@ async def run():
         """)
         await page.goto(BASE)
         ready = "typeof HXL!=='undefined' && HXL===1"
+        await page.wait_for_function(ready)
+        assert guest_reads == [BASE + "api/pub?t=home"]
+        assert await page.evaluate("G() && S.users.length===1 && S.users[0].name==='Public'")
+        print("PASS guest boot uses a single public request")
+        guest_reads.clear()
+        home["ratings"] = [{"id": str(i), "data": {"pid": i, "u": "demo"}} for i in range(1000)]
+        await page.evaluate("sessionStorage.coldBoot='1'")
+        await page.reload()
+        await page.wait_for_function(ready)
+        assert await page.evaluate("S.rt.length===1000")
+        assert guest_reads == [BASE + "api/pub?t=home", BASE + "api/pub?t=ratings&off=1000"]
+        print("PASS pagination continues only for full pages")
+        guest_reads.clear()
+        home = []
+        await page.evaluate("sessionStorage.coldBoot='1'")
+        await page.reload()
         await page.wait_for_function(ready)
         assert await page.evaluate("G()") and any("t=profiles" in url for url in guest_reads)
         guest_reads.clear()
@@ -151,7 +170,7 @@ async def run():
         assert not errors, errors
         print("PASS explicit logout")
         await browser.close()
-        print("9/9")
+        print("11/11")
 
 
 asyncio.run(run())

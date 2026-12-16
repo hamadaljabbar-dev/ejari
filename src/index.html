@@ -1013,7 +1013,7 @@ function dismissN(r){const me=S.me.phone,k=r.dataset.k,p=r.dataset.p,f=r.dataset
 const sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone,D=L('ejari_devs');if(!D[id]||(sa&&!D[id].i)){D[id]=Object.assign(D[id]||{t:Date.now()},{i:sa?1:0});Sv('ejari_devs',D)}
 addEventListener('appinstalled',()=>{const D=L('ejari_devs');(D[id]=D[id]||{t:Date.now()}).i=1;Sv('ejari_devs',D)});
 const hb=()=>{if(document.hidden)return;const H=L('ejari_hb'),n=Date.now();Object.keys(H).forEach(k=>{if(n-H[k].t>6e5)delete H[k]});H[id]={t:n,u:(typeof S!=='undefined'&&S.me&&!S.me.guest)?S.me.phone:''};Sv('ejari_hb',H)};hb();setInterval(hb,30000);document.addEventListener('visibilitychange',hb)}catch(_){}})();
-const VER='1.0.195',GOV=['كركوك'];let OBS=ADMINAPP||localStorage.getItem('ejari_ob')?0:1,TS=0,TL=[],TLR=0;
+const VER='1.0.196',GOV=['كركوك'];let OBS=ADMINAPP||localStorage.getItem('ejari_ob')?0:1,TS=0,TL=[],TLR=0;
 const LC={ar:['AR','Arabic'],ku:['KU','Kurdish'],tr:['TR','Turkish'],en:['EN','English']};let OBP=0;
 let OBN=0;
 function obIntro(){const C=[['area','ابحث بسهولة','اختار محافظتك ومنطقتك وشوف العقارات القريبة منك'],['req','تواصل مباشرة','انشر طلب سكن وخلّي المؤجرين يتواصلون وياك'],['pin','انشر وثبّت','انشر عقارك وثبّته بأعلى الواجهة ليشوفه الكل']],x=C[OBN]||C[0],last=OBN>=C.length-1;return `<div class="ob obs"><div class="obh"><h1>شنو تلكى بإيجاري</h1></div><div class="obp c-${x[0]}" key="${OBN}">${hxSc(x[0])}</div><div class="obt" key="t${OBN}"><h3>${x[1]}</h3><span>${x[2]}</span></div><div class="obd">${C.map((_,i)=>`<i class="${i===OBN?'on':''}" onclick="OBN=${i};draw()"></i>`).join('')}</div><div class="obf"><button onclick="obNext()">${last?'ابدأ':'التالي'}</button>${last?'':`<button class="s" type="button" onclick="OBN=0;obDone()">تخطي</button>`}</div></div>`}
@@ -1667,7 +1667,7 @@ const dwSave=()=>{try{localStorage.setItem('ejari_dw_'+APP,JSON.stringify(DW))}c
 // Anything wrong with it (older host, offline, not http) silently falls back to the direct query, and logged-in users never use it.
 let PUBX=/^https?:$/.test(location.protocol)?1:0;const PUBC={props:1,profiles:1,ratings:1,vip_ads:1,settings:1,anns:1},isGuest=()=>!ME_ID&&(!S.me||!!S.me.guest);
 // The session exists before its profile is loaded. Never resolve it from the visitor cache.
-async function fetchPub(t,since){let out=[],off=0;for(;;){const r=await fetch('/api/pub?t='+t+(since?'&since='+encodeURIComponent(since):'')+(off?'&off='+off:''));if(!r.ok)throw new Error('pub');const d=await r.json();if(!Array.isArray(d))throw new Error('pub');out.push(...d);if(d.length<1000)break;off+=1000}return out}
+async function fetchPub(t,since,off=0){let out=[];for(;;){const r=await fetch('/api/pub?t='+t+(since?'&since='+encodeURIComponent(since):'')+(off?'&off='+off:''));if(!r.ok)throw new Error('pub');const d=await r.json();if(!Array.isArray(d))throw new Error('pub');out.push(...d);if(d.length<1000)break;off+=1000}return out}
 async function fetchAll(t,since){if(PUBX&&PUBC[t]&&APP==='user'&&!TECH&&isGuest()){try{return await fetchPub(t,since)}catch(_){PUBX=0}}let out=[],f=0;const D=!!DELTA[t];for(;;){let q=sb.from(t==='props'?'props_public':t==='wants'?'wants_public':t).select((t==='profiles'?'id,phone,data':'id,data')+(D?',updated_at':''));if(D&&since)q=q.gte('updated_at',since);if(D)q=q.order('updated_at',{ascending:true});q=q.order('id',{ascending:true});const {data,error}=await q.range(f,f+999);if(error)throw error;out.push(...data);if(data.length<1000)break;f+=1000}return out}
 const curRows=t=>{if(t!=='profiles')return RO[t]();const inv={};Object.keys(ID2PH).forEach(k=>inv[ID2PH[k]]=k);return S.users.map(u=>({id:inv[u.phone]||'',phone:u.phone,data:u}))},rkey=(t,r)=>t==='profiles'?r.phone:String(r.id);
 function dropRow(t,id){if(t==='props')S.props=S.props.filter(p=>String(p.id)!==String(id));else if(t==='ratings')S.rt=S.rt.filter(r=>(r.pid+'|'+r.u)!==String(id));else if(t==='profiles'){const ph=ID2PH[id];if(ph)S.users=S.users.filter(u=>u.phone!==ph)}snap(t)}
@@ -1676,8 +1676,8 @@ function snap(t){SNAP[t]=new Map(RO[t]().map(r=>[r.id,JSON.stringify(r.data)]))}
 const SAFE=/^[\w.|:@\-]*$/,SKF=['id','pid','from','to','k','th','aid','u','lo','by','a','b','f','p','d','user','owner','phone'],
 okU=v=>v==null||v===''||(typeof v=='string'&&(/^https:\/\/[^\s"'<>()`\\]+$/i.test(v)||/^(?:blob:|data:image\/(?:png|jpe?g|webp|gif);base64,)[^\s"'<>()`\\]+$/i.test(v))),cu=v=>okU(v)?(v||''):'';
 function okRow(r){try{if(!SAFE.test(String(r.id)))return false;const d=r.data||{};for(const k of SKF){const v=d[k];if(v!=null&&typeof v!='object'&&!SAFE.test(String(v)))return false}return true}catch(_){return false}}
-async function pull(t,full){let rows;const uid=ME_ID,D=!!DELTA[t],w=D&&!full&&DW[t]&&DW[t].w&&DW[t].uid===uid&&(Date.now()-(DW[t].f||0))<18e5&&(t!=='profiles'||(uid?ID2PH[uid]:Object.keys(ID2PH).length))&&(S[t==='profiles'?'users':t==='ratings'?'rt':'props']||[]).length?DW[t].w:null;
- const got=(await fetchAll(t,w)).filter(okRow);
+async function pull(t,full,initial){let rows;const uid=ME_ID,D=!!DELTA[t],w=D&&!full&&DW[t]&&DW[t].w&&DW[t].uid===uid&&(Date.now()-(DW[t].f||0))<18e5&&(t!=='profiles'||(uid?ID2PH[uid]:Object.keys(ID2PH).length))&&(S[t==='profiles'?'users':t==='ratings'?'rt':'props']||[]).length?DW[t].w:null;
+ const got=(Array.isArray(initial?.[t])&&full?initial[t]:await fetchAll(t,w)).filter(okRow);
  if(uid!==ME_ID)return false; // An earlier visitor or account request finished after the session changed.
  if(D){const mx=got.reduce((m,r)=>r.updated_at&&r.updated_at>m?r.updated_at:m,w||'');DW[t]={w:mx,f:w?(DW[t].f||Date.now()):Date.now(),uid};dwSave()}
  if(w){const m=new Map(curRows(t).map(r=>[rkey(t,r),r]));got.forEach(r=>m.set(rkey(t,r),r));rows=[...m.values()]}else rows=got;
@@ -1704,9 +1704,25 @@ const USUB=TECH?['notifs','techs','sv_offers','svc']:['notifs','msgs','dms','app
 async function poll(){if(document.hidden||!sb||PUSHT||PUSHING||Date.now()-POLLL<(TECH?15e3:55e3))return;POLLL=Date.now();POLLN++;svThLoad();const L=TECH?['sv_offers','svc','techs']:['props','ratings'].concat(S.me&&!S.me.guest?['wants']:[]);if(POLLN%4===0)L.push(...(TECH?['settings']:['anns','vip_ads','settings','profiles']));for(const t of L){try{if(await pull(t)){cacheSave();safeDraw();if(t==='anns')annPop()}}catch(_){}}}
 function startPoll(){if(POLLT)return;POLLT=setInterval(poll,TECH?2e4:75e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()})}
 function subscribe(){if(!sb)return;startPoll();if(CH||!S.me||S.me.guest)return;try{const ch=sb.channel('ej-'+APP),h=x=>{if(x.eventType==='DELETE'&&DELTA[x.table]&&x.old&&x.old.id!=null){dropRow(x.table,x.old.id);cacheSave();safeDraw()}else{pullSoon(x.table);if(x.table==='notifs'){if(TECH){pullSoon('sv_offers');pullSoon('svc')}else{pullSoon('props');pullSoon('wants')}}}};if(ADMINAPP||staff())ch.on('postgres_changes',{event:'*',schema:'public'},h);else USUB.forEach(t=>ch.on('postgres_changes',{event:'*',schema:'public',table:t},h));CH=ch.subscribe()}catch(_){}}
+async function guestHome(){
+ // Older hosts may only support the original table endpoints.
+ try{
+  const r=await fetch('/api/pub?t=home');
+  if(!r.ok)return null;
+  const first=await r.json();
+  if(!first||!PUB.every(t=>Array.isArray(first[t])&&first[t].length<=1000))return null;
+  await Promise.all(PUB.filter(t=>first[t].length===1000).map(async t=>{
+   first[t]=first[t].concat(await fetchPub(t,null,1000))
+  }));
+  return first
+ }catch(_){return null}
+}
 async function loadSessionData(uid,fresh=false){
+ const cold=!uid&&APP==='user'&&PUBX&&isGuest()&&!S.props.length;
+ const first=cold?await guestHome():null;
+ if(uid!==ME_ID)return;
  // A failed secondary request must not end the loading screen before profiles finish.
- const results=await Promise.allSettled(PUB.concat(uid?PRIV:[]).map(t=>pull(t,fresh)));
+ const results=await Promise.allSettled(PUB.concat(uid?PRIV:[]).map(t=>pull(t,fresh||!!first,first)));
  if(uid!==ME_ID)return;
  if(uid){
   relinkMe();
