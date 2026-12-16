@@ -116,23 +116,23 @@ for asset in ('mediabunny-1.66.8.js', 'mediabunny-LICENSE.txt', 'mediabunny-SOUR
 shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vendor', 'supabase-2.45.4.js'), OUT + '/vendor/supabase.js')
 
 # ---------- business contact (static, so Meta/Google reviewers and crawlers can read it without JavaScript)
-BIZ = dict(name='إيجاري', name_en='EJARI', addr='كركوك، شارع المحافظة، العراق', addr_en='Al-Muhafaza Street, Kirkuk, Iraq',
+BIZ = dict(legal='MOK', name='إيجاري', name_en='EJARI', addr='كركوك، شارع المحافظة، العراق', addr_en='Al-Muhafaza Street, Kirkuk, Iraq',
            tel='+9647723419060', tel_show='0772 341 9060', email='support@ejari.site')
-CONTACT = ('<h2>معلومات التواصل</h2><p><b>' + BIZ['name'] + ' (' + BIZ['name_en'] + ')</b><br>العنوان: ' + BIZ['addr']
+CONTACT = ('<h2>معلومات التواصل</h2><p><b>' + BIZ['legal'] + '</b>، الشركة المالكة والمشغّلة لمنصة ' + BIZ['name'] + ' (' + BIZ['name_en'] + ')<br>العنوان: ' + BIZ['addr']
            + '<br>الهاتف: <a href="tel:' + BIZ['tel'] + '" dir="ltr">' + BIZ['tel_show'] + '</a><br>البريد الإلكتروني: <a href="mailto:'
            + BIZ['email'] + '">' + BIZ['email'] + '</a></p>')
-_ld = json.dumps({'@context': 'https://schema.org', '@type': 'Organization', 'name': BIZ['name'], 'alternateName': BIZ['name_en'],
+_ld = json.dumps({'@context': 'https://schema.org', '@type': 'Organization', 'name': BIZ['name'], 'alternateName': BIZ['name_en'], 'legalName': BIZ['legal'],
                   'url': 'https://ejari.site/', 'logo': 'https://ejari.site/icons/app-512.png', 'email': BIZ['email'], 'telephone': BIZ['tel'],
                   'address': {'@type': 'PostalAddress', 'streetAddress': 'Al-Muhafaza Street', 'addressLocality': 'Kirkuk', 'addressCountry': 'IQ'}},
                  ensure_ascii=False)
 open(f'{OUT}/about.html', 'w', encoding='utf-8').write('''<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>من نحن واتصل بنا | إيجاري</title><link rel="icon" href="icons/app-32.png">
-<meta name="description" content="إيجاري (EJARI): منصة عقارات كركوك. العنوان: كركوك، شارع المحافظة. الهاتف: 0772 341 9060. البريد: support@ejari.site">
+<meta name="description" content="إيجاري (EJARI): منصة عقارات كركوك، تملكها وتشغّلها شركة MOK. العنوان: كركوك، شارع المحافظة. الهاتف: 0772 341 9060. البريد: support@ejari.site">
 <script type="application/ld+json">''' + _ld + '''</script>
 <style>body{margin:0;background:#F5F5F2;color:#111;font-family:Tahoma,system-ui,sans-serif;line-height:1.9}main{max-width:720px;margin:auto;padding:20px}h1{background:#F2CC00;color:#111;display:inline-block;padding:2px 12px;border-radius:8px}h2{color:#111;font-size:18px;margin-top:26px;border-right:5px solid #F2CC00;padding-right:10px}a{color:#111;font-weight:700}.m{color:#666;font-size:13px}.en{direction:ltr;text-align:left;background:#fff;border-radius:10px;padding:4px 14px;margin-top:28px}</style></head><body><main>
 <h1>من نحن</h1>
-<p><b>إيجاري (EJARI)</b> منصة عقارات من كركوك لإيجار وبيع البيوت والشقق والمحلات والمخازن والأراضي، وبيها كذلك السيارات والوظائف وخدمات الصيانة والنقل. تشتغل كتطبيق على أندرويد وآيفون ومن المتصفح.</p>
+<p><b>إيجاري (EJARI)</b> منصة عقارات تملكها وتشغّلها شركة <b>MOK</b> من كركوك لإيجار وبيع البيوت والشقق والمحلات والمخازن والأراضي، وبيها كذلك السيارات والوظائف وخدمات الصيانة والنقل. تشتغل كتطبيق على أندرويد وآيفون ومن المتصفح.</p>
 ''' + CONTACT + '''
-<div class="en"><h2 style="border-right:0;border-left:5px solid #F2CC00;padding-left:10px">About EJARI</h2><p><b>EJARI</b> is a real-estate platform from Kirkuk, Iraq, for renting and selling homes, apartments, shops, warehouses and land, with cars, jobs and home services.<br><b>Address:</b> ''' + BIZ['addr_en'] + '''<br><b>Phone:</b> <a href="tel:''' + BIZ['tel'] + '''">+964 772 341 9060</a><br><b>Email:</b> <a href="mailto:''' + BIZ['email'] + '''">''' + BIZ['email'] + '''</a></p></div>
+<div class="en"><h2 style="border-right:0;border-left:5px solid #F2CC00;padding-left:10px">About EJARI</h2><p><b>EJARI</b> is a real-estate platform owned and operated by <b>MOK</b>, Kirkuk, Iraq, for renting and selling homes, apartments, shops, warehouses and land, with cars, jobs and home services.<br><b>Address:</b> ''' + BIZ['addr_en'] + '''<br><b>Phone:</b> <a href="tel:''' + BIZ['tel'] + '''">+964 772 341 9060</a><br><b>Email:</b> <a href="mailto:''' + BIZ['email'] + '''">''' + BIZ['email'] + '''</a></p></div>
 <p class="m"><a href="./">← رجوع لإيجاري</a> · <a href="privacy.html">سياسة الخصوصية</a> · <a href="terms.html">شروط الاستخدام</a> · <a href="delete-account.html">حذف الحساب</a></p></main></body></html>''')
 
 # ---------- privacy page
