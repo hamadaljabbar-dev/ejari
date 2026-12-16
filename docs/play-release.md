@@ -26,7 +26,7 @@
 ## ملف التطبيق (AAB)
 التطبيق على أندرويد هو TWA يفتح `https://ejari.site`. طريقتان:
 1. **PWABuilder** (`https://www.pwabuilder.com`): أدخل `https://ejari.site`، اختر Android، الحزمة `iq.ejari.app`. أنشئ مفتاح التوقيع واحتفظ به ونسخة احتياطية منه، لأن فقدانه يمنع تحديث التطبيق.
-2. بعد رفع AAB لأول مرة، انسخ بصمة **App signing key** من Play Console (Release، Setup، App signing) وأضفها لملف `deploy/assetlinks.json` (فيه 3 بصمات حالياً) كي يختفي شريط المتصفح.
+2. بعد رفع AAB لأول مرة، انسخ بصمة **App signing key** من Play Console (Release، Setup، App signing) وأضفها لملف `deploy/assetlinks.json` (فيه 5 بصمات حالياً) كي يختفي شريط المتصفح.
 
 ## الاختبار المغلق
 حسابات المطوّر الشخصية الجديدة تحتاج **12 مختبراً لمدة 14 يوماً** قبل طلب الإنتاج. حسابات المنظمات معفاة. ابدأه مبكراً.
