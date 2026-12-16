@@ -1,6 +1,7 @@
 """Translation guard: in Kurdish / Turkish / English the main screens must not show leftover Arabic UI text
 (user data such as names, city/area names and the brand are allowed)."""
 import os, subprocess, sys, time, asyncio
+from _browser import CHROME
 from playwright.async_api import async_playwright
 from _fixture import SETUP, PAGES
 DIST = sys.argv[1]; PORT = sys.argv[2]; B = f'http://127.0.0.1:{PORT}/'
@@ -19,7 +20,7 @@ SKIP = {'housing request form', 'add listing'}      # long area/deed lists are d
 async def main():
     srv = subprocess.Popen(['python3', '-m', 'http.server', PORT, '--bind', '127.0.0.1'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
     async with async_playwright() as p:
-        br = await p.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox'])
+        br = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
         ctx = await br.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
         async def rsb(r):
             if 'supabase' in r.request.url: await r.fulfill(status=200, content_type='application/javascript', body=MOCK)

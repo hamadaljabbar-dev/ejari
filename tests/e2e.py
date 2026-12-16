@@ -2,6 +2,7 @@ import os
 """Full end-to-end test of the three EJARI apps (user / admin / cs) against a shared mock backend.
 Usage: python3 e2e.py <dist_dir> <port>"""
 import asyncio, subprocess, sys, time, json, traceback
+from _browser import CHROME
 from playwright.async_api import async_playwright
 
 DIST = sys.argv[1] if len(sys.argv) > 1 else '/tmp/ejT'
@@ -22,7 +23,7 @@ async def main():
     srv = subprocess.Popen(['python3', '-m', 'http.server', PORT, '--bind', '127.0.0.1'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(1)
     async with async_playwright() as p:
-        br = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        br = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
         ctx = await br.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
         await ctx.add_init_script("""try{const p=JSON.parse(localStorage.getItem('ejari5_pref')||'{}');if(p.hv===undefined){p.hv=1;localStorage.setItem('ejari5_pref',JSON.stringify(p))}}catch(e){}""")  # these suites cover the classic home
         async def route_sb(r):
@@ -95,7 +96,7 @@ async def main():
             ck('home', 'مساحات الإعلان بين العقارات (كل 10)', ads >= 5, f'ads={ads}')
             tt = await u.evaluate("document.getElementById('totop').classList.contains('on')")
             ck('home', 'زر للأعلى يظهر عند النزول', tt)
-            await u.click('#totop'); await W(u, 2200)
+            await u.click('#totop'); await u.wait_for_function('scrollY < 50', timeout=8000)
             ck('home', 'زر للأعلى يرجّع للأعلى', await u.evaluate("scrollY<50"), await u.evaluate("scrollY"))
             # search + filter resets the page size
             await u.fill('.hxs input', 'عقار تجريبي 5'); await W(u, 500)

@@ -1,5 +1,6 @@
 """Google Play build: no in-app payments (TWA referrer / ?src=play), review account card in admin"""
 import os, subprocess, sys, time, traceback, asyncio
+from _browser import CHROME
 from playwright.async_api import async_playwright
 DIST=sys.argv[1]; PORT=sys.argv[2]; B=f'http://127.0.0.1:{PORT}/'
 D=os.path.dirname(os.path.abspath(__file__))
@@ -10,12 +11,12 @@ def ck(n,ok,d=''):
 async def main():
     srv=subprocess.Popen(['python3','-m','http.server',PORT,'--bind','127.0.0.1'],cwd=DIST,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
     async with async_playwright() as p:
-        br=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+        br=await p.chromium.launch(executable_path=CHROME,args=['--no-sandbox'])
         ctx=await br.new_context(viewport={'width':390,'height':844},service_workers='block')
         async def rsb(r):
             if 'supabase' in r.request.url: await r.fulfill(status=200,content_type='application/javascript',body=MOCK)
             else: await r.abort()
-        await ctx.route('**/cdn.jsdelivr.net/**',rsb);await ctx.route('**/fonts.g*/**',lambda r:r.abort());await ctx.route('**/unpkg.com/**',lambda r:r.abort())
+        await ctx.route('**/vendor/supabase.js',rsb);await ctx.route('**/cdn.jsdelivr.net/**',rsb);await ctx.route('**/fonts.g*/**',lambda r:r.abort());await ctx.route('**/unpkg.com/**',lambda r:r.abort())
         u=await ctx.new_page();u.on('pageerror',lambda e:ERR.append(str(e)))
         try:
             await u.goto(B);await u.wait_for_timeout(900)
@@ -47,7 +48,7 @@ async def main():
         try:
             IOS='Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1'
             for ua,name,want in [(IOS,'Safari',['إضافة إلى الشاشة الرئيسية','iar']),(IOS.replace('Safari/604.1','Instagram 300.0'),'Instagram',['Safari','نسخ الرابط'])]:
-                c2=await br.new_context(viewport={'width':390,'height':844},service_workers='block',user_agent=ua);await c2.route('**/cdn.jsdelivr.net/**',rsb);await c2.route('**/fonts.g*/**',lambda r:r.abort());await c2.route('**/unpkg.com/**',lambda r:r.abort())
+                c2=await br.new_context(viewport={'width':390,'height':844},service_workers='block',user_agent=ua);await c2.route('**/vendor/supabase.js',rsb);await c2.route('**/cdn.jsdelivr.net/**',rsb);await c2.route('**/fonts.g*/**',lambda r:r.abort());await c2.route('**/unpkg.com/**',lambda r:r.abort())
                 q=await c2.new_page();q.on('pageerror',lambda e:ERR.append(str(e)))
                 await q.goto(B);await q.wait_for_timeout(700);await q.evaluate("localStorage.setItem('ejari_ob','1');localStorage.setItem('ejari_tour2','1')");await q.reload();await q.wait_for_timeout(11000)
                 h=await q.evaluate("($('sht')||{}).innerHTML||''")
@@ -60,7 +61,7 @@ async def main():
         try:
             AND='Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36'
             for ua,name,want in [(AND,'Chrome',['تثبيت التطبيق','⋮']),(AND+' Instagram 300.0','Instagram',['intent://','package=com.android.chrome','r=uni'])]:
-                c2=await br.new_context(viewport={'width':390,'height':844},service_workers='block',user_agent=ua);await c2.route('**/cdn.jsdelivr.net/**',rsb);await c2.route('**/fonts.g*/**',lambda r:r.abort());await c2.route('**/unpkg.com/**',lambda r:r.abort())
+                c2=await br.new_context(viewport={'width':390,'height':844},service_workers='block',user_agent=ua);await c2.route('**/vendor/supabase.js',rsb);await c2.route('**/cdn.jsdelivr.net/**',rsb);await c2.route('**/fonts.g*/**',lambda r:r.abort());await c2.route('**/unpkg.com/**',lambda r:r.abort())
                 q=await c2.new_page();q.on('pageerror',lambda e:ERR.append(str(e)))
                 await q.goto(B);await q.wait_for_timeout(600);await q.evaluate("localStorage.setItem('ejari_ob','1');localStorage.setItem('ejari_tour2','1')")
                 await q.goto(B+'?r=uni');await q.wait_for_timeout(7000)

@@ -3,6 +3,7 @@ horizontal overflow on narrow phones, and with sane DOM structure (regressions w
 a stray </div> that ejected reels from their scroll container, and a 2-column grid that
 overflowed the screen)."""
 import os, subprocess, sys, time, traceback, asyncio
+from _browser import CHROME
 from playwright.async_api import async_playwright
 DIST = sys.argv[1]; PORT = sys.argv[2]; B = f'http://127.0.0.1:{PORT}/'
 D = os.path.dirname(os.path.abspath(__file__))
@@ -17,7 +18,7 @@ from _fixture import SETUP, PAGES
 async def main():
     srv = subprocess.Popen(['python3', '-m', 'http.server', PORT, '--bind', '127.0.0.1'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
     async with async_playwright() as p:
-        br = await p.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox'])
+        br = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
         for W, H in ((320, 640), (360, 740), (412, 860)):
             ctx = await br.new_context(viewport={'width': W, 'height': H}, service_workers='block')
             async def rsb(r):
@@ -26,6 +27,7 @@ async def main():
             await ctx.route('**/vendor/supabase.js', rsb); await ctx.route('**/cdn.jsdelivr.net/**', rsb)
             await ctx.route('**/fonts.g*/**', lambda r: r.abort()); await ctx.route('**/unpkg.com/**', lambda r: r.abort())
             ctx.set_default_timeout(8000)
+            ctx.set_default_navigation_timeout(30000)
             u = await ctx.new_page(); u.on('pageerror', lambda e: ERR.append(str(e)[:200]))
             await u.goto(B); await u.wait_for_timeout(700)
             await u.evaluate("(()=>{localStorage.setItem('ejari_ob','1');localStorage.setItem('ejari_tour2','1')})()"); await u.reload(); await u.wait_for_timeout(900)

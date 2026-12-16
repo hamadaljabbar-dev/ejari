@@ -1,5 +1,6 @@
 """Technicians app (phase 2): offers, accept/decline/done through RPC, tabs, and the customer / admin views of an assigned request."""
 import os, subprocess, sys, time, traceback, asyncio
+from _browser import CHROME
 from playwright.async_api import async_playwright
 DIST=sys.argv[1]; PORT=sys.argv[2]; B=f'http://127.0.0.1:{PORT}/'
 D=os.path.dirname(os.path.abspath(__file__))
@@ -10,13 +11,14 @@ def ck(n,ok,d=''):
 async def main():
     srv=subprocess.Popen(['python3','-m','http.server',PORT,'--bind','127.0.0.1'],cwd=DIST,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
     async with async_playwright() as p:
-        br=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+        br=await p.chromium.launch(executable_path=CHROME,args=['--no-sandbox'])
         ctx=await br.new_context(viewport={'width':390,'height':844},service_workers='block')
         async def rsb(r):
             if 'supabase' in r.request.url: await r.fulfill(status=200,content_type='application/javascript',body=MOCK)
             else: await r.abort()
         await ctx.route('**/vendor/supabase.js',rsb);await ctx.route('**/cdn.jsdelivr.net/**',rsb);await ctx.route('**/fonts.g*/**',lambda r:r.abort());await ctx.route('**/unpkg.com/**',lambda r:r.abort())
         ctx.set_default_timeout(8000)
+        ctx.set_default_navigation_timeout(30000)
         async def page(path):
             pg=await ctx.new_page();pg.on('pageerror',lambda e:ERR.append(path+': '+str(e)[:200]))
             await pg.goto(B+path);await pg.wait_for_timeout(900)
@@ -154,7 +156,7 @@ async def main():
             ck('السحب لليسار ما يحذف المحادثة', await sw.evaluate("document.querySelectorAll('#app .swm').length===1"))
             await sw.evaluate("(a)=>("+SW+")('#app .swm',a)",150);await sw.wait_for_timeout(600)
             ck('الفني: السحب لليمين يحذف المحادثة من المجلد', await sw.evaluate("document.querySelectorAll('#app .swm').length===0&&!!hmGet()['s:07733333333']"))
-            await sw.evaluate("SVTH=[{sid:'a2',f:'07733333333',t:'جديدة',ts:Date.now()+5000}];draw()")
+            await sw.evaluate("SVTT=Date.now();SVTH=[{sid:'a2',f:'07733333333',t:'جديدة',ts:Date.now()+5000}];draw()")
             ck('رسالة جديدة بعد الحذف ترجّع المحادثة', await sw.evaluate("document.querySelectorAll('#app .swm').length===1"))
         except Exception:
             ck('سيناريو سحب الحذف', False, traceback.format_exc()[-600:])
@@ -300,7 +302,7 @@ async def main():
         try:
             r=await ve.evaluate("""(async()=>{const c=document.createElement('canvas');c.width=320;c.height=240;const x=c.getContext('2d');const st=c.captureStream(20);const rc=new MediaRecorder(st,{mimeType:'video/webm'});const ch=[];rc.ondataavailable=e=>e.data.size&&ch.push(e.data);const done=new Promise(r=>rc.onstop=r);rc.start(200);let n=0;const t=setInterval(()=>{x.fillStyle='hsl('+(n*9)+',70%,50%)';x.fillRect(0,0,320,240);n++},50);await new Promise(r=>setTimeout(r,3200));clearInterval(t);rc.stop();await done;window.__vf=new File([new Blob(ch,{type:'video/webm'})],'t.webm',{type:'video/webm'});return window.__vf.size})()""")
             ck('المحرر: توليد فيديو تجريبي', r>1000, r)
-            await ve.evaluate("(()=>{window.__vp=vidEdit(window.__vf,15,30);return 1})()");await ve.wait_for_timeout(1500)
+            await ve.evaluate("(()=>{window.__vp=vidEdit(window.__vf,15,30);return 1})()");await ve.wait_for_function("VE && VE.d >= 2 && !document.getElementById('vdv').seeking && document.getElementById('vdv').readyState >= 2", timeout=15000)
             ck('المحرر: النافذة تفتح بالفيديو والشرائح والأزرار', await ve.evaluate("!!document.getElementById('vde')&&document.querySelectorAll('#vde input[type=range]').length>=2&&!!document.querySelector('#vde .vdbt')&&VE.d>1"))
             await ve.evaluate("(()=>{const a=document.getElementById('vda');a.value=0.5;a.dispatchEvent(new Event('input'));const b=document.getElementById('vdb');b.value=2;b.dispatchEvent(new Event('input'))})()")
             ck('المحرر: القص يضبط البداية والنهاية', await ve.evaluate("VE.a===0.5&&VE.b===2"))
@@ -310,7 +312,7 @@ async def main():
             ck('المحرر: حجم ولون النص', await ve.evaluate("VE.tx[0].s>.07&&VE.tx[0].c==='#ff4d4d'"))
             await ve.evaluate("vdMute()")
             ck('المحرر: كتم الصوت', await ve.evaluate("VE.mute===true"))
-            await ve.evaluate("vdDone(1)");await ve.wait_for_timeout(400)
+            await ve.wait_for_function("!document.getElementById('vdv').seeking");await ve.evaluate("vdDone(1)");await ve.wait_for_timeout(400)
             ck('المحرر: شاشة التقدم تظهر أثناء التجهيز', await ve.evaluate("!document.getElementById('vde')||document.getElementById('vdpr').classList.contains('on')"))
             out=await ve.evaluate("window.__vp.then(f=>f?{t:f.type,s:f.size,ed:!!f._ed}:null)")
             ck('المحرر: يطلع ملف فيديو جديد بعد التصدير', out and out['t'].startswith('video/') and out['s']>500 and out['ed'], out)

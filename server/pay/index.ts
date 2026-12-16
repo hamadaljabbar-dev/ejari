@@ -7,7 +7,7 @@ const cors = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 const J = (o: unknown, s = 200) =>
-  new Response(JSON.stringify(o), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
+  new Response(JSON.stringify(o), { status: s, headers: { ...cors, "Cache-Control": "no-store", "Content-Type": "application/json" } });
 const env = (k: string) => Deno.env.get(k) || "";
 const APP_URL = env("APP_URL") || "https://ejari-iq.pages.dev";
 const db = () => createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"));
@@ -85,7 +85,7 @@ Deno.serve(async (req) => {
           body: JSON.stringify({ token, merchantId: ZC.mid, lang: "ar" }),
         });
         const d = await r.json().catch(() => ({}));
-        if (!d.id) return J({ error: "gateway_failed", detail: d }, 502);
+        if (!r.ok || !d.id) return J({ error: "gateway_failed" }, 502);
         return J({ url: `${ZC.base}/transaction/pay?id=${d.id}`, ref, demo: false, gateway });
       }
 
@@ -130,6 +130,6 @@ Deno.serve(async (req) => {
 
     return J({ error: "unknown_action" }, 400);
   } catch (e) {
-    return J({ error: "server", detail: String(e) }, 500);
+    return J({ error: "server" }, 500);
   }
 });

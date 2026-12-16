@@ -48,21 +48,24 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   try {
     if (req.method === "GET") { await server(); return json({ key: PUB }); }
-    const { data: h } = await db.from("push_kv").select("v").eq("k", "hook").single();
-    if (!h || req.headers.get("x-hook") !== h.v) return json({ error: "forbidden" }, 403);
+    const { data: h, error: hookError } = await db.from("push_kv").select("v").eq("k", "hook").single();
+    if (hookError) throw hookError;
+    if (!h?.v || req.headers.get("x-hook") !== h.v) return json({ error: "forbidden" }, 403);
     const p = await req.json();
     const k = String(p.k || "");
     // who receives it
     let q = db.from("push_subs").select("id,phone,sub");
     if (p.all) { /* everyone */ }
     else if (p.staff) {
-      const { data: st } = await db.from("profiles").select("phone").in("data->>role", ["admin", "cs"]);
+      const { data: st, error: staffError } = await db.from("profiles").select("phone").in("data->>role", ["admin", "cs"]);
+      if (staffError) throw staffError;
       const ph = (st || []).map((r: any) => r.phone).filter(Boolean);
       if (!ph.length) return json({ sent: 0 });
       q = q.in("phone", ph);
     } else if (p.to) q = q.eq("phone", String(p.to));
     else return json({ sent: 0 });
-    const { data: subs } = await q;
+    const { data: subs, error: subscriptionError } = await q;
+    if (subscriptionError) throw subscriptionError;
     if (!subs?.length) return json({ sent: 0 });
     // technician offers go only to the technicians app; customer updates only to the main app
     const list = (subs as any[]).filter((r) => k === "svo" || k === "svmt" ? r.sub?.app === "tech/" : (k === "svm" || k === "svt" || k === "svd" || k === "dr" || k === "wk") ? !r.sub?.app : true);
@@ -102,12 +105,12 @@ Deno.serve(async (req) => {
         sent++;
       } catch (e) {
         if (e instanceof webpush.PushMessageError && e.isGone()) await db.from("push_subs").delete().eq("id", r.id);
-        else console.error("push fail", String(e));
+        else console.error("push delivery failed");
       }
     }));
     return json({ sent, of: list.length });
   } catch (e) {
     console.error(e);
-    return json({ error: String(e) }, 500);
+    return json({ error: "server" }, 500);
   }
 });

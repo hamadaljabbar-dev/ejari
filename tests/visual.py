@@ -3,6 +3,7 @@ Usage: python3 tests/visual.py <dist> <port> <outdir>   -> writes one PNG per sc
 Compare two runs with: python3 scripts/vdiff.py <base_dir> <new_dir>
 Deterministic: fixed clock, fixed Math.random, animations/transitions off, fonts blocked."""
 import os, subprocess, sys, time, asyncio
+from _browser import CHROME
 from playwright.async_api import async_playwright
 from _fixture import SETUP, PAGES
 DIST = sys.argv[1]; PORT = sys.argv[2]; OUT = sys.argv[3]
@@ -49,7 +50,7 @@ async def main():
     os.makedirs(OUT, exist_ok=True)
     srv = subprocess.Popen(['python3', '-m', 'http.server', PORT, '--bind', '127.0.0.1'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
     async with async_playwright() as p:
-        br = await p.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox'])
+        br = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
         ctx = await br.new_context(viewport={'width': 390, 'height': 844}, service_workers='block', reduced_motion='reduce')
         await ctx.add_init_script(FREEZE)
         async def rsb(r):

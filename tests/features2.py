@@ -1,6 +1,7 @@
 import os
 """v3.9.11: read receipts, locate-me, movers, otp section removed."""
 import asyncio, subprocess, sys, time, traceback
+from _browser import CHROME
 from playwright.async_api import async_playwright
 DIST = sys.argv[1]; PORT = sys.argv[2]; B = f'http://127.0.0.1:{PORT}/'
 MOCK = open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','tools','mock_supabase.js'), encoding='utf-8').read() + '\n' + open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'mock_ext.js'), encoding='utf-8').read()
@@ -12,7 +13,7 @@ OWN = '07799999999'; U = '07711111111'
 async def main():
     srv = subprocess.Popen(['python3', '-m', 'http.server', PORT, '--bind', '127.0.0.1'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
     async with async_playwright() as p:
-        br = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        br = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
         ctx = await br.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
         async def rsb(r):
             if 'supabase' in r.request.url: await r.fulfill(status=200, content_type='application/javascript', body=MOCK)
@@ -20,6 +21,7 @@ async def main():
         await ctx.route('**/vendor/supabase.js', rsb); await ctx.route('**/cdn.jsdelivr.net/**', rsb); await ctx.route('**/fonts.g*/**', lambda r: r.abort()); await ctx.route('**/unpkg.com/**', lambda r: r.abort())
         await ctx.add_init_script("""window.__toasts=[];new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.classList&&n.classList.contains('tst'))window.__toasts.push(n.textContent)}).observe(document,{childList:true,subtree:true})""")
         ctx.set_default_timeout(8000)
+        ctx.set_default_navigation_timeout(30000)
         async def page(path):
             pg = await ctx.new_page(); pg.on('pageerror', lambda e: ERR.append(path + ': ' + str(e)))
             await pg.goto(B + path); await pg.wait_for_timeout(900); return pg
@@ -63,7 +65,7 @@ async def main():
             # locate-me + publish
             await u.evaluate("tab='add';draw()"); await W(u, 800)
             ck('زر «حدّد موقعي» موجود بالنشر', await u.query_selector('#lmb'))
-            await u.evaluate("navigator.geolocation.getCurrentPosition=(ok)=>ok({coords:{latitude:35.4701,longitude:44.3902}});locMe()"); await W(u, 600)
+            await u.evaluate("navigator.geolocation.watchPosition=(ok)=>{ok({timestamp:Date.now(),coords:{latitude:35.4701,longitude:44.3902,accuracy:10}});return 1};locMe()"); await W(u, 600)
             la = await u.evaluate("$('la').value+'|'+$('lo').value")
             ck('الزر يعبي الإحداثيات', la=='35.47010|44.39020', la)
             await u.evaluate("go('out')"); await W(u, 800)
