@@ -115,6 +115,26 @@ for asset in ('mediabunny-1.66.8.js', 'mediabunny-LICENSE.txt', 'mediabunny-SOUR
     shutil.copy(os.path.join(os.path.dirname(__file__), 'vendor', asset), OUT + '/vendor/')
 shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vendor', 'supabase-2.45.4.js'), OUT + '/vendor/supabase.js')
 
+# ---------- business contact (static, so Meta/Google reviewers and crawlers can read it without JavaScript)
+BIZ = dict(name='إيجاري', name_en='EJARI', addr='كركوك، شارع المحافظة، العراق', addr_en='Al-Muhafaza Street, Kirkuk, Iraq',
+           tel='+9647723419060', tel_show='0772 341 9060', email='support@ejari.site')
+CONTACT = ('<h2>معلومات التواصل</h2><p><b>' + BIZ['name'] + ' (' + BIZ['name_en'] + ')</b><br>العنوان: ' + BIZ['addr']
+           + '<br>الهاتف: <a href="tel:' + BIZ['tel'] + '" dir="ltr">' + BIZ['tel_show'] + '</a><br>البريد الإلكتروني: <a href="mailto:'
+           + BIZ['email'] + '">' + BIZ['email'] + '</a></p>')
+_ld = json.dumps({'@context': 'https://schema.org', '@type': 'Organization', 'name': BIZ['name'], 'alternateName': BIZ['name_en'],
+                  'url': 'https://ejari.site/', 'logo': 'https://ejari.site/icons/app-512.png', 'email': BIZ['email'], 'telephone': BIZ['tel'],
+                  'address': {'@type': 'PostalAddress', 'streetAddress': 'Al-Muhafaza Street', 'addressLocality': 'Kirkuk', 'addressCountry': 'IQ'}},
+                 ensure_ascii=False)
+open(f'{OUT}/about.html', 'w', encoding='utf-8').write('''<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>من نحن واتصل بنا | إيجاري</title><link rel="icon" href="icons/app-32.png">
+<meta name="description" content="إيجاري (EJARI): منصة عقارات كركوك. العنوان: كركوك، شارع المحافظة. الهاتف: 0772 341 9060. البريد: support@ejari.site">
+<script type="application/ld+json">''' + _ld + '''</script>
+<style>body{margin:0;background:#F5F5F2;color:#111;font-family:Tahoma,system-ui,sans-serif;line-height:1.9}main{max-width:720px;margin:auto;padding:20px}h1{background:#F2CC00;color:#111;display:inline-block;padding:2px 12px;border-radius:8px}h2{color:#111;font-size:18px;margin-top:26px;border-right:5px solid #F2CC00;padding-right:10px}a{color:#111;font-weight:700}.m{color:#666;font-size:13px}.en{direction:ltr;text-align:left;background:#fff;border-radius:10px;padding:4px 14px;margin-top:28px}</style></head><body><main>
+<h1>من نحن</h1>
+<p><b>إيجاري (EJARI)</b> منصة عقارات من كركوك لإيجار وبيع البيوت والشقق والمحلات والمخازن والأراضي، وبيها كذلك السيارات والوظائف وخدمات الصيانة والنقل. تشتغل كتطبيق على أندرويد وآيفون ومن المتصفح.</p>
+''' + CONTACT + '''
+<div class="en"><h2 style="border-right:0;border-left:5px solid #F2CC00;padding-left:10px">About EJARI</h2><p><b>EJARI</b> is a real-estate platform from Kirkuk, Iraq, for renting and selling homes, apartments, shops, warehouses and land, with cars, jobs and home services.<br><b>Address:</b> ''' + BIZ['addr_en'] + '''<br><b>Phone:</b> <a href="tel:''' + BIZ['tel'] + '''">+964 772 341 9060</a><br><b>Email:</b> <a href="mailto:''' + BIZ['email'] + '''">''' + BIZ['email'] + '''</a></p></div>
+<p class="m"><a href="./">← رجوع لإيجاري</a> · <a href="privacy.html">سياسة الخصوصية</a> · <a href="terms.html">شروط الاستخدام</a> · <a href="delete-account.html">حذف الحساب</a></p></main></body></html>''')
+
 # ---------- privacy page
 open(f'{OUT}/privacy.html', 'w', encoding='utf-8').write('''<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>سياسة الخصوصية | إيجاري</title><link rel="icon" href="icons/app-32.png">
 <style>body{margin:0;background:#F5F5F2;color:#111;font-family:Tahoma,system-ui,sans-serif;line-height:1.9}main{max-width:720px;margin:auto;padding:20px}h1{background:#F2CC00;color:#111;display:inline-block;padding:2px 12px;border-radius:8px}h2{color:#111;font-size:18px;margin-top:26px;border-right:5px solid #F2CC00;padding-right:10px}a{color:#111;font-weight:700}.m{color:#666;font-size:13px}</style></head><body><main>
@@ -125,7 +145,8 @@ open(f'{OUT}/privacy.html', 'w', encoding='utf-8').write('''<!DOCTYPE html><html
 <h2>اللي يشوفه الناس</h2><p>عنوان الإعلان وصوره وسعره ورقم الهاتف اللي تكتبه بالإعلان واسمك بصفحتك الشخصية تكون ظاهرة لكل مستخدمي التطبيق.</p>
 <h2>حذف حسابك</h2><p>تگدر تحذف حسابك وإعلاناتك ورسائلك من: حسابي ← الإعدادات ← حذف حسابي. أو بدون التطبيق من صفحة <a href="delete-account.html">حذف الحساب</a>.</p>
 <h2>تواصل ويانا</h2><p>لأي سؤال عن خصوصيتك تواصل ويا خدمة العملاء من داخل التطبيق، أو راسلنا على <a href="mailto:support@ejari.site">support@ejari.site</a>.</p>
-<p class="m"><a href="./">← رجوع لإيجاري</a></p></main></body></html>''')
+''' + CONTACT + '''
+<p class="m"><a href="./">← رجوع لإيجاري</a> · <a href="about.html">من نحن</a></p></main></body></html>''')
 
 # ---------- terms page
 open(f'{OUT}/terms.html', 'w', encoding='utf-8').write('''<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>شروط الاستخدام | إيجاري</title><link rel="icon" href="icons/app-32.png">
@@ -138,7 +159,8 @@ open(f'{OUT}/terms.html', 'w', encoding='utf-8').write('''<!DOCTYPE html><html l
 <h2>خدمات الصيانة والنقل</h2><p>الطلبات تُحوَّل لفنيين أو شركاء تنفيذ، وتتفق على الأجور مباشرة قبل بدء العمل.</p>
 <h2>الإيقاف</h2><p>نحتفظ بحق إيقاف الحسابات المخالفة. وتگدر تحذف حسابك بأي وقت من حسابي ← الإعدادات.</p>
 <h2>تواصل ويانا</h2><p>لأي استفسار تواصل ويا خدمة العملاء من داخل التطبيق، أو راسلنا على <a href="mailto:support@ejari.site">support@ejari.site</a>.</p>
-<p class="m"><a href="./">← رجوع لإيجاري</a> · <a href="privacy.html">سياسة الخصوصية</a></p></main></body></html>''')
+''' + CONTACT + '''
+<p class="m"><a href="./">← رجوع لإيجاري</a> · <a href="privacy.html">سياسة الخصوصية</a> · <a href="about.html">من نحن</a></p></main></body></html>''')
 
 # ---------- account deletion page (Google Play "Data deletion" URL: must work without installing the app)
 open(f'{OUT}/delete-account.html', 'w', encoding='utf-8').write('''<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>حذف الحساب | إيجاري</title><link rel="icon" href="icons/app-32.png">
@@ -149,7 +171,8 @@ open(f'{OUT}/delete-account.html', 'w', encoding='utf-8').write('''<!DOCTYPE htm
 <h2>شنو ينحذف</h2><ul><li>الحساب: الاسم ورقم الهاتف واسم المستخدم وصورة الحساب.</li><li>إعلاناتك وصورها وفيديوهاتها.</li><li>رسائلك، والمفضلة، والمتابعات، وطلبات "العائلة الخاصة" وطلبات الصيانة والنقل.</li></ul>
 <h2>شنو ممكن يبقى</h2><p>سجلات الدفع (إن وجدت) نحتفظ بيها للمدة اللي يفرضها القانون فقط، وبعدها تنحذف. ما نحتفظ بأي بيانات ثانية بعد الحذف.</p>
 <div class="en"><h2 style="border-right:0;border-left:5px solid #F2CC00;padding-left:10px">Delete your EJARI account</h2><p><b>In the app:</b> Account → Settings → Delete my account → confirm. Deletion is immediate.<br><b>Without the app:</b> email <a href="mailto:support@ejari.site">support@ejari.site</a> with the subject "Account deletion" and your phone number. We verify ownership and delete within 30 days.<br><b>Deleted:</b> profile (name, phone, username, photo), listings and media, messages, favourites, follows, applications and service requests.<br><b>Kept:</b> payment records only, for the period required by law.</p></div>
-<p class="m"><a href="./">← رجوع لإيجاري</a> · <a href="privacy.html">سياسة الخصوصية</a> · <a href="terms.html">شروط الاستخدام</a></p></main></body></html>''')
+''' + CONTACT + '''
+<p class="m"><a href="./">← رجوع لإيجاري</a> · <a href="privacy.html">سياسة الخصوصية</a> · <a href="terms.html">شروط الاستخدام</a> · <a href="about.html">من نحن</a></p></main></body></html>''')
 
 # ---------- service worker
 files = ['./', './index.html', './manifest.json', './vendor/supabase.js', './icons/app-192.png', './icons/app-180.png']  # essentials only: everything else is cached when first used (keeps updates fast on slow networks)
