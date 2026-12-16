@@ -919,7 +919,10 @@ function i18n(){const l=S.lang||'ar';if(tab==='me'&&FBL===null&&typeof fbLoad===
 if(l==='ar')return;for(const r of [$('app'),$('nav'),$('tb'),$('np')]){const w=document.createTreeWalker(r,4);let n;while(n=w.nextNode()){if(!n.parentElement.closest('[translate=no]'))n.nodeValue=tr(n.nodeValue)}r.querySelectorAll('[placeholder]').forEach(i=>i.placeholder=tr(i.placeholder))}}
 let S={lang:'ar',theme:'light',projects:[],users:[],me:null,fv:{},pays:[],ads:[],props:[],rt:[],banners:['','','','','',''],sales:'',cfg:{},adv:[],nt:[],dm:{},chats:{},seq:0,act:{},guide:'',movers:[],log:[]};
 try{const L=JSON.parse(localStorage.getItem(K+'_pref')||'{}');['lang','theme','fx','ibx','gid','hv'].forEach(k=>{if(L[k]!==undefined)S[k]=L[k]})}catch(_){}
-try{const C=JSON.parse(localStorage.getItem(K+'_cache_'+APP)||'null');if(C){Object.assign(S,C.S||{});window._ID2PH=C.ID2PH||{}}}catch(_){}
+function restoreCache(uid){try{
+ const C=JSON.parse(localStorage.getItem(K+'_cache_'+APP)||'null');
+ if(C&&C.uid===uid){Object.assign(S,C.S||{});ID2PH=C.ID2PH||{}}
+}catch(_){}}
 const save=()=>{try{localStorage.setItem(K+'_pref',JSON.stringify({lang:S.lang,theme:S.theme,ibx:S.ibx,gid:S.gid,hv:0}))}catch(_){}schedPush()},$=id=>document.getElementById(id),
 iqd=n=>Number(n).toLocaleString(LOC[S.lang||'ar'])+' د.ع',admin=()=>S.me&&S.me.role==='admin',
 e=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -985,7 +988,14 @@ ${S.me.phone!==p.owner?`<button class="s" style="color:#ff7a7a" onclick="repShee
 function fav(id){const i=FAVS().indexOf(id),p=S.props.find(x=>x.id===id);i<0?FAVS().push(id):FAVS().splice(i,1);FP=i<0?id:0;if(i<0)vib(12);if(i<0&&p&&p.owner&&p.owner!==S.me.phone&&!S.me.guest&&!S.nt.some(n=>n.k=='l'&&n.pid==id&&n.from==S.me.phone))S.nt.push({k:'l',to:p.owner,from:S.me.phone,pid:id,ts:Date.now()});save();if(tab=='reels'){const b=document.getElementById('lk'+id);if(b){b.style.color=FAVS().includes(id)?'#ff5a7a':'';b.classList.remove('pop');void b.offsetWidth;if(i<0)b.classList.add('pop')}}else draw();FP=0}
 
 function adm(){const pend=S.props.filter(p=>p.pd).length;return `${shead('لوحة الإدارة')}<div class="row" style="margin-bottom:8px"><div class="card qa" onclick="sgo('rev')"><b>${pend}</b><span class="m">بانتظار المراجعة</span></div><div class="card qa" onclick="sgo('chat')"><b>${openChats()}</b><span class="m">محادثات تنتظر الرد</span></div></div>${admStats()}${logCard()}`}
-function draw(){const m=$('app');if(!BOOT){$('nav').innerHTML=$('tb').innerHTML=$('np').innerHTML='';document.documentElement.classList.remove('tbo');let sp='';try{sp=localStorage.getItem('ejari_splash')||''}catch(_){}m.innerHTML=/^https:\/\//.test(sp)?`<div class="splw"><img src="${e(sp)}" alt=""></div>`:`<div class="emp" style="padding-top:38vh"><span class="spin">${ic('home',30)}</span><p class="m">${tr('جاري التحميل...')}</p></div>`;return}if(BIOLOCK&&bioOn()&&S.me&&!S.me.guest&&APP==='user'){$('nav').innerHTML=$('tb').innerHTML=$('np').innerHTML='';document.documentElement.classList.remove('tbo');m.innerHTML=bioView();return}if(S.cfg&&S.cfg.minVer&&oldVer(S.cfg.minVer)&&!staff()){$('nav').innerHTML=$('tb').innerHTML=$('np').innerHTML='';document.documentElement.classList.remove('tbo');m.innerHTML=`<div class="emp" style="padding-top:24vh"><i class="updi big">${ic('upn',40)}</i><h2 style="margin:10px 0">تحديث مطلوب</h2><p style="line-height:2;max-width:320px;margin:0 auto 14px">صدرت نسخة جديدة من إيجاري. حدّث التطبيق حتى تكمل.</p><button onclick="hardUpd()">تحديث الآن</button></div>`;return}if(S.cfg&&S.cfg.maint&&!ADMINAPP&&!staff()){$('nav').innerHTML=$('tb').innerHTML=$('np').innerHTML='';document.documentElement.classList.remove('tbo');m.innerHTML=maintView();return}if(S.me&&!S.me.guest&&S.me.ban==1){logout();alert('الحساب موقوف');return}if(OBS){$('nav').innerHTML=$('tb').innerHTML=$('np').innerHTML='';document.documentElement.classList.remove('tbo');m.innerHTML=ob();i18n();tzM(m);return}if(!S.me&&!LG&&!ADMINAPP&&!TECH){S.gid=S.gid||Math.random().toString(36).slice(2,8);S.me={phone:'g_'+S.gid,name:'ضيف',guest:1,role:'guest'}}if(!S.me){$('nav').innerHTML=$('tb').innerHTML=$('np').innerHTML='';document.documentElement.classList.remove('tbo');m.innerHTML=login();i18n();tzM(m);webOtp();return}if(ADMINAPP){if(!okStaff(S.me)||S.me.ban==1){logout();return}return sdraw()}if(TECH){if(S.me.guest){logout();return}return tdraw()}
+function draw(){const m=$('app');if(!BOOT){$('nav').innerHTML=$('tb').innerHTML=$('np').innerHTML='';document.documentElement.classList.remove('tbo');let sp='';try{sp=localStorage.getItem('ejari_splash')||''}catch(_){}m.innerHTML=/^https:\/\//.test(sp)?`<div class="splw"><img src="${e(sp)}" alt=""></div>`:`<div class="emp" style="padding-top:38vh"><span class="spin">${ic('home',30)}</span><p class="m">${tr('جاري التحميل...')}</p></div>`;return}
+if(ME_ID&&(!S.me||S.me.guest)){
+ $('nav').innerHTML=$('tb').innerHTML=$('np').innerHTML='';
+ document.documentElement.classList.remove('tbo');
+ m.innerHTML=`<div class="emp" style="padding-top:25vh"><h2>تعذّر تحميل ملف الحساب</h2><p class="m">تحقّق من الاتصال وجرّب مرة ثانية.</p><button id="retryProfile" onclick="location.reload()">إعادة المحاولة</button><button class="s" onclick="logout()">تسجيل خروج</button></div>`;
+ i18n();return
+}
+if(BIOLOCK&&bioOn()&&S.me&&!S.me.guest&&APP==='user'){$('nav').innerHTML=$('tb').innerHTML=$('np').innerHTML='';document.documentElement.classList.remove('tbo');m.innerHTML=bioView();return}if(S.cfg&&S.cfg.minVer&&oldVer(S.cfg.minVer)&&!staff()){$('nav').innerHTML=$('tb').innerHTML=$('np').innerHTML='';document.documentElement.classList.remove('tbo');m.innerHTML=`<div class="emp" style="padding-top:24vh"><i class="updi big">${ic('upn',40)}</i><h2 style="margin:10px 0">تحديث مطلوب</h2><p style="line-height:2;max-width:320px;margin:0 auto 14px">صدرت نسخة جديدة من إيجاري. حدّث التطبيق حتى تكمل.</p><button onclick="hardUpd()">تحديث الآن</button></div>`;return}if(S.cfg&&S.cfg.maint&&!ADMINAPP&&!staff()){$('nav').innerHTML=$('tb').innerHTML=$('np').innerHTML='';document.documentElement.classList.remove('tbo');m.innerHTML=maintView();return}if(S.me&&!S.me.guest&&S.me.ban==1){logout();alert('الحساب موقوف');return}if(OBS){$('nav').innerHTML=$('tb').innerHTML=$('np').innerHTML='';document.documentElement.classList.remove('tbo');m.innerHTML=ob();i18n();tzM(m);return}if(!S.me&&!LG&&!ADMINAPP&&!TECH){S.gid=S.gid||Math.random().toString(36).slice(2,8);S.me={phone:'g_'+S.gid,name:'ضيف',guest:1,role:'guest'}}if(!S.me){$('nav').innerHTML=$('tb').innerHTML=$('np').innerHTML='';document.documentElement.classList.remove('tbo');m.innerHTML=login();i18n();tzM(m);webOtp();return}if(ADMINAPP){if(!okStaff(S.me)||S.me.ban==1){logout();return}return sdraw()}if(TECH){if(S.me.guest){logout();return}return tdraw()}
 if(tzOn()){$('nav').innerHTML=$('tb').innerHTML=$('np').innerHTML='';document.documentElement.classList.remove('tbo');m.innerHTML=tzView();i18n();tzM(m);tzTick();return}else if(document.title==='نزلني')document.title='إيجاري | EJARI';
 if(S.me&&!S.me.guest&&['inbox','dm','chat'].includes(tab)&&unm()){S.me.mr=Date.now();upd()}
 $('nav').className='';$('nav').innerHTML=tabs().map(([k,v,i])=>`<button class="${tab==k||(k=='me'&&tab=='fav')?'on':''} ${k=='add'?'pl':''}" onclick="${k=='add'?'addPick()':`go('${k}')`}">${k=='me'?navAv():ic(i,k=='add'?30:22)}<span>${v}</span>${k=='inbox'&&unm()?`<i class="bdg">${unm()}</i>`:''}</button>`).join('')+(ADMINAPP||G()||detail||!FABT.includes(tab)?'':fabHtml());$('tb').innerHTML=(SB()?`<button class="backb" onclick="back()">${ic('arrow')}</button>`:'')+`<div class="tbb">${S.cfg.logo?`<img src="${S.cfg.logo}" alt="">`:`<span class="tbl">${ic('home',18)}</span>`}<b>إيجاري</b></div><span style="flex:1"></span><button class="thm" onclick="togTheme()" aria-label="تبديل المظهر">${ic(S.theme==='light'?'moon':'sun',16)}</button>`+(G()?'':`<button class="bell ${unread()?'rg':''} ${NP?'op':''}" onclick="togNP()" aria-label="الإشعارات">${ic('bell',17)}${unread()?`<i>${unread()}</i>`:''}</button>`);document.documentElement.classList.add('tbo');$('np').innerHTML=NP&&S.me&&!G()?`<div class="npb" onclick="togNP()"></div><div class="npp">${notif()}</div>`:'';document.body.classList.toggle('hb',SB());document.documentElement.classList.toggle('rlm',(tab=='reels'||tab=='mreels'||tab=='creels')&&!detail);
@@ -1003,7 +1013,7 @@ function dismissN(r){const me=S.me.phone,k=r.dataset.k,p=r.dataset.p,f=r.dataset
 const sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone,D=L('ejari_devs');if(!D[id]||(sa&&!D[id].i)){D[id]=Object.assign(D[id]||{t:Date.now()},{i:sa?1:0});Sv('ejari_devs',D)}
 addEventListener('appinstalled',()=>{const D=L('ejari_devs');(D[id]=D[id]||{t:Date.now()}).i=1;Sv('ejari_devs',D)});
 const hb=()=>{if(document.hidden)return;const H=L('ejari_hb'),n=Date.now();Object.keys(H).forEach(k=>{if(n-H[k].t>6e5)delete H[k]});H[id]={t:n,u:(typeof S!=='undefined'&&S.me&&!S.me.guest)?S.me.phone:''};Sv('ejari_hb',H)};hb();setInterval(hb,30000);document.addEventListener('visibilitychange',hb)}catch(_){}})();
-const VER='1.0.193',GOV=['كركوك'];let OBS=ADMINAPP||localStorage.getItem('ejari_ob')?0:1,TS=0,TL=[],TLR=0;
+const VER='1.0.194',GOV=['كركوك'];let OBS=ADMINAPP||localStorage.getItem('ejari_ob')?0:1,TS=0,TL=[],TLR=0;
 const LC={ar:['AR','Arabic'],ku:['KU','Kurdish'],tr:['TR','Turkish'],en:['EN','English']};let OBP=0;
 let OBN=0;
 function obIntro(){const C=[['area','ابحث بسهولة','اختار محافظتك ومنطقتك وشوف العقارات القريبة منك'],['req','تواصل مباشرة','انشر طلب سكن وخلّي المؤجرين يتواصلون وياك'],['pin','انشر وثبّت','انشر عقارك وثبّته بأعلى الواجهة ليشوفه الكل']],x=C[OBN]||C[0],last=OBN>=C.length-1;return `<div class="ob obs"><div class="obh"><h1>شنو تلكى بإيجاري</h1></div><div class="obp c-${x[0]}" key="${OBN}">${hxSc(x[0])}</div><div class="obt" key="t${OBN}"><h3>${x[1]}</h3><span>${x[2]}</span></div><div class="obd">${C.map((_,i)=>`<i class="${i===OBN?'on':''}" onclick="OBN=${i};draw()"></i>`).join('')}</div><div class="obf"><button onclick="obNext()">${last?'ابدأ':'التالي'}</button>${last?'':`<button class="s" type="button" onclick="OBN=0;obDone()">تخطي</button>`}</div></div>`}
@@ -1463,7 +1473,7 @@ function iosPop(){if(APP!=='user'||!isIOS()||isSA())return;const t=+lsj('ejari_i
 try{const Q=new URLSearchParams(location.search),qa=Q.get('a');if(/^[a-z0-9_-]{1,20}$/i.test(Q.get('r')||'')){window._dl=1;try{if(!localStorage.getItem('ejari_ref'))localStorage.setItem('ejari_ref',Q.get('r'))}catch(_){}}if(['add','reels','inbox','fav','me','chat','rev','apps','svc','svq','wants','wmine','wres','msgs','wal','mine','car','jobs'].includes(qa)&&(APP!=='user'||qa!=='rev'))window._qa=qa;if(+Q.get('p'))window._qp=+Q.get('p');if(/^[0-9]{10,16}$/.test(Q.get('w')||''))WRID=Q.get('w');if(qa||Q.get('p'))history.replaceState(null,'',location.pathname)}catch(_){}
 /* ================= server (Supabase) ================= */
 const SB_URL='https://ekwbasxspwqynfelyhkr.supabase.co',SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVrd2Jhc3hzcHdxeW5mZWx5aGtyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUyMDczMzAsImV4cCI6MjExMDc4MzMzMH0.aZP-buku2UZ5Lo6td7wqOkHHIe26xSAOiXxbOFQR6WM';
-let HXL=0,sb=null,BOOT=0,ME_ID=null,ID2PH=window._ID2PH||{},BUSY=0,CH=null,PUSHT=null,PUSHING=null;const SNAP={},PULLT={};
+let HXL=0,sb=null,BOOT=0,ME_ID=null,ID2PH={},BUSY=0,CH=null,PUSHT=null,PUSHING=null;const SNAP={},PULLT={};
 try{sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{storageKey:'ejari-auth-'+APP,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}})}catch(_){}
 let _EN=0;const _ES={};let _SN=0;function sentryOut(m,src){try{const d=S.cfg&&S.cfg.sentryDsn,x=d&&/^https:\/\/([0-9a-f]+)@([\w.-]+)\/(\d+)$/.exec(d);if(!x||_SN>=10)return;_SN++;const id=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join(''),ts=new Date().toISOString(),ev={event_id:id,timestamp:ts,platform:'javascript',level:'error',release:'ejari@'+VER,environment:'production',message:m,tags:{app:APP,src:String(src||'').slice(0,120)},request:{url:location.origin+location.pathname}};fetch('https://'+x[2]+'/api/'+x[3]+'/envelope/?sentry_key='+x[1]+'&sentry_version=7',{method:'POST',keepalive:true,body:JSON.stringify({event_id:id,sent_at:ts})+'\n'+JSON.stringify({type:'event'})+'\n'+JSON.stringify(ev)}).catch(()=>{})}catch(_){}}
 function logErr(m,src){try{m=String(m||'').slice(0,480);if(_EN>=5||_ES[m]||/ResizeObserver|Script error|Load failed|Failed to fetch|NetworkError/i.test(m))return;_ES[m]=1;_EN++;sentryOut(m,src);if(!sb)return;sb.from('errlog').insert({app:APP,ver:VER,msg:m,src:String(src||'').slice(0,280),ua:navigator.userAgent.slice(0,190)}).then(()=>{},()=>{})}catch(_){}}
@@ -1650,12 +1660,13 @@ activity:r=>{S.act={};r.forEach(x=>(S.act[x.data.d]=S.act[x.data.d]||[]).push(x.
 const WR={reports:'iu',anns:'id',profiles:'u',props:'iud',notifs:'id',ratings:'iu',msgs:'i',dms:'i',pays:'i',vip_ads:'iud',settings:'u',secret:'u',logs:'i',activity:'i',reads:'iu',searches:'iud',wants:'iud',apps:'iud',svc:'iu',techs:'iud'};
 const PUB=TECH?['profiles','settings']:['profiles','props','ratings','vip_ads','settings','anns'],PRIV=TECH?['notifs','techs','sv_offers','svc']:['notifs','msgs','dms','pays','activity','reports','reads','searches','wants','apps','svc','techs'];
 
-function relinkMe(){if(!ME_ID)return;const ph=ID2PH[ME_ID],u=ph&&S.users.find(x=>x.phone===ph);if(u)S.me=u}
+function relinkMe(){if(!ME_ID)return;const ph=ID2PH[ME_ID],u=ph&&S.users.find(x=>x.phone===ph);S.me=u||null}
 const DELTA={props:1,profiles:1,ratings:1};let DW={};try{DW=JSON.parse(localStorage.getItem('ejari_dw_'+(typeof APP!=='undefined'?APP:''))||'{}')}catch(_){}
 const dwSave=()=>{try{localStorage.setItem('ejari_dw_'+APP,JSON.stringify(DW))}catch(_){}};
 // Visitors who are not logged in read the public tables through an edge cache (/api/pub, 30s) instead of hitting the database one by one.
 // Anything wrong with it (older host, offline, not http) silently falls back to the direct query, and logged-in users never use it.
-let PUBX=/^https?:$/.test(location.protocol)?1:0;const PUBC={props:1,profiles:1,ratings:1,vip_ads:1,settings:1,anns:1},isGuest=()=>!S.me||!!S.me.guest;
+let PUBX=/^https?:$/.test(location.protocol)?1:0;const PUBC={props:1,profiles:1,ratings:1,vip_ads:1,settings:1,anns:1},isGuest=()=>!ME_ID&&(!S.me||!!S.me.guest);
+// The session exists before its profile is loaded. Never resolve it from the visitor cache.
 async function fetchPub(t,since){let out=[],off=0;for(;;){const r=await fetch('/api/pub?t='+t+(since?'&since='+encodeURIComponent(since):'')+(off?'&off='+off:''));if(!r.ok)throw new Error('pub');const d=await r.json();if(!Array.isArray(d))throw new Error('pub');out.push(...d);if(d.length<1000)break;off+=1000}return out}
 async function fetchAll(t,since){if(PUBX&&PUBC[t]&&APP==='user'&&!TECH&&isGuest()){try{return await fetchPub(t,since)}catch(_){PUBX=0}}let out=[],f=0;const D=!!DELTA[t];for(;;){let q=sb.from(t==='props'?'props_public':t==='wants'?'wants_public':t).select((t==='profiles'?'id,phone,data':'id,data')+(D?',updated_at':''));if(D&&since)q=q.gte('updated_at',since);if(D)q=q.order('updated_at',{ascending:true});q=q.order('id',{ascending:true});const {data,error}=await q.range(f,f+999);if(error)throw error;out.push(...data);if(data.length<1000)break;f+=1000}return out}
 const curRows=t=>{if(t!=='profiles')return RO[t]();const inv={};Object.keys(ID2PH).forEach(k=>inv[ID2PH[k]]=k);return S.users.map(u=>({id:inv[u.phone]||'',phone:u.phone,data:u}))},rkey=(t,r)=>t==='profiles'?r.phone:String(r.id);
@@ -1665,14 +1676,15 @@ function snap(t){SNAP[t]=new Map(RO[t]().map(r=>[r.id,JSON.stringify(r.data)]))}
 const SAFE=/^[\w.|:@\-]*$/,SKF=['id','pid','from','to','k','th','aid','u','lo','by','a','b','f','p','d','user','owner','phone'],
 okU=v=>v==null||v===''||(typeof v=='string'&&(/^https:\/\/[^\s"'<>()`\\]+$/i.test(v)||/^(?:blob:|data:image\/(?:png|jpe?g|webp|gif);base64,)[^\s"'<>()`\\]+$/i.test(v))),cu=v=>okU(v)?(v||''):'';
 function okRow(r){try{if(!SAFE.test(String(r.id)))return false;const d=r.data||{};for(const k of SKF){const v=d[k];if(v!=null&&typeof v!='object'&&!SAFE.test(String(v)))return false}return true}catch(_){return false}}
-async function pull(t,full){let rows;const G=isGuest()?0:1,D=!!DELTA[t],w=D&&!full&&DW[t]&&DW[t].w&&DW[t].g===G&&(Date.now()-(DW[t].f||0))<18e5&&(t!=='profiles'||Object.keys(ID2PH).length)&&(S[t==='profiles'?'users':t==='ratings'?'rt':'props']||[]).length?DW[t].w:null;
- const got=(await fetchAll(t,w)).filter(r=>{const ok=okRow(r);return ok});
- if(D){const mx=got.reduce((m,r)=>r.updated_at&&r.updated_at>m?r.updated_at:m,w||'');DW[t]={w:mx||(DW[t]&&DW[t].w)||'',f:w?(DW[t].f||Date.now()):Date.now(),g:G};dwSave()}
+async function pull(t,full){let rows;const uid=ME_ID,D=!!DELTA[t],w=D&&!full&&DW[t]&&DW[t].w&&DW[t].uid===uid&&(Date.now()-(DW[t].f||0))<18e5&&(t!=='profiles'||(uid?ID2PH[uid]:Object.keys(ID2PH).length))&&(S[t==='profiles'?'users':t==='ratings'?'rt':'props']||[]).length?DW[t].w:null;
+ const got=(await fetchAll(t,w)).filter(okRow);
+ if(uid!==ME_ID)return false; // An earlier visitor or account request finished after the session changed.
+ if(D){const mx=got.reduce((m,r)=>r.updated_at&&r.updated_at>m?r.updated_at:m,w||'');DW[t]={w:mx,f:w?(DW[t].f||Date.now()):Date.now(),uid};dwSave()}
  if(w){const m=new Map(curRows(t).map(r=>[rkey(t,r),r]));got.forEach(r=>m.set(rkey(t,r),r));rows=[...m.values()]}else rows=got;
  const b=S.me?unm():0,before=SNAP[t]?JSON.stringify([...SNAP[t]]):'';AP[t](rows);snap(t);const ch=before!==JSON.stringify([...SNAP[t]]);
  try{if(S.me&&unm()>b)snd('msg')}catch(_){}
  try{if(document.hidden&&S.me&&unm()>b&&window.Notification&&Notification.permission=='granted')new Notification('إيجاري',{body:tr('وصلتك رسالة جديدة')})}catch(_){}return ch}
-function cacheSave(){try{const C={};['users','props','rt','ads','cfg','banners','guide','movers','adv','sales','nt','chats','dm','pays'].forEach(k=>C[k]=S[k]);C.cfg=Object.assign({},C.cfg,{promo:undefined,tzAns:undefined,tzCode:undefined});localStorage.setItem(K+'_cache_'+APP,JSON.stringify({S:C,ID2PH}))}catch(_){}}
+function cacheSave(){if(ME_ID&&(!S.me||S.me.guest))return;try{const C={};['users','props','rt','ads','cfg','banners','guide','movers','adv','sales','nt','chats','dm','pays'].forEach(k=>C[k]=S[k]);C.cfg=Object.assign({},C.cfg,{promo:undefined,tzAns:undefined,tzCode:undefined});localStorage.setItem(K+'_cache_'+APP,JSON.stringify({uid:ME_ID,S:C,ID2PH}))}catch(_){}}
 function pullSoon(t){if(!RO[t])return;clearTimeout(PULLT[t]);PULLT[t]=setTimeout(async()=>{if(PUSHT||PUSHING)return pullSoon(t);try{if(await pull(t)){cacheSave();safeDraw();if(t==='anns')annPop()}}catch(e){console.warn('pull',t,e)}},450)}
 async function pullAll(){const L=PUB.concat(S.me&&!S.me.guest?PRIV:[]).concat(admin()?['logs','secret']:[]);await Promise.all(L.map(pull));cacheSave();}
 function schedPush(){if(!sb||!S.me||S.me.guest)return;clearTimeout(PUSHT);PUSHT=setTimeout(()=>{PUSHT=null;PUSHING=push().finally(()=>PUSHING=null)},300)}
@@ -1692,11 +1704,30 @@ const USUB=TECH?['notifs','techs','sv_offers','svc']:['notifs','msgs','dms','app
 async function poll(){if(document.hidden||!sb||PUSHT||PUSHING||Date.now()-POLLL<(TECH?15e3:55e3))return;POLLL=Date.now();POLLN++;svThLoad();const L=TECH?['sv_offers','svc','techs']:['props','ratings'].concat(S.me&&!S.me.guest?['wants']:[]);if(POLLN%4===0)L.push(...(TECH?['settings']:['anns','vip_ads','settings','profiles']));for(const t of L){try{if(await pull(t)){cacheSave();safeDraw();if(t==='anns')annPop()}}catch(_){}}}
 function startPoll(){if(POLLT)return;POLLT=setInterval(poll,TECH?2e4:75e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()})}
 function subscribe(){if(!sb)return;startPoll();if(CH||!S.me||S.me.guest)return;try{const ch=sb.channel('ej-'+APP),h=x=>{if(x.eventType==='DELETE'&&DELTA[x.table]&&x.old&&x.old.id!=null){dropRow(x.table,x.old.id);cacheSave();safeDraw()}else{pullSoon(x.table);if(x.table==='notifs'){if(TECH){pullSoon('sv_offers');pullSoon('svc')}else{pullSoon('props');pullSoon('wants')}}}};if(ADMINAPP||staff())ch.on('postgres_changes',{event:'*',schema:'public'},h);else USUB.forEach(t=>ch.on('postgres_changes',{event:'*',schema:'public',table:t},h));CH=ch.subscribe()}catch(_){}}
+async function loadSessionData(uid,fresh=false){
+ // A failed secondary request must not end the loading screen before profiles finish.
+ const results=await Promise.allSettled(PUB.concat(uid?PRIV:[]).map(t=>pull(t,fresh)));
+ if(uid!==ME_ID)return;
+ if(uid){
+  relinkMe();
+  if(!S.me||S.me.guest)return; // Keep the session and show retry, never sign out on a missing row.
+  if(admin())results.push(...await Promise.allSettled(['logs','secret'].map(t=>pull(t))));
+ }
+ if(uid!==ME_ID)return;
+ const failed=results.find(r=>r.status==='rejected');
+ if(failed){
+  const e=failed.reason;
+  if(netNone()&&(OFFL||/fetch|network|load failed|timeout|abort/i.test(String(e&&(e.message||e)))))netScr(1);
+  else toast(tr(ERR.network))
+ }else cacheSave()
+}
 async function boot(){if(!sb){HXL=1;BOOT=1;draw();return}
  let session=null;try{session=(await sb.auth.getSession()).data.session}catch(_){}
- if(session){ME_ID=session.user.id;relinkMe()}else if(S.me&&!S.me.guest)S.me=null;
- if(!session||(S.me&&!S.me.guest)){BOOT=1;draw()}
- try{await Promise.all(PUB.concat(session?PRIV:[]).map(pull));if(session){relinkMe();if(!S.me||!S.me.phone||S.me.guest){await sb.auth.signOut();ME_ID=null;S.me=null}else if(admin())await Promise.all(['logs','secret'].map(pull))}cacheSave()}catch(e){console.warn(e);if(netNone()&&(OFFL||/fetch|network|load failed|timeout|abort/i.test(String(e&&(e.message||e)))))netScr(1);else toast(tr(ERR.network))}
+ const uid=session?.user?.id||null;
+ ME_ID=uid;restoreCache(uid);relinkMe();
+ if(!uid||(S.me&&!S.me.guest)){BOOT=1;draw()}
+ await loadSessionData(uid);
+ if(uid!==ME_ID){HXL=1;return}
  HXL=1;BOOT=1;subscribe();if(!session)setTimeout(()=>{try{tsPre()}catch(_){}},600);if(TECH&&window._qa==='msgs')TT='m';else if(window._qa&&S.me&&!S.me.guest){tab=window._qa;if(tab==='rev'&&!staff())tab='home'}window._qa=null;draw();annPop();tzPop();dlPop();iosPop();pushSub(0);setTimeout(()=>{spCheck(0);walLoad()},600);document.addEventListener('visibilitychange',()=>{if(!document.hidden)spCheck(1)})}
 
 async function spFn(action,body){try{const s=sb?(await sb.auth.getSession()).data.session:null;const r=await fetch(SB_URL+'/functions/v1/swiftpay',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+(s?s.access_token:SB_KEY)},body:JSON.stringify(Object.assign({action},body||{}))});const j=await r.json().catch(()=>({}));if(!r.ok&&!j.error)j.error='http'+r.status;return j}catch(e){return {error:'net'}}}
@@ -1959,8 +1990,41 @@ function tsSolve(k){return new Promise(res=>{let fin=0;const done=v=>{if(fin)ret
 function tsPre(force){const k=S.cfg&&S.cfg.tsKey;if(!k)return;const c=window._tsC;if(window._tsP||(!force&&c&&Date.now()-c.at<240000))return;window._tsP=tsSolve(k).then(r=>{window._tsP=null;if(r&&r.t)window._tsC=r;return r})}
 async function tsTok(ms){const k=S.cfg&&S.cfg.tsKey;if(!k)return '';const ok=()=>{const c=window._tsC;return c&&c.t&&Date.now()-c.at<240000?c:null};let c=ok();if(!c){tsPre(1);const p=window._tsP;if(p)await Promise.race([p,new Promise(r=>setTimeout(r,ms||8000))]);c=ok()}if(!c)return '';window._tsC=null;setTimeout(()=>tsPre(),300);return c.t}
 async function fn(action,body,_rt){try{const g=action==='otp-send'||action==='login',ts=g?await tsTok(_rt?12000:3500):'';const s=sb?(await sb.auth.getSession()).data.session:null,r=await fetch(SB_URL+'/functions/v1/ejari-auth',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+(s?s.access_token:SB_KEY)},body:JSON.stringify(Object.assign({action,ts},body||{}))});const j=await r.json().catch(()=>({error:'network'}));if(g&&j&&j.error==='bot'&&!_rt){window._tsC=null;return fn(action,body,1)}return j}catch(_){return {error:'network'}}}
-async function startSession(ses){if(!ses)return alert(ERR.network);await sb.auth.setSession(ses);ME_ID=(await sb.auth.getUser()).data.user.id;LG=false;tab=ADMINAPP?tab:'home';BOOT=0;draw();try{await Promise.all(PUB.concat(PRIV).map(pull));relinkMe();if(admin())await Promise.all(['logs','secret'].map(pull));cacheSave()}catch(e){toast(tr(ERR.network))}BOOT=1;subscribe();draw();pushSub(0);setTimeout(bioOffer,1500)}
-async function logout(){bioOff();if(CH){try{sb.removeChannel(CH)}catch(_){}CH=null}LGM='in';await pushDrop();try{if(sb)await sb.auth.signOut()}catch(e){logErr('signOut: '+(e&&e.message||e),'auth')}ME_ID=null;S.me=null;S.nt=[];S.chats={};S.dm={};S.pays=[];S.act={};S.log=[];S.reps=[];S.rd=[];S.ss=[];S.wt=[];['notifs','msgs','dms','pays','activity','logs','secret','reports','reads','searches'].forEach(t=>delete SNAP[t]);delete S.cfg.promo;try{localStorage.removeItem(K+'_cache_'+APP)}catch(_){}tab='home';detail=null;draw()}
+async function startSession(ses){
+ if(!ses)return alert(ERR.network);
+ BOOT=0;draw();
+ let uid;
+ try{
+  const {data,error}=await sb.auth.setSession(ses);
+  if(error)throw error;
+  uid=data?.user?.id;
+  if(!uid){
+   const verified=await sb.auth.getUser();
+   uid=verified.data?.user?.id;
+   if(verified.error||!uid)throw new Error('session')
+  }
+ }catch(_){BOOT=1;LG=true;draw();alert(ERR.network);return}
+ ME_ID=uid;S.me=null;LG=false;tab=ADMINAPP?tab:'home';
+ await loadSessionData(uid,true);
+ if(uid!==ME_ID)return;
+ BOOT=1;subscribe();draw();pushSub(0);setTimeout(bioOffer,1500)
+}
+function clearSession(){
+ if(CH){try{sb.removeChannel(CH)}catch(_){}CH=null}
+ ME_ID=null;S.me=null;ID2PH={};BOOT=1;LGM='in';tab='home';detail=null;
+ // A guest must not inherit the previous account's profile or private rows.
+ Object.assign(S,{users:[],props:[],rt:[],nt:[],chats:{},dm:{},pays:[],act:{},log:[],reps:[],rd:[],ss:[],wt:[],ap:[],sv:[],tc:[],of:[]});
+ delete S.cfg.promo;delete S.cfg.tzAns;delete S.cfg.tzCode;
+ Object.keys(SNAP).forEach(t=>delete SNAP[t]);
+ try{localStorage.removeItem(K+'_cache_'+APP)}catch(_){}
+ draw();
+ if(APP==='user'&&sb)PUB.forEach(pullSoon)
+}
+async function logout(){
+ bioOff();await pushDrop();
+ try{if(sb)await sb.auth.signOut()}catch(e){logErr('signOut: '+(e&&e.message||e),'auth')}
+ if(ME_ID||(S.me&&!S.me.guest))clearSession()
+}
 
 /* ---------- file storage: Cloudflare R2 when the admin turns cfg.r2 on, otherwise Supabase Storage (also the automatic fallback) */
 const R2U='https://media.ejari.site/',R2=()=>!!(S.cfg&&S.cfg.r2)&&/^https?:$/.test(location.protocol);
@@ -2409,7 +2473,7 @@ async function moveAcc(o){const n=$('mvn').value.trim();if(!/^07[3-9]\d{8}$/.tes
 async function addStaff(){const ph=$('sp').value.trim(),n=$('sn').value.trim(),pw=$('spw').value.trim();if(!n)return alert('اكتب اسم الموظف');if(!/^07[3-9]\d{8}$/.test(ph))return alert('رقم عراقي غير صالح');if(pw.length<6)return alert(ERR.short_pw);const r=await fn('staff-create',{phone:ph,name:n,pw});if(r.error)return alert(errMsg(r.error));slog('role',{u:ph,t:n});NEWC={name:n,phone:ph,pw};save();await pull('profiles');draw()}
 function rmStaff(ph){ask('إزالة صلاحية الموظف؟ يرجع حسابه مستخدم عادي').then(async ok=>{if(!ok)return;const r=await fn('staff-remove',{phone:ph});if(r.error)return alert(errMsg(r.error));slog('role',{u:ph});save();await pull('profiles');toast('تمت الإزالة');draw()})}
 async function resetPw(ph){const u=S.users.find(x=>x.phone===ph),v=$('npw').value.trim();if(!u)return;if(v.length<6)return alert(ERR.short_pw);const r=await fn('reset-pw',{phone:ph,pw:v});if(r.error)return alert(errMsg(r.error));slog('pw',{u:ph});save();closeSheet();NEWC={name:u.name||'',phone:ph,pw:v};if(tab==='aset'){AGO['الموظفين']=1;draw()}else sheetOpen('بيانات الدخول الجديدة',`<div class="ncb" dir="ltr">${ph}<br>${e(v)}</div><p class="m">انسخها ودزها لصاحب الحساب.</p><button onclick="copyC()">نسخ</button>`)}
-(()=>{try{if(sb)sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&S.me&&!S.me.guest){ME_ID=null;S.me=null;safeDraw()}})}catch(_){}})();
+(()=>{try{if(sb)sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&ME_ID)clearSession()})}catch(_){}})();
 
 /* ---------- real maps (Leaflet + OpenStreetMap) */
 const GOVC={'بغداد':[33.315,44.366],'البصرة':[30.508,47.783],'نينوى':[36.34,43.13],'أربيل':[36.191,44.009],'السليمانية':[35.557,45.435],'دهوك':[36.867,42.988],'كركوك':[35.468,44.392],'الأنبار':[33.42,43.3],'ديالى':[33.75,44.63],'صلاح الدين':[34.6,43.68],'بابل':[32.48,44.42],'كربلاء':[32.616,44.024],'النجف':[32.0,44.33],'واسط':[32.5,45.83],'ميسان':[31.835,47.144],'ذي قار':[31.05,46.26],'المثنى':[31.31,45.28],'القادسية':[31.99,44.92]};
