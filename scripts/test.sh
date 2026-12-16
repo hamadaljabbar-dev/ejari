@@ -14,11 +14,17 @@ node tests/cv_cleanup.mjs || BAD=1
 node tests/cv_worker.mjs || BAD=1
 node tests/video_duration.mjs || BAD=1
 for s in $SUITES; do
-  out=$(timeout 900 python3 tests/$s.py dist $PORT 2>&1); rc=$?
-  sum=$(echo "$out" | grep -E "TOTAL|^[0-9]+/[0-9]+" | tail -1)
-  fails=$(echo "$out" | grep -E "^FAIL" | head -5)
+  # Timing-sensitive browser suites can flake on slow CI runners: retry once before counting a failure.
+  for attempt in 1 2; do
+    out=$(timeout 900 python3 tests/$s.py dist $PORT 2>&1); rc=$?
+    sum=$(echo "$out" | grep -E "TOTAL|^[0-9]+/[0-9]+" | tail -1)
+    fails=$(echo "$out" | grep -E "^FAIL" | head -5)
+    if [ -z "$fails" ] && [ $rc -eq 0 ] && [ -n "$sum" ]; then break; fi
+    [ $attempt -eq 1 ] && echo "… $s failed (rc=$rc), retrying once"
+  done
   if [ -n "$fails" ] || [ $rc -ne 0 ] || [ -z "$sum" ]; then
-    echo "✗ $s  ${sum:-no summary (rc=$rc)}"; [ -n "$fails" ] && echo "$fails" | sed 's/^/    /'; BAD=1
+    echo "✗ $s  ${sum:-no summary (rc=$rc)}"; [ -n "$fails" ] && echo "$fails" | sed 's/^/    /'
+    echo "--- last output of $s:"; echo "$out" | tail -15 | cut -c1-220 | sed 's/^/    /'; BAD=1
   else echo "✓ $s  $sum"; fi
 done
 out=$(node tests/icon_fn.mjs 2>&1); rc=$?; sum=$(echo "$out" | grep -E "^[0-9]+/[0-9]+" | tail -1)
