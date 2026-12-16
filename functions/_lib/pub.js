@@ -5,7 +5,7 @@ import { SB, KEY } from './icon.js';
 // client name -> [rest object, columns, supports delta (updated_at)]
 const T = {
   props: ['props_public', 'id,data,updated_at', 1],
-  profiles: ['profiles', 'id,phone,data,updated_at', 1],
+  profiles: ['rpc/public_profiles_list', 'p_offset=eq.0&p_limit=eq.1000', 0],
   ratings: ['ratings', 'id,data,updated_at', 1],
   vip_ads: ['vip_ads', 'id,data', 0],
   settings: ['settings', 'id,data', 0],
@@ -55,7 +55,7 @@ export async function servePub(ctx, anonKey) {
 }
 
 async function readRows(def, since, off, k, ttl) {
-  let q = SB + '/rest/v1/' + def[0] + '?select=' + def[1];
+  let q = SB + '/rest/v1/' + def[0] + (def[0].startsWith('rpc/') ? '?' + def[1].replace('p_offset=eq.0', 'p_offset=eq.' + Number(off)) : '?select=' + def[1]);
   if (def[2]) {
     if (since) q += '&updated_at=gte.' + encodeURIComponent(since);
     q += '&order=updated_at.asc,id.asc';
@@ -69,6 +69,8 @@ async function readRows(def, since, off, k, ttl) {
   });
   if (!r.ok) throw new Error('upstream');
   const body = await r.text();
-  if (!Array.isArray(JSON.parse(body))) throw new Error('invalid rows');
-  return body;
+  const rows = JSON.parse(body);
+  if (!Array.isArray(rows)) throw new Error('invalid rows');
+  if (def[0] === 'rpc/public_profiles_list' && rows.some(x => !x || typeof x !== 'object' || Object.keys(x).some(k => !['id','phone','data','updated_at'].includes(k)) || !x.data || Object.keys(x.data).some(k => !['phone','un','name','photo','vf'].includes(k)))) throw new Error('invalid public profile');
+  return JSON.stringify(rows);
 }
