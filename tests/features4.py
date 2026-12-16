@@ -102,7 +102,9 @@ async def main():
               D.tables.dms=D.tables.dms||[];D.tables.dms.push({id:'h2',data:{k:"1';window.__x=3;'|%s",a:'%s',b:'%s',f:'%s',t:'hi',ts:Date.now()}});
               D.tables.props.push({id:'h3',data:{id:'1);window.__x=4;(',t:'house',st:'a',title:'x',ok:1,owner:'%s',price:1,photos:[],lat:35,lng:44}});
               localStorage.MOCKDB=JSON.stringify(D)})()""" % (OWN,U,OWN,U,OWN,U,OWN,OWN))
-            await u.reload(); await W(u, 1500); await login(u, U, '1234'); await u.evaluate("go('notif')"); await W(u, 600); await u.evaluate("go('inbox')"); await W(u, 600); await u.evaluate("go('home')"); await W(u, 600)
+            await u.reload(); await W(u, 1500)
+            if not await u.evaluate("!!(S.me&&!S.me.guest)"): await login(u, U, '1234')
+            await u.evaluate("go('notif')"); await W(u, 600); await u.evaluate("go('inbox')"); await W(u, 600); await u.evaluate("go('home')"); await W(u, 600)
             print(await u.evaluate("JSON.stringify([window.__x,S.props.map(p=>p.id),Object.keys(S.dm),S.nt.map(n=>n.pid)])"))
             ck('صفوف خبيثة ما تنفذ ولا تنعرض', await u.evaluate("!window.__x&&!S.props.some(p=>String(p.id).includes('window'))&&!Object.keys(S.dm).some(k=>k.includes('window'))&&!S.nt.some(n=>String(n.pid).includes('window'))"))
             ck('رابط صورة خبيث ينشال', await u.evaluate("(S.users.find(x=>x.phone==='%s')||{}).photo===''" % OWN))
