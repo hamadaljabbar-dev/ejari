@@ -49,8 +49,12 @@ async def run(base):
           closeSheet(1);window.calls=[];ME_ID='11111111-1111-1111-1111-111111111111';
           sb.rpc=async(name,args)=>{calls.push({name,args});return {data:name==='jobs_list'?[]:{ok:1}}};
           window.stUp=async()=>{};window.stPub=path=>'https://media.ejari.site/'+path;
-          jbNew()
+          tab='home';draw()
         }""")
+        await page.click('#nav button.pl')
+        assert await page.locator('#sht .apk').count()==5
+        await page.locator('#sht .apk').filter(has_text='انشر فرصة عمل').click()
+        assert await page.locator('#sht #jf_t').is_visible()
         await page.fill('#jf_t','محاسب')
         await page.fill('#jf_d','مطلوب محاسب بخبرة سنتين')
         await page.click('#jobDesign [data-style=sea]')
@@ -84,7 +88,7 @@ async def run(base):
         assert await page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         assert not errors,errors
         await browser.close()
-        print('12/12')
+        print('14/14')
 
 with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=sys.argv[1])) as server:
     Thread(target=server.serve_forever,daemon=True).start()
