@@ -30,7 +30,7 @@
 
 ---
 
-## المهمة 1: جدول المزودين
+## Task 1: جدول المزودين
 
 **الملفات:**
 - إنشاء: `server/migrations/20270103_dlv_providers.sql`
@@ -58,7 +58,7 @@
 - [ ] **الخطوة 4: شغّل الاختبار** `node tests/dlv_sql.mjs` ← ينجح كله.
 - [ ] **الخطوة 5: Commit** `git add server/migrations/20270103_dlv_providers.sql tests/dlv_sql.mjs && git commit -m "dlv: providers table, guard and tests"`
 
-## المهمة 2: جدول الطلبات ودالة إنشاء الطلب
+## Task 2: جدول الطلبات ودالة إنشاء الطلب
 
 **الملفات:**
 - إنشاء: `server/migrations/20270103_dlv_orders.sql`
@@ -84,7 +84,7 @@
 - [ ] **الخطوة 4: شغّل الاختبار** ← ينجح.
 - [ ] **الخطوة 5: Commit** `dlv: orders table and dlv_order rpc`
 
-## المهمة 3: تغيير الحالة والإلغاء والتقييم
+## Task 3: تغيير الحالة والإلغاء والتقييم
 
 **الملفات:**
 - تعديل: `server/migrations/20270103_dlv_orders.sql`، `tests/dlv_sql.mjs`
@@ -101,7 +101,7 @@
 - [ ] **الخطوة 4: شغّله** ← ينجح كله.
 - [ ] **الخطوة 5: Commit** `dlv: status, cancel and rating rpcs`
 
-## المهمة 4: طبقة البيانات والدوال النقية بالواجهة
+## Task 4: طبقة البيانات والدوال النقية بالواجهة
 
 **الملفات:**
 - تعديل: `src/index.html`
@@ -122,7 +122,7 @@
 - [ ] **الخطوة 4: شغّل المجموعة** ← تنجح.
 - [ ] **الخطوة 5: Commit** `dlv: client data layer and pure helpers`
 
-## المهمة 5: شاشات الزبون
+## Task 5: شاشات الزبون
 
 **الملفات:** تعديل `src/index.html`، `tests/features19.py`، `tests/_fixture.py` (أضف الشاشات الجديدة لقائمة `PAGES` حتى تغطيها اختبارات الوصولية والهيكل).
 
@@ -140,7 +140,7 @@
 - [ ] **الخطوة 4: شغّل `features19` و`a11y` و`structure`** ← تنجح.
 - [ ] **الخطوة 5: Commit** `dlv: customer screens`
 
-## المهمة 6: شاشات المزود
+## Task 6: شاشات المزود
 
 **الملفات:** تعديل `src/index.html`، `tests/features19.py`، `tests/_fixture.py`
 
@@ -157,7 +157,7 @@
 - [ ] **الخطوة 4: شغّل `features19` و`a11y` و`structure`.**
 - [ ] **الخطوة 5: Commit** `dlv: provider screens`
 
-## المهمة 7: شاشة الإدارة والمفتاح
+## Task 7: شاشة الإدارة والمفتاح
 
 **الملفات:** تعديل `src/index.html`، `tests/features19.py`
 
@@ -171,7 +171,7 @@
 - [ ] **الخطوة 4: شغّل `features19`.**
 - [ ] **الخطوة 5: Commit** `dlv: admin review and feature switch`
 
-## المهمة 8: التكامل والإصدار (بوابات موافقة)
+## Task 8: التكامل والإصدار (بوابات موافقة)
 
 **الملفات:** تعديل `src/index.html` (`VER`)، `docs/launch-checklist.md`، اختبارات تذكر رقم النسخة.
 
