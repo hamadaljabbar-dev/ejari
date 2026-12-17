@@ -1613,6 +1613,11 @@ function webOtp(){try{const i=$('otp');if(!i||!('OTPCredential' in window)||i.da
 async function pasteOtp(){try{const t=await navigator.clipboard.readText(),m=String(t||'').match(/\d{6}/),el=$('otp');if(m&&el){el.value=m[0];otpIn(el);snd('ok')}else toast('انسخ الرمز من الرسالة أول')}catch(_){toast('اسمح باللصق أو اكتب الرمز يدوياً')}}
 function otpIn(el){el.value=el.value.replace(/\D/g,'').slice(0,6);if(el.value.length>=6){const p=$('pw');p&&p.focus()}}
 
+// delivery (water RO / gas): pure helpers. The server recomputes totals and checks everything again.
+const dlvOn=()=>!!(S.cfg&&S.cfg.dlv)||!!admin(),dlvCover=(p,a)=>!!(p&&Array.isArray(p.ar)&&p.ar.includes(a)),dlvMin=h=>{const m=/^(\d\d):(\d\d)$/.exec(h||'');return m?+m[1]*60+ +m[2]:-1};
+function dlvOpen(p,now=new Date()){if(!p||+p.on!==1)return false;if(+p.h24===1)return true;const f=dlvMin(p.hf),t=dlvMin(p.ht);if(f<0||t<0)return false;const n=now.getHours()*60+now.getMinutes();return f<t?n>=f&&n<t:f>t&&(n>=f||n<t)}
+function dlvRank(list,area){const avg=p=>p.rt&&p.rt.n?p.rt.s/p.rt.n:0,low=p=>Math.min(...(p.pr||[]).map(x=>+x.p||0),Infinity);return (list||[]).filter(p=>+p.ok===1&&dlvCover(p,area)).map(p=>[p,dlvOpen(p)?1:0]).sort((a,b)=>b[1]-a[1]||avg(b[0])-avg(a[0])||low(a[0])-low(b[0])).map(x=>x[0])}
+function dlvTotal(p,cart){let sub=0;(cart||[]).forEach(c=>{const x=p&&p.pr&&p.pr[c.i];if(x&&Number.isInteger(c.q)&&c.q>=1&&c.q<=20)sub+=(+x.p||0)*c.q});const fee=+(p&&p.fee)||0;return{sub,fee,tot:sub+fee}}
 // every collection the app keeps in S, as rows of (id, data)
 const RO={profiles:()=>S.users.map(u=>({id:u.phone,data:u})),
 props:()=>S.props.map(p=>({id:String(p.id),data:p})),
@@ -1634,7 +1639,9 @@ svc:()=>(S.sv||[]).filter(a=>S.me&&(a.u===S.me.phone||staff())).map(a=>({id:a.id
 techs:()=>(S.tc||[]).filter(t=>S.me&&(t.u===S.me.phone||staff())).map(t=>({id:t.id,data:t})),
 sv_offers:()=>(S.of||[]).map(o=>({id:o.id,data:o})),
 reads:()=>(S.rd||[]).filter(x=>S.me&&x.by===S.me.phone).map(x=>({id:x.k+'|'+x.by,data:{k:x.k,by:x.by,to:x.to,ts:x.ts}})),
-activity:()=>Object.keys(S.act||{}).flatMap(d=>S.act[d].map(p=>({id:d+'|'+p,data:{d,p}})))};
+activity:()=>Object.keys(S.act||{}).flatMap(d=>S.act[d].map(p=>({id:d+'|'+p,data:{d,p}}))),
+dlv_providers:()=>(S.dlp||[]).map(x=>({id:x.id,data:x})),
+dlv_orders:()=>(S.dlo||[]).map(x=>({id:x.id,data:x}))};
 const byTs=(a,b)=>(a.ts||0)-(b.ts||0),wid=x=>Object.assign(x.data,{id:x.id});
 const AP={profiles:r=>{ID2PH={};S.users=r.map(x=>{ID2PH[x.id]=x.phone;const u=Object.assign({},x.data,{phone:x.phone});if('photo' in u)u.photo=cu(u.photo);return u});relinkMe()},
 props:r=>{S.props=r.map(x=>{const p=x.data;if('photo' in p)p.photo=cu(p.photo);if(p.thumb)p.thumb=cu(p.thumb);if(Array.isArray(p.photos))p.photos=p.photos.map(cu).filter(Boolean);if('vid' in p)p.vid=cu(p.vid);if(!/^\d{1,16}$/.test(String(p.id)))return null;p.id=+p.id;return p}).filter(Boolean);if(window._qp&&S.props.some(p=>p.id==window._qp)){detail=window._qp;window._qp=0;if(ADMINAPP)tab='rev'}},
@@ -1655,9 +1662,11 @@ svc:r=>{S.sv=r.map(wid)},
 techs:r=>{S.tc=r.map(wid)},
 sv_offers:r=>{S.tcAt=Date.now();const had=TECH?(S.of||[]).filter(o=>o.st==='o').length:0;S.of=r.map(wid);if(TECH&&S.of.filter(o=>o.st==='o').length>had){try{ringStart()}catch(_){}}},
 reads:r=>{S.rd=r.map(x=>x.data)},
-activity:r=>{S.act={};r.forEach(x=>(S.act[x.data.d]=S.act[x.data.d]||[]).push(x.data.p))}};
+activity:r=>{S.act={};r.forEach(x=>(S.act[x.data.d]=S.act[x.data.d]||[]).push(x.data.p))},
+dlv_providers:r=>{S.dlp=r.map(wid)},
+dlv_orders:r=>{S.dlo=r.map(wid).sort((a,b)=>(b.ts||0)-(a.ts||0))}};
 // what this app may write: i=insert, u=update, d=delete (the server checks again)
-const WR={reports:'iu',anns:'id',profiles:'u',props:'iud',notifs:'id',ratings:'iu',msgs:'i',dms:'i',pays:'i',vip_ads:'iud',settings:'u',secret:'u',logs:'i',activity:'i',reads:'iu',searches:'iud',wants:'iud',apps:'iud',svc:'iu',techs:'iud'};
+const WR={reports:'iu',anns:'id',profiles:'u',props:'iud',notifs:'id',ratings:'iu',msgs:'i',dms:'i',pays:'i',vip_ads:'iud',settings:'u',secret:'u',logs:'i',activity:'i',reads:'iu',searches:'iud',wants:'iud',apps:'iud',svc:'iu',techs:'iud',dlv_providers:'iu'};
 const PUB=TECH?['profiles','settings']:['profiles','props','ratings','vip_ads','settings','anns'],PRIV=TECH?['notifs','techs','sv_offers','svc']:['notifs','msgs','dms','pays','activity','reports','reads','searches','wants','apps','svc','techs'];
 
 function relinkMe(){if(!ME_ID)return;const ph=ID2PH[ME_ID],u=ph&&S.users.find(x=>x.phone===ph);S.me=u||null}
@@ -2013,7 +2022,7 @@ function clearSession(){
  if(CH){try{sb.removeChannel(CH)}catch(_){}CH=null}
  ME_ID=null;S.me=null;ID2PH={};BOOT=1;LGM='in';tab='home';detail=null;
  // A guest must not inherit the previous account's profile or private rows.
- Object.assign(S,{users:[],props:[],rt:[],nt:[],chats:{},dm:{},pays:[],act:{},log:[],reps:[],rd:[],ss:[],wt:[],ap:[],sv:[],tc:[],of:[]});
+ Object.assign(S,{users:[],props:[],rt:[],nt:[],chats:{},dm:{},pays:[],act:{},log:[],reps:[],rd:[],ss:[],wt:[],ap:[],sv:[],tc:[],of:[],dlp:[],dlo:[]});
  delete S.cfg.promo;delete S.cfg.tzAns;delete S.cfg.tzCode;
  Object.keys(SNAP).forEach(t=>delete SNAP[t]);
  try{localStorage.removeItem(K+'_cache_'+APP)}catch(_){}
