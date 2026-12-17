@@ -1,4 +1,4 @@
--- Scale hardening (not applied to production): missing indexes for RLS/query columns, the AI answer cache, and daily retention of old rows.
+-- Scale hardening (applied to production): missing indexes for RLS/query columns, the AI answer cache, and daily retention of old rows.
 -- [indexes]
 -- Indexes on the jsonb paths that RLS policies and client queries filter by (tables are small today; these keep them fast when they grow).
 create index if not exists activity_p on public.activity ((data->>'p'));
