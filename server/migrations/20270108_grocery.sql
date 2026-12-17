@@ -1,4 +1,4 @@
--- Grocery (groc, "مسواك") inside the delivery engine. Not applied to production.
+-- Grocery (groc, "مسواك") inside the delivery engine. Applied to production.
 -- dlv_clean: kind 'groc'; products may carry img (https URL from our own media storage), ic (icon key) and off (sold out);
 --   a store with 'groc' may list 60 products (water/gas providers keep 20).
 -- dlv_prov_guard: editing products no longer sends an approved provider back to review (only name, kinds and areas do).
