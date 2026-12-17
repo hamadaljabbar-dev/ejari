@@ -18,6 +18,7 @@ create function public.is_service() returns boolean language sql stable as $$ se
 grant usage on schema public to anon, authenticated, service_role;`);
 await db.exec("create table public.notifs (id text primary key, data jsonb not null)");
 await db.exec(sql('20270104_m24_places.sql'));
+await db.exec(sql('20270107_m24_categories.sql'));
 if (process.env.M24_REPORTS !== '0') await db.exec(sql('20270104_m24_reports.sql'));
 
 async function as(role, phone, fn, staff = false) {
@@ -51,6 +52,11 @@ eq(await row('m_a6'), undefined, 'sixth place is rejected');
 await ins(B, 'm_b1', P({ c: 'zz', la: 90, lo: 10, ph: '123' }));
 d = await row('m_b1');
 eq([d.c, d.la, d.lo, d.ph], ['ot', null, null, ''], 'clean normalises category, coordinates and phone');
+for (const [c, want] of [['sm', 'sm'], ['rs', 'rs'], ['bk', 'bk'], ['fd', 'rs'], ['ph', 'ph'], ['xx', 'ot']]) {
+  await ins(B, 'm_cat_' + c, P({ c }));
+  eq((await row('m_cat_' + c)).c, want, 'category ' + c + ' becomes ' + want);
+  await as('authenticated', B, () => db.query('delete from public.m24_places where id = $1', ['m_cat_' + c]));
+}
 
 // owner cannot self-approve through an update
 await upd(A, 'm_a1', { ...(await row('m_a1')), ok: 1, pd: 0, hd: 0, rc: 0 });
@@ -63,7 +69,7 @@ await staff('m_a1', { ok: 1, pd: 0 });
 eq([(await row('m_a1')).ok, (await row('m_a1')).pd], [1, 0], 'staff approves a complete place');
 
 // editing name, category, phone or location sends it back to review; other edits do not exist, so check each
-for (const edit of [{ n: 'اسم جديد' }, { c: 'fd' }, { ph: '07709999999' }, { la: 35.5 }, { lo: 44.5 }]) {
+for (const edit of [{ n: 'اسم جديد' }, { c: 'bk' }, { ph: '07709999999' }, { la: 35.5 }, { lo: 44.5 }]) {
   await staff('m_a1', { ok: 1, pd: 0 });
   await upd(A, 'm_a1', { ...(await row('m_a1')), ...edit });
   d = await row('m_a1');

@@ -45,7 +45,7 @@ async def main():
             ck('m24Rank: مع الموقع الأقرب أولاً', await ev("m24Rank(PL,{la:35.46,lo:44.39}).map(p=>p.id).join()==='e,a,b'"))
             ck('m24Rank: يضيف المسافة d بالكم', await ev("(()=>{const r=m24Rank(PL,{la:35.46,lo:44.39});return typeof r[0].d==='number'&&r[0].d<r[2].d})()"))
             ck('m24Rank: لا يغيّر الأصل', await ev("PL.map(p=>p.id).join()==='a,b,c,d,e'&&PL[0].d===undefined"))
-            ck('تصنيفات M24K: ستة', await ev("Object.keys(M24K).join()==='ph,fd,fu,cr,hl,ot'"))
+            ck('تصنيفات M24K: ثمانية (سوبرماركت، مطعم، مخبز منفصلين)', await ev("Object.keys(M24K).join()==='ph,sm,rs,bk,fu,cr,hl,ot'&&M24K.rs[0]==='مطعم'&&M24K.bk[0]==='مخبز'&&M24K.sm[0]==='سوبرماركت'"))
             ck('تسجيل الجدول: RO وAP وWR وبدون PUB/PRIV', await ev("typeof RO.m24_places==='function'&&typeof AP.m24_places==='function'&&WR.m24_places==='iud'&&!PUB.includes('m24_places')&&!PRIV.includes('m24_places')"))
             ck('AP/RO: يرجّعون نفس الصفوف', await ev("(()=>{AP.m24_places([{id:'m_1',data:{n:'ص'}}]);return JSON.stringify(RO.m24_places())==='[{\"id\":\"m_1\",\"data\":{\"n\":\"ص\",\"id\":\"m_1\"}}]'})()"))
             ck('تسجيل الخروج يفرّغ بيانات الخريطة', await ev("(()=>{clearSession();return S.m24.length===0})()"))
@@ -53,7 +53,7 @@ async def main():
             await ev("""pull=async()=>0;window.__c=[];window.__ask=0;loc=null;
               S.me={phone:'07755555555',name:'زبون',role:'user'};S.cfg={m24:1};M24F='';M24S='';
               S.m24=[{id:'m_1',u:'07711111111',n:'صيدلية الشفاء',c:'ph',ph:'07701234567',la:35.46,lo:44.40,ok:1,hd:0,ts:3},
-                     {id:'m_2',u:'07722222222',n:'مخبز النور',c:'fd',ph:'07709999999',la:35.50,lo:44.50,ok:1,hd:0,ts:2},
+                     {id:'m_2',u:'07722222222',n:'مخبز النور',c:'rs',ph:'07709999999',la:35.50,lo:44.50,ok:1,hd:0,ts:2},
                      {id:'m_3',u:'07733333333',n:'محطة مخفية',c:'fu',ph:'07708888888',la:35.46,lo:44.39,ok:1,hd:1,ts:9},
                      {id:'m_4',u:'07744444444',n:'بانتظار الموافقة',c:'ph',ph:'07707777777',la:35.46,lo:44.39,ok:0,hd:0,ts:9}];
               sb={rpc:async(n,a)=>{__c.push([n,a]);await new Promise(r=>setTimeout(r,60));return window.__fail?{data:null,error:{message:window.__fail}}:{data:1,error:null}}};0""")
@@ -62,14 +62,18 @@ async def main():
             await ev("tab='m24';draw()")
             ck('الشاشة: خريطة وقائمة بالمعتمد غير المخفي فقط', await ev("(()=>{const t=document.getElementById('app').innerText;return !!document.querySelector('#app .lmap')&&t.includes('صيدلية الشفاء')&&t.includes('مخبز النور')&&!t.includes('محطة مخفية')&&!t.includes('بانتظار الموافقة')})()"))
             ck('الدبابيس: بعدد الأماكن الظاهرة', await ev("(()=>{const el=document.querySelector('#app .lmap');return MAPS[el.id].pins.length===2})()"))
-            await ev("m24Fil('fd')")
+            await ev("m24Fil('rs')")
             ck('فلتر التصنيف: يقلّل القائمة والدبابيس', await ev("(()=>{const t=document.getElementById('app').innerText;const el=document.querySelector('#app .lmap');return t.includes('مخبز النور')&&!t.includes('صيدلية الشفاء')&&MAPS[el.id].pins.length===1})()"))
             await ev("m24Fil('')")
             ck('بدون موقع: القائمة بدون مسافة وبدون خطأ', await ev("(()=>{const t=document.getElementById('app').innerText;return t.includes('صيدلية الشفاء')&&!/كم/.test(document.querySelector('#app .m24l').innerText)&&t.includes('رتّب الأقرب')})()"))
             await ev("loc=[35.46,44.39];draw()")
             ck('مع الموقع: الأقرب أولاً مع المسافة بالكم', await ev("(()=>{const c=[...document.querySelectorAll('#app .m24c b')].map(x=>x.innerText);return c[0]==='صيدلية الشفاء'&&/كم/.test(document.querySelector('#app .m24l').innerText)})()"))
             ck('زر الاتصال: tel بالرقم الصحيح', await ev("!!document.querySelector('#app a[href=\"tel:07701234567\"]')"))
-            ck('زر الخرائط: رابط بالإحداثيات', await ev("!!document.querySelector('#app a[href*=\"google.com/maps?q=35.46,44.4\"]')"))
+            ck('زر وصّلني: مسار من موقع المستخدم إلى المحل', await ev("!!document.querySelector('#app a[href*=\"google.com/maps/dir/?api=1&destination=35.46,44.4&origin=35.46,44.39\"]')&&document.getElementById('app').innerText.includes('وصّلني')"))
+            ck('شاشة 24 ساعة: زر إضافة مكانك ظاهر', await ev("(()=>{const h=document.getElementById('app').innerHTML;return h.includes('m24Open()')&&document.getElementById('app').innerText.includes('+ أضف مكانك')})()"))
+            await ev("loc=null;draw()")
+            ck('بدون موقع: مسار بدون origin (خرائط Google تستخدم موقعه)', await ev("(()=>{const a=document.querySelector('#app a[href*=\"maps/dir\"]');return !!a&&!a.href.includes('origin=')})()"))
+            await ev("loc=[35.46,44.39];draw()")
             await ev("S.me={guest:1,phone:'g1',name:'زائر'};window.ask=(m)=>{__ask++;return Promise.resolve(false)};m24Report('m_1')");await u.wait_for_timeout(200)
             ck('الزائر: بلاغ يفتح شاشة الدخول بدل الإرسال', await ev("__ask>=1&&!__c.some(c=>c[0]==='m24_report')"))
             await ev("S.me={phone:'07755555555',name:'زبون',role:'user'};__ask=0;window.ask=()=>Promise.resolve(false);m24Report('m_1')");await u.wait_for_timeout(200)
@@ -85,7 +89,7 @@ async def main():
               S.me={phone:'07711111111',name:'صاحب',role:'user'};S.cfg={m24:1};S.m24=[
                 {id:'m_1',u:'07711111111',n:'صيدلية الشفاء',c:'ph',ph:'07701234567',la:35.46,lo:44.40,ok:1,pd:0,hd:0,rc:0,rj:0,rr:'',ts:3},
                 {id:'m_h',u:'07711111111',n:'محطة الأمل',c:'fu',ph:'07708888888',la:35.47,lo:44.41,ok:1,pd:0,hd:1,rc:3,rj:0,rr:'',ts:2},
-                {id:'m_r',u:'07711111111',n:'مطعم مرفوض',c:'fd',ph:'07707777777',la:35.47,lo:44.41,ok:0,pd:0,hd:0,rc:0,rj:1,rr:'الموقع غير دقيق',ts:1},
+                {id:'m_r',u:'07711111111',n:'مطعم مرفوض',c:'rs',ph:'07707777777',la:35.47,lo:44.41,ok:0,pd:0,hd:0,rc:0,rj:1,rr:'الموقع غير دقيق',ts:1},
                 {id:'m_o',u:'07722222222',n:'مكان شخص ثاني',c:'ph',ph:'07706666666',la:35.5,lo:44.5,ok:1,pd:0,hd:0,rc:0,rj:0,rr:'',ts:5}];0""")
             ck('الإعدادات: صف أماكني يظهر مع المفتاح', await ev("(()=>{tab='set';draw();return document.getElementById('app').innerText.includes('أماكني (24 ساعة)')})()"))
             await ev("tab='m24r';draw()")
@@ -115,7 +119,7 @@ async def main():
               S.me={phone:'07700000002',name:'مدير',role:'admin'};S.cfg={};SVV='m';
               S.m24=[{id:'m_p',u:'07711111111',n:'جديد كامل',c:'ph',ph:'07701234567',la:35.46,lo:44.40,ok:0,pd:1,hd:0,rc:0,rj:0,rr:'',ts:5},
                      {id:'m_np',u:'07711111112',n:'جديد بلا هاتف',c:'ph',ph:'',la:35.46,lo:44.40,ok:0,pd:1,hd:0,rc:0,rj:0,rr:'',ts:4},
-                     {id:'m_rj',u:'07711111113',n:'للرفض',c:'fd',ph:'07701112233',la:35.46,lo:44.40,ok:0,pd:1,hd:0,rc:0,rj:0,rr:'',ts:3},
+                     {id:'m_rj',u:'07711111113',n:'للرفض',c:'rs',ph:'07701112233',la:35.46,lo:44.40,ok:0,pd:1,hd:0,rc:0,rj:0,rr:'',ts:3},
                      {id:'m_h',u:'07711111114',n:'مخفي ببلاغات',c:'fu',ph:'07708888888',la:35.47,lo:44.41,ok:1,pd:0,hd:1,rc:3,rj:0,rr:'',ts:2},
                      {id:'m_ok',u:'07711111115',n:'معتمد عادي',c:'cr',ph:'07709990000',la:35.47,lo:44.41,ok:1,pd:0,hd:0,rc:0,rj:0,rr:'',ts:1}];
               sb={rpc:async(n,a)=>{__c.push([n,a]);return window.__fail?{data:null,error:{message:window.__fail}}:{data:null,error:null}}};0""")
