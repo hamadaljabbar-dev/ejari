@@ -83,6 +83,49 @@ async def main():
             ck('الزائر: طلب الرقم يفتح شاشة الدخول', await ev("__ask>=1&&!__c.some(c=>c[0]==='ln_ask')"))
             await ev("S.cfg={};S.me={phone:'07755555555',role:'user'};tab='ln';draw()")
             ck('القسم مخفي: رسالة غير متوفر', await ev("document.getElementById('app').innerText.includes('القسم غير متوفر')"))
+            # --- Task 5: publish, my posts, incoming requests ---
+            await ev("""window.__c=[];window.__fail=0;window.ask=()=>Promise.resolve(true);const F=Date.now()+1e7;
+              S.me={phone:'07711111111',name:'سواق',role:'user'};S.cfg={lines:1};
+              window.__mine=[{id:'l_m1',k:'d',fa:'الرشاد',to:'نفط الشمال',hf:'07:00',ht:'15:00',dy:[0,1,2,3,4],st:3,pr:50000,ph:'07711111111',sh:1,ok:1,pd:0,rj:0,rr:'',ex:F,ts:5},
+                 {id:'l_m2',k:'d',fa:'عرفة',to:'التربية',hf:'07:30',ht:'',dy:[0,2],st:2,pr:0,ph:'07711111111',sh:1,ok:0,pd:1,rj:0,rr:'',ex:F,ts:4},
+                 {id:'l_m3',k:'s',fa:'القلعة',to:'المصرف',hf:'08:00',ht:'',dy:[0,1,2,3,4],st:0,pr:0,ph:'07711111111',sh:0,ok:0,pd:0,rj:1,rr:'الوقت غير واضح',ex:F,ts:3},
+                 {id:'l_m4',k:'s',fa:'تسعين',to:'المستشفى',hf:'08:00',ht:'',dy:[0,1,2,3,4],st:0,pr:0,ph:'07711111111',sh:0,ok:1,pd:0,rj:0,rr:'',ex:1,ts:2}];
+              window.__inb=[{id:'q_1',post:'l_m4',dpost:'l_x',st:'w',ts:9,role:'in',d:{id:'l_x',k:'d',fa:'الرشاد',to:'نفط الشمال',hf:'07:00',ht:'',dy:[0,1,2,3,4],st:3,pr:0,ph:'07700000055',ok:1,ex:F,ts:1}}];
+              S.lnm=__mine.slice();S.lnr=__inb.slice();S.ln=[];S.lnp={};
+              sb={rpc:async(n,a)=>{__c.push([n,a]);await new Promise(r=>setTimeout(r,60));if(window.__fail)return {data:null,error:{message:window.__fail}};return {data:n==='ln_mine'?window.__mine:n==='ln_inbox'?window.__inb:(n==='ln_save'?a.p.id:null),error:null}}};tab='set';draw();0""")
+            ck('الإعدادات: صف خطوطي', await ev("document.getElementById('app').innerText.includes('خطوطي')"))
+            await ev("tab='lnm';draw()")
+            ck('خطوطي: الحالات الأربع', await ev("(()=>{const t=document.getElementById('app').innerText;return t.includes('معتمد وظاهر')&&t.includes('بانتظار الموافقة')&&t.includes('الوقت غير واضح')&&t.includes('منتهي')})()"))
+            ck('طلبات الأرقام: بطاقة السواق وزرا أوافق وارفض', await ev("(()=>{const h=document.getElementById('app').innerHTML;return h.includes('07700000055')&&h.includes(\"lnAnswer('q_1',true)\")&&h.includes(\"lnAnswer('q_1',false)\")})()"))
+            await ev("__c.length=0;lnAnswer('q_1',true)");await u.wait_for_timeout(300)
+            ck('أوافق: يستدعي ln_answer بالمعاملات', await ev("(()=>{const c=__c.find(x=>x[0]==='ln_answer');return !!c&&JSON.stringify(c[1])===JSON.stringify({p_req:'q_1',p_yes:true})})()"))
+            await ev("__c.length=0;lnAnswer('q_1',false)");await u.wait_for_timeout(300)
+            ck('ارفض: يستدعي ln_answer بـfalse', await ev("(()=>{const c=__c.find(x=>x[0]==='ln_answer');return !!c&&c[1].p_yes===false})()"))
+            await ev("__c.length=0;lnRenew('l_m4')");await u.wait_for_timeout(300)
+            ck('تجديد: يستدعي ln_renew', await ev("(()=>{const c=__c.find(x=>x[0]==='ln_renew');return !!c&&c[1].p_id==='l_m4'})()"))
+            await ev("__c.length=0;window.ask=()=>Promise.resolve(false);lnDel('l_m2')");await u.wait_for_timeout(200)
+            ck('حذف مرفوض بالتأكيد: ما يُرسل', await ev("!__c.some(c=>c[0]==='ln_del')"))
+            await ev("window.ask=()=>Promise.resolve(true);lnDel('l_m2')");await u.wait_for_timeout(300)
+            ck('حذف: يستدعي ln_del', await ev("(()=>{const c=__c.find(x=>x[0]==='ln_del');return !!c&&c[1].p_id==='l_m2'})()"))
+            await ev("lnNew('s')")
+            ck('نموذج الباحث: معرّف l_، الرقم مخفي افتراضياً، وحقوله موجودة', await ev("/^l_[a-z0-9]{6,}$/.test(LNR.id)&&LNR.sh===0&&!!document.getElementById('ln_to')&&!!document.getElementById('ln_hf')&&document.getElementById('ln_sh')&&!document.getElementById('ln_sh').checked&&!document.getElementById('ln_st')"))
+            await ev("lnNew('d')")
+            ck('نموذج السواق: مقاعد وسعر، وتنبيه ظهور الرقم', await ev("!!document.getElementById('ln_st')&&!!document.getElementById('ln_pr')&&document.getElementById('app').innerText.includes('07711111111')&&!document.getElementById('ln_sh')"))
+            await ev("document.getElementById('ln_fa').value='الرشاد';document.getElementById('ln_to').value='';lnSave()")
+            ck('بدون وجهة: يرفض', await ev("(document.querySelector('.tst')||{}).textContent.includes('لوين')&&!__c.some(c=>c[0]==='ln_save')"))
+            await ev("document.getElementById('ln_to').value='نفط الشمال';LNR.dy=[];lnSave()")
+            ck('بدون أيام: يرفض', await ev("(document.querySelector('.tst')||{}).textContent.includes('يوم')&&!__c.some(c=>c[0]==='ln_save')"))
+            await ev("LNR.dy=[0,1];document.getElementById('ln_st').value='9';lnSave()")
+            ck('مقاعد خارج 1-8: يرفض', await ev("(document.querySelector('.tst')||{}).textContent.includes('مقاعد')&&!__c.some(c=>c[0]==='ln_save')"))
+            await ev("__c.length=0;document.getElementById('ln_st').value='3';document.getElementById('ln_pr').value='40000';window.__sends=Promise.all([lnSave(),lnSave()]);0");await u.wait_for_timeout(500)
+            ck('إرسال صحيح: استدعاء واحد (ضغطة مزدوجة) بالمعاملات', await ev("(()=>{const c=__c.filter(x=>x[0]==='ln_save');const p=c[0]&&c[0][1].p;return c.length===1&&/^l_/.test(p.id)&&p.k==='d'&&p.fa==='الرشاد'&&p.to==='نفط الشمال'&&JSON.stringify(p.dy)==='[0,1]'&&p.st===3&&p.pr===40000&&p.hf==='07:00'})()"))
+            ck('بعد الإرسال: يرجع لخطوطي', await ev("tab==='lnm'"))
+            await ev("lnNew('s');document.getElementById('ln_to').value='مصرف';document.getElementById('ln_fa').value='القلعة';__c.length=0;window.__fail='limit';lnSave()");await u.wait_for_timeout(300)
+            ck('خطأ limit: رسالة عربية', await ev("(document.querySelector('.tst')||{}).textContent.includes('3')&&tab==='lnp'"))
+            await ev("window.__fail=0;lnEdit('l_m1')")
+            ck('تعديل: يحمّل قيم الإعلان', await ev("LNR.id==='l_m1'&&document.getElementById('ln_to').value==='نفط الشمال'&&document.getElementById('ln_st').value==='3'"))
+            await ev("S.me={guest:1,phone:'g1',name:'زائر'};window.__ask=0;window.ask=(m)=>{__ask++;return Promise.resolve(false)};tab='lnm';LNR=null;lnNew('d')");await u.wait_for_timeout(200)
+            ck('الزائر: النشر يفتح شاشة الدخول', await ev("__ask>=1&&tab!=='lnp'"))
         except Exception:
             ck('سيناريو الخطوط', False, traceback.format_exc()[-600:])
         ck('ما في أخطاء JS', not ERR, ERR[:3])
