@@ -128,7 +128,7 @@ async function markPaid(link: string, amount: string, paymentId: string, provide
 // The payload of an unsigned webhook is never trusted: it only triggers this server-to-server check.
 async function verifyLink(link: string) {
   if (!KEY || !link) return "no_key";
-  const r = await fetch(`${BASE}/payment-links/${encodeURIComponent(link)}`, { headers: { Authorization: `Bearer ${KEY}` } });
+  const r = await fetch(`${BASE}/payment-links/${encodeURIComponent(link)}`, { headers: { Authorization: `Bearer ${KEY}` }, signal: AbortSignal.timeout(15000) });
   const j = await r.json().catch(() => ({})) as Record<string, unknown>;
   const d = (j.data && typeof j.data === "object" ? j.data : j) as Record<string, any>;
   const pays: any[] = Array.isArray(d.payments) ? d.payments : [];
@@ -280,7 +280,7 @@ Deno.serve(async (req) => {
         returnUrl: RETURN_URL,
       };
       const create = () => fetch(`${BASE}/payment-links`, {
-        method: "POST", headers: { Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" }, body: JSON.stringify(payload),
+        method: "POST", headers: { Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" }, body: JSON.stringify(payload), signal: AbortSignal.timeout(15000),
       });
       let r = await create();
       if (r.status === 400) { // older API without returnUrl: retry without it (dashboard redirects still apply)

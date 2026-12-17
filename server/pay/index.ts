@@ -82,7 +82,7 @@ Deno.serve(async (req) => {
         );
         const r = await fetch(`${ZC.base}/transaction/init`, {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ token, merchantId: ZC.mid, lang: "ar" }),
+          body: JSON.stringify({ token, merchantId: ZC.mid, lang: "ar" }), signal: AbortSignal.timeout(15000),
         });
         const d = await r.json().catch(() => ({}));
         if (!r.ok || !d.id) return J({ error: "gateway_failed" }, 502);
