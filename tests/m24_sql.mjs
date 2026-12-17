@@ -84,6 +84,44 @@ await as('authenticated', A, () => db.query("delete from public.m24_places where
 eq(await row('m_a3'), undefined, 'owner deletes own place');
 
 if (process.env.M24_REPORTS !== '0') {
-  // reports part is appended in Task 2
+  const C = '07733333333', D = '07744444444', E = '07755555555';
+  const rep = (phone, id) => as('authenticated', phone, () => db.query('select public.m24_report($1) r', [id]));
+  const repErr = async (phone, id) => { try { await rep(phone, id); return null; } catch (e) { return String(e.message); } };
+  await staff('m_a4', { ok: 1, pd: 0 });
+  await staff('m_a5', { ok: 0 });
+
+  eq((await rep(B, 'm_a1')).rows[0].r, 1, 'first report counts');
+  eq((await rep(B, 'm_a1')).rows[0].r, 1, 'same reporter twice still counts once');
+  ok(await repErr(A, 'm_a1'), 'owner cannot report their own place');
+  ok(await repErr(null, 'm_a1'), 'a visitor cannot report');
+  ok(await repErr(B, 'm_zzz'), 'unknown place is rejected');
+  ok(await repErr(B, 'm_a5'), 'unapproved place is rejected');
+  eq((await row('m_a1')).hd, 0, 'two reports do not hide the place yet');
+  await rep(C, 'm_a1');
+  eq([(await row('m_a1')).rc, (await row('m_a1')).hd], [2, 0], 'rc counts distinct reporters');
+  eq((await rep(D, 'm_a1')).rows[0].r, 3, 'third distinct reporter');
+  eq((await row('m_a1')).hd, 1, 'three distinct reporters hide the place');
+  const nt = (await db.query("select data from public.notifs where data->>'k' = 'm24h'")).rows.map(r => r.data);
+  eq([nt.length, nt[0].to, nt[0].pid], [1, A, 'm_a1'], 'owner is notified once with the place id');
+  await rep(E, 'm_a1');
+  eq((await db.query("select count(*)::int c from public.notifs where data->>'k' = 'm24h'")).rows[0].c, 1, 'no second notification after hiding');
+  let perr = null; try { await as('authenticated', B, () => db.query('select * from public.m24_reports')); } catch (e) { perr = e.message; }
+  ok(/permission denied/.test(perr || ''), 'no direct read of reports');
+
+  const rev = (phone, id, act, st = true) => as('authenticated', phone, () => db.query('select public.m24_review($1,$2)', [id, act]), st);
+  let rerr = null; try { await rev(B, 'm_a1', 'keep', false); } catch (e) { rerr = e.message; }
+  ok(rerr, 'non-staff cannot review');
+  await rev('07700000000', 'm_a1', 'keep');
+  d = await row('m_a1');
+  eq([d.hd, d.rc, d.ok], [0, 0, 1], 'keep un-hides and clears the count');
+  eq((await db.query("select count(*)::int c from public.m24_reports where pid = 'm_a1'")).rows[0].c, 0, 'keep deletes the reports');
+  await rep(B, 'm_a1'); await rep(C, 'm_a1'); await rep(D, 'm_a1');
+  await rev('07700000000', 'm_a1', 'remove');
+  d = await row('m_a1');
+  eq([d.ok, d.rj, d.hd], [0, 1, 0], 'remove rejects the place');
+  let berr = null; try { await rev('07700000000', 'm_a1', 'zap'); } catch (e) { berr = e.message; }
+  ok(berr, 'unknown action is an error');
+  ok(!(await db.query("select has_function_privilege('anon','public.m24_report(text)','execute') x")).rows[0].x, 'anon cannot execute m24_report');
+  ok((await db.query("select has_function_privilege('authenticated','public.m24_report(text)','execute') x")).rows[0].x, 'authenticated can execute m24_report');
 }
 console.log(n + ' assertions passed');
