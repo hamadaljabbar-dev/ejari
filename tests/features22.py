@@ -49,6 +49,30 @@ async def main():
             await ev("DLK='groc';DLP='07788880001';DLC=[{i:0,q:2},{i:1,q:1}];DLCID='';draw();window.__c.length=0;dlvSend()");await u.wait_for_timeout(350)
             ck('الإرسال: dlv_order بالفهارس والكميات', await ev("(()=>{const c=__c.find(x=>x[0]==='dlv_order');return !!c&&c[1].p_prov==='07788880001'&&JSON.stringify(c[1].p_items)===JSON.stringify([{i:0,q:2},{i:1,q:1}])})()"))
             ck('رسالة خطأ المنتج النافد بالعربي', await ev("dlvErr({message:'item_unavailable'}).includes('نافد')"))
+            # --- Task 3: product editor for the store owner ---
+            await ev("""window.__c.length=0;window.__fail=0;DLRG=null;SNAP.dlv_providers=[];
+              S.me={phone:'07788880009',name:'صاحب بقالة',role:'user'};
+              S.dlp=[{id:'07788880009',u:'07788880009',n:'بقالة الأمل',ks:['groc'],ar:['القلعة'],ok:1,pd:0,rj:0,rr:'',on:1,h24:1,fee:0,wa:'07788880009',la:null,lo:null,rt:{n:0,s:0},jobs:0,
+                pr:[{k:'groc',n:'خبز',p:500,u:'ربطة',img:'',ic:'bread',off:0}]}];
+              tab='dlvr';draw();
+              window.mkFile=async()=>{const c=document.createElement('canvas');c.width=300;c.height=200;c.getContext('2d').fillRect(0,0,300,200);const b=await new Promise(r=>c.toBlob(r,'image/png'));return new File([b],'a.png',{type:'image/png'})};0""")
+            ck('المحرر: زر منتج جديد وقوالب البقالة وحقول الصورة والأيقونة ونافد', await ev("(()=>{const h=document.getElementById('app').innerHTML;return h.includes('dlvAddGroc()')&&h.includes(\"dlvTpl('groc',0)\")&&!!document.getElementById('dr_pf0')&&!!document.getElementById('dr_pi0')&&!!document.getElementById('dr_po0')&&document.getElementById('dr_pi0').value==='bread'})()"))
+            await ev("dlvAddGroc()")
+            ck('منتج جديد: صف فاضي بأيقونة أخرى', await ev("DLRG.pr.length===2&&DLRG.pr[1].k==='groc'&&DLRG.pr[1].ic==='other'&&DLRG.pr[1].off===0&&!!document.getElementById('dr_pn1')"))
+            await ev("dlvTpl('groc',1)")
+            ck('قالب حليب: اسم ووحدة وأيقونة', await ev("(()=>{const x=DLRG.pr[2];return x.n==='حليب'&&x.u==='علبة'&&x.ic==='milk'})()"))
+            await ev("media=async()=>'https://media.ejari.site/07788880009/new.webp';(async()=>{const f=await mkFile();await dlvImg(1,{files:[f],value:'x'})})()");await u.wait_for_timeout(500)
+            ck('رفع صورة: يحفظ الرابط بالمنتج', await ev("DLRG.pr[1].img==='https://media.ejari.site/07788880009/new.webp'&&!!document.querySelector('#app img[src=\"https://media.ejari.site/07788880009/new.webp\"]')"))
+            await ev("media=async()=>{throw new Error('net')};(async()=>{const f=await mkFile();await dlvImg(2,{files:[f],value:'x'})})()");await u.wait_for_timeout(500)
+            ck('فشل رفع الصورة: رسالة عربية والمنتج يبقى بأيقونته', await ev("DLRG.pr[2].img===''&&DLRG.pr[2].ic==='milk'&&(document.querySelector('.tst')||{}).textContent.includes('الصورة')"))
+            await ev("document.getElementById('dr_pn1').value='رز';document.getElementById('dr_pp1').value='3000';document.getElementById('dr_pi1').value='other';document.getElementById('dr_po1').checked=true;document.getElementById('dr_pp0').value='600';document.getElementById('dr_pp2').value='1500';dlvSync()")
+            ck('المزامنة: تقرأ الاسم والسعر والأيقونة ونافد', await ev("(()=>{const x=DLRG.pr[1];return x.n==='رز'&&x.p==='3000'&&x.ic==='other'&&x.off===1&&DLRG.pr[0].p==='600'})()"))
+            await ev("dlvPSave()");await u.wait_for_timeout(300)
+            ck('الحفظ: يحدّث المنتجات ويبقى المتجر معتمداً (تغيير الأسعار والمنتجات)', await ev("(()=>{const o=S.dlp[0];return o.ok===1&&o.pr.length===3&&o.pr[0].p===600&&o.pr[1].off===1&&o.pr[1].img.includes('new.webp')&&o.pr[2].ic==='milk'})()"))
+            await ev("DLRG=null;dlvDraft();DLRG.n='اسم جديد للمتجر';dlvPSave()");await u.wait_for_timeout(300)
+            ck('تغيير اسم المتجر يرجّعه للمراجعة', await ev("S.dlp[0].ok===0&&S.dlp[0].pd===1"))
+            await ev("S.dlp[0].ok=1;S.dlp[0].pd=0;DLRG=null;const d=dlvDraft();while(d.pr.length<60)d.pr.push({k:'groc',n:'م'+d.pr.length,p:'1',u:'',img:'',ic:'other',off:0});draw();dlvAddGroc()")
+            ck('حد 60 منتج: يمنع الإضافة برسالة', await ev("DLRG.pr.length===60&&(document.querySelector('.tst')||{}).textContent.includes('60')"))
         except Exception:
             ck('سيناريو البقالة', False, traceback.format_exc()[-600:])
         ck('ما في أخطاء JS', not ERR, ERR[:3])
