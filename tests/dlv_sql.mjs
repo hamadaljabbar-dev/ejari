@@ -20,6 +20,7 @@ grant usage on schema public to anon, authenticated, service_role;`);
 await db.exec("create table public.notifs (id text primary key, data jsonb not null)");
 await db.exec(sql('20270103_dlv_providers.sql'));
 await db.exec(sql('20270103_dlv_orders.sql'));
+await db.exec(sql('20270108_grocery.sql'));
 
 async function as(role, phone, fn, staff = false) {
   await db.query("select set_config('test.phone', $1, false), set_config('test.staff', $2, false)", [phone || '', staff ? '1' : '']);
@@ -61,14 +62,17 @@ for (const bad of [{ pr: [] }, { ar: [] }]) {
   eq((await row(B)).ok, 0, 'staff approval with empty ' + Object.keys(bad)[0] + ' is rejected');
 }
 
-// editing name, kinds, areas or products sends an approved provider back to review
-for (const edit of [{ n: 'اسم جديد' }, { ks: ['water', 'gas'] }, { ar: ['القلعة'] }, { pr: [{ k: 'water', n: 'قنينة', p: 500, u: 'قنينة' }] }]) {
+// editing name, kinds or areas sends an approved provider back to review (product edits do not)
+for (const edit of [{ n: 'اسم جديد' }, { ks: ['water', 'gas'] }, { ar: ['القلعة'] }]) {
   await as('authenticated', '07700000000', () => db.query("update public.dlv_providers set data = data || '{\"ok\":1,\"pd\":0,\"on\":1}'::jsonb where id = $1", [A]), true);
   await upd(A, A, { ...(await row(A)), ...edit });
   d = await row(A);
   eq([d.ok, d.pd, d.on], [0, 1, 0], 'editing ' + Object.keys(edit)[0] + ' returns provider to review');
 }
 
+await as('authenticated', '07700000000', () => db.query("update public.dlv_providers set data = data || '{\"ok\":1,\"pd\":0}'::jsonb where id = $1", [A]), true);
+await upd(A, A, { ...(await row(A)), pr: [{ k: 'water', n: 'قنينة', p: 500, u: 'قنينة' }] });
+eq((await row(A)).ok, 1, 'editing products keeps an approved provider approved');
 // phone and hours edits do not need a new review
 await as('authenticated', '07700000000', () => db.query("update public.dlv_providers set data = data || '{\"ok\":1,\"pd\":0}'::jsonb where id = $1", [A]), true);
 await upd(A, A, { ...(await row(A)), hf: '09:00', fee: 750 });
@@ -205,6 +209,35 @@ eq([(await row(C)).rt, (await row(C)).jobs], [{ n: 2, s: 9 }, 2], 'two ratings a
 await as('authenticated', U, async () => { await assert.rejects(db.query("update public.dlv_orders set data = data || '{\"st\":\"done\"}'"), /permission denied|row-level security/); }); n++;
 await as('anon', '', async () => { await assert.rejects(db.query("select public.dlv_status('x','acc')"), /permission denied/); await assert.rejects(db.query("select public.dlv_cancel('x')"), /permission denied/); await assert.rejects(db.query("select public.dlv_rate('x',5,'')"), /permission denied/); }); n += 3;
 
+
+// ---- grocery (groc): products with photos or icons, bigger carts, edits without review ----
+const G = '07788880001', GURL = 'https://media.ejari.site/07788880001/1-a.webp';
+const gp = (i, o = {}) => ({ k: 'groc', n: 'منتج ' + i, p: 1000 + i, u: 'حبة', img: '', ic: 'other', off: 0, ...o });
+await ins(G, G, P({ ks: ['groc', 'x'], pr: [
+  gp(0, { img: GURL, ic: 'bread', off: true }), gp(1, { img: 'javascript:alert(1)', ic: 'hack' }), gp(2, { img: 'https://evil.example.com/a.png' }),
+  gp(3, { img: 'https://ekwbasxspwqynfelyhkr.supabase.co/storage/v1/object/public/media/u/a.webp' }), ...Array.from({ length: 70 }, (_, i) => gp(i + 4))] }));
+d = await row(G);
+eq(d.ks, ['groc'], 'groc is an allowed kind and unknown kinds are dropped');
+eq(d.pr.length, 60, 'a grocery store may list 60 products');
+eq([d.pr[0].img, d.pr[0].ic, d.pr[0].off], [GURL, 'bread', 1], 'photo, icon and sold-out flag are kept');
+eq([d.pr[1].img, d.pr[1].ic, d.pr[2].img], ['', '', ''], 'photos from other hosts or schemes and unknown icons are dropped');
+ok(d.pr[3].img.startsWith('https://ekwbasxspwqynfelyhkr.supabase.co/storage/v1/object/public/media/'), 'photos from the project storage are allowed');
+ok(d.pr.every(x => x.k === 'groc' && x.p >= 0), 'grocery products keep their kind');
+await staffSet(G, { ok: 1, pd: 0 });
+await upd(G, G, { ...(await row(G)), on: 1, pr: (await row(G)).pr.map((x, i) => i === 5 ? { ...x, p: 4321 } : x) });
+d = await row(G);
+eq([d.ok, d.on, d.pr[5].p], [1, 1, 4321], 'changing a price or adding products keeps the store approved');
+await upd(G, G, { ...d, n: 'اسم ثاني' });
+eq((await row(G)).ok, 0, 'changing the store name still sends it back to review');
+await staffSet(G, { ok: 1, pd: 0, on: 1 });
+// carts
+const many = k => Array.from({ length: k }, (_, i) => ({ i: i + 4, q: 1 }));
+const og = await order(U, G, many(25), { cid: 'cid-groc-25a' });
+eq((await orders()).find(r => r.id === og).data.it.length, 25, 'a grocery order may hold 25 lines');
+await refused('31 lines', () => order(U, G, many(31), { cid: 'cid-groc-31a' }));
+await refused('11 water lines', () => order(U, C, Array.from({ length: 11 }, () => ({ i: 0, q: 1 })), { cid: 'cid-water-11a' }));
+await refused('sold-out product', () => order(U, G, [{ i: 0, q: 1 }], { cid: 'cid-groc-off1' }));
+eq((await orders()).filter(r => r.data.pv === G).length, 1, 'refused grocery orders were not stored');
 
 await db.close();
 console.log(`${n}/${n}`);
