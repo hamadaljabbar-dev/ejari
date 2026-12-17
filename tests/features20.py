@@ -80,6 +80,36 @@ async def main():
             ck('خطأ السيرفر: رسالة عربية', await ev("(document.querySelector('.tst')||{}).textContent.includes('مكانك')"))
             await ev("window.__fail=0;S.cfg={};S.me={phone:'07755555555',role:'user'};tab='m24';draw()")
             ck('القسم مخفي: رسالة غير متوفر', await ev("document.getElementById('app').innerText.includes('القسم غير متوفر')"))
+            # --- Task 5: owner screens ---
+            await ev("""window.__saves=0;schedPush=()=>{window.__saves++};window.ask=()=>Promise.resolve(true);window.__c.length=0;
+              S.me={phone:'07711111111',name:'صاحب',role:'user'};S.cfg={m24:1};S.m24=[
+                {id:'m_1',u:'07711111111',n:'صيدلية الشفاء',c:'ph',ph:'07701234567',la:35.46,lo:44.40,ok:1,pd:0,hd:0,rc:0,rj:0,rr:'',ts:3},
+                {id:'m_h',u:'07711111111',n:'محطة الأمل',c:'fu',ph:'07708888888',la:35.47,lo:44.41,ok:1,pd:0,hd:1,rc:3,rj:0,rr:'',ts:2},
+                {id:'m_r',u:'07711111111',n:'مطعم مرفوض',c:'fd',ph:'07707777777',la:35.47,lo:44.41,ok:0,pd:0,hd:0,rc:0,rj:1,rr:'الموقع غير دقيق',ts:1},
+                {id:'m_o',u:'07722222222',n:'مكان شخص ثاني',c:'ph',ph:'07706666666',la:35.5,lo:44.5,ok:1,pd:0,hd:0,rc:0,rj:0,rr:'',ts:5}];0""")
+            ck('الإعدادات: صف أماكني يظهر مع المفتاح', await ev("(()=>{tab='set';draw();return document.getElementById('app').innerText.includes('أماكني (24 ساعة)')})()"))
+            await ev("tab='m24r';draw()")
+            ck('أماكني: يعرض أماكنه فقط مع الحالات', await ev("(()=>{const t=document.getElementById('app').innerText;return t.includes('صيدلية الشفاء')&&t.includes('معتمد')&&t.includes('مخفي مؤقتاً')&&t.includes('الموقع غير دقيق')&&!t.includes('مكان شخص ثاني')})()"))
+            await ev("m24Edit('');")
+            ck('نموذج جديد: id بنمط m_ والحقول موجودة', await ev("/^m_[a-z0-9]{6,}$/.test(M24R.id)&&!!document.getElementById('m24n')&&!!document.getElementById('m24p')&&!!document.getElementById('m24c')"))
+            await ev("document.getElementById('m24n').value='';m24Save()")
+            ck('بدون اسم: يرفض', await ev("S.m24.length===4&&(document.querySelector('.tst')||{}).textContent.includes('اسم')"))
+            await ev("document.getElementById('m24n').value='صيدلية الأمل';document.getElementById('m24p').value='123';m24Save()")
+            ck('هاتف غير صحيح: يرفض', await ev("S.m24.length===4&&(document.querySelector('.tst')||{}).textContent.includes('رقم')"))
+            await ev("document.getElementById('m24p').value='07705556677';m24Save()")
+            ck('بدون موقع: يرفض', await ev("S.m24.length===4&&(document.querySelector('.tst')||{}).textContent.includes('موقع')"))
+            await ev("document.getElementById('m24c').value='ph';document.getElementById('la').value='35.46';document.getElementById('lo').value='44.39';window.__sv=Promise.all([m24Save(),m24Save()]);0");await u.wait_for_timeout(300)
+            ck('إرسال صحيح: مكان واحد معلّق بدون اعتماد (ضغطة مزدوجة)', await ev("(()=>{const n=S.m24.filter(p=>p.n==='صيدلية الأمل');return n.length===1&&n[0].ok===0&&n[0].pd===1&&n[0].hd===0&&n[0].u==='07711111111'&&/^m_/.test(n[0].id)&&n[0].la===35.46&&__saves>=1})()"))
+            ck('بعد الإرسال: يرجع لأماكني ويظهر بانتظار الموافقة', await ev("tab==='m24r'&&document.getElementById('app').innerText.includes('بانتظار الموافقة')"))
+            await ev("m24Edit('m_1');document.getElementById('m24n').value='صيدلية الشفاء الجديدة';m24Save()")
+            ck('تعديل الاسم: يرجع المكان للمراجعة محلياً', await ev("(()=>{const p=S.m24.find(x=>x.id==='m_1');return p.n==='صيدلية الشفاء الجديدة'&&p.ok===0&&p.pd===1&&S.m24.filter(x=>x.id==='m_1').length===1})()"))
+            await ev("S.m24.push(...[1,2,3].map(i=>({id:'m_x'+i,u:'07711111111',n:'x'+i,c:'ot',ph:'07700000000',la:35,lo:44,ok:0,pd:1,hd:0,rc:0,rj:0,rr:'',ts:i})));0")
+            await ev("m24Edit('');")
+            ck('الحد 5 أماكن: يمنع إضافة السادس', await ev("(()=>{const n=S.m24.filter(p=>p.u==='07711111111').length;return n>=5&&tab!=='m24e'&&(document.querySelector('.tst')||{}).textContent.includes('5')})()"))
+            await ev("m24Del('m_x1')");await u.wait_for_timeout(200)
+            ck('حذف: يزيل المكان ويحفظ', await ev("!S.m24.some(x=>x.id==='m_x1')&&__saves>=2"))
+            await ev("S.me={guest:1,phone:'g1',name:'زائر'};window.__ask=0;window.ask=(m)=>{__ask++;return Promise.resolve(false)};tab='home';m24Open()");await u.wait_for_timeout(200)
+            ck('الزائر: فتح أماكني يعرض شاشة الدخول', await ev("__ask>=1&&tab!=='m24r'"))
         except Exception:
             ck('سيناريو خريطة 24', False, traceback.format_exc()[-600:])
         ck('ما في أخطاء JS', not ERR, ERR[:3])
