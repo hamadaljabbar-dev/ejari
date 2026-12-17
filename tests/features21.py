@@ -48,6 +48,41 @@ async def main():
             ck('تسجيل الجدول: RO وAP بدون WR وبدون PUB/PRIV', await ev("typeof RO.ln_posts==='function'&&typeof AP.ln_posts==='function'&&WR.ln_posts===undefined&&!PUB.includes('ln_posts')&&!PRIV.includes('ln_posts')"))
             ck('AP/RO: يرجّعون نفس الصفوف', await ev("(()=>{AP.ln_posts([{id:'l_1',data:{fa:'ص'}}]);const r=RO.ln_posts();return r.length===1&&r[0].id==='l_1'&&r[0].data.fa==='ص'&&S.ln[0].id==='l_1'})()"))
             ck('تسجيل الخروج يفرّغ بيانات الخطوط', await ev("(()=>{S.lnm=[1];S.lnr=[1];S.lna=[1];clearSession();return S.ln.length===0&&S.lnm.length===0&&S.lnr.length===0&&S.lna.length===0})()"))
+            # --- Task 4: board and contact request ---
+            await ev("""pull=async()=>0;window.__c=[];window.__ask=0;window.ask=()=>Promise.resolve(true);
+              S.me={phone:'07755555555',name:'زبون',role:'user'};S.cfg={lines:1};LNK='d';LNA='';S.lnp={};
+              const F=Date.now()+1e7;
+              S.ln=[{id:'l_d1',k:'d',fa:'الرشاد',to:'شركة نفط الشمال',hf:'07:00',ht:'15:00',dy:[0,1,2,3,4],st:3,pr:50000,ph:'07700000099',sh:1,ok:1,ex:F,ts:5},
+                    {id:'l_d2',k:'d',fa:'عرفة',to:'مديرية التربية',hf:'07:30',ht:'',dy:[0,1,2,3,4],st:2,pr:0,ph:'07700000088',sh:1,ok:1,ex:F,ts:4},
+                    {id:'l_dx',k:'d',fa:'المنتهي',to:'مكان قديم',hf:'07:30',ht:'',dy:[0],st:2,pr:0,ph:'07700000077',sh:1,ok:1,ex:1,ts:9},
+                    {id:'l_s1',k:'s',fa:'القلعة',to:'مصرف الرافدين',hf:'08:00',ht:'',dy:[0,1,2,3,4],st:0,pr:0,ph:'',sh:0,ok:1,ex:F,ts:6},
+                    {id:'l_s2',k:'s',fa:'الواسطي',to:'جامعة كركوك',hf:'08:00',ht:'',dy:[0,1,2,3,4],st:0,pr:0,ph:'',sh:1,ok:1,ex:F,ts:3},
+                    {id:'l_s3',k:'s',fa:'تسعين',to:'مستشفى آزادي',hf:'08:00',ht:'',dy:[0,1,2,3,4],st:0,pr:0,ph:'',sh:0,ok:1,ex:F,ts:2}];
+              S.lnr=[{id:'q_1',post:'l_s3',dpost:'l_d1',st:'y',ts:1,role:'out',d:S.ln[5]}];
+              sb={rpc:async(n,a)=>{__c.push([n,a]);await new Promise(r=>setTimeout(r,60));if(window.__fail)return {data:null,error:{message:window.__fail}};return {data:n==='ln_phone'?'07766667777':(n==='ln_ask'?'q_new':null),error:null}}};0""")
+            ck('lnEntry: يظهر مع المفتاح ويختفي بدونه', await ev("(()=>{const a=lnEntry();S.cfg={};const b=lnEntry();S.cfg={lines:1};return a.includes('خطوط')&&a.includes(\"go('ln')\")&&b===''})()"))
+            ck('الرئيسية: بطاقة خطوط تظهر', await ev("(()=>{tab='home';detail=null;draw();return !!document.querySelector('#app [onclick*=\"go(\\'ln\\')\"]')})()"))
+            await ev("tab='ln';draw()")
+            ck('تبويب السواق: المعتمد الحي فقط', await ev("(()=>{const t=document.getElementById('app').innerText;return t.includes('نفط الشمال')&&t.includes('مديرية التربية')&&!t.includes('مكان قديم')&&!t.includes('مصرف الرافدين')})()"))
+            ck('بطاقة السواق: اتصال بالرقم، مقاعد، سعر شهري', await ev("(()=>{const t=document.getElementById('app').innerText;return !!document.querySelector('#app a[href=\"tel:07700000099\"]')&&t.includes('3')&&t.includes('الأحد - الخميس')})()"))
+            await ev("lnTab('s')")
+            ck('تبويب الباحثين: يعرض الباحثين فقط', await ev("(()=>{const t=document.getElementById('app').innerText;return t.includes('مصرف الرافدين')&&t.includes('جامعة كركوك')&&!t.includes('نفط الشمال')})()"))
+            ck('رقم الباحث المخفي غير موجود بالصفحة', await ev("!document.getElementById('app').innerHTML.includes('0775555')&&!/tel:07/.test(document.getElementById('app').innerHTML)"))
+            ck('أزرار الباحث: اطلب الرقم، اظهر الرقم، اظهر الرقم بعد الموافقة', await ev("(()=>{const h=document.getElementById('app').innerHTML;return h.includes(\"lnAsk('l_s1')\")&&h.includes(\"lnPhone('l_s2')\")&&h.includes(\"lnPhone('l_s3')\")&&!h.includes(\"lnAsk('l_s3')\")})()"))
+            await ev("lnArea('القلعة')")
+            ck('فلتر المنطقة', await ev("(()=>{const t=document.getElementById('app').innerText;return t.includes('مصرف الرافدين')&&!t.includes('جامعة كركوك')})()"))
+            await ev("lnArea('');window.__c.length=0;lnPhone('l_s2')");await u.wait_for_timeout(300)
+            ck('اظهر الرقم: يستدعي ln_phone ويعرض tel', await ev("__c.some(c=>c[0]==='ln_phone'&&c[1].p_post==='l_s2')&&!!document.querySelector('#app a[href=\"tel:07766667777\"]')"))
+            await ev("window.__c.length=0;window.__sends=Promise.all([lnAsk('l_s1'),lnAsk('l_s1')]);0");await u.wait_for_timeout(450)
+            ck('اطلب الرقم: استدعاء واحد (ضغطة مزدوجة) بالمعاملات', await ev("__c.filter(c=>c[0]==='ln_ask').length===1&&JSON.stringify(__c.find(c=>c[0]==='ln_ask')[1])===JSON.stringify({p_post:'l_s1'})"))
+            await ev("window.__c.length=0;window.ask=()=>Promise.resolve(false);lnAsk('l_s1')");await u.wait_for_timeout(200)
+            ck('رفض التأكيد: ما يُرسل طلب', await ev("!__c.some(c=>c[0]==='ln_ask')"))
+            await ev("window.ask=()=>Promise.resolve(true);window.__fail='not_driver';lnAsk('l_s1')");await u.wait_for_timeout(300)
+            ck('خطأ not_driver: رسالة عربية', await ev("(document.querySelector('.tst')||{}).textContent.includes('سواق')"))
+            await ev("window.__fail=0;S.me={guest:1,phone:'g1',name:'زائر'};window.__ask=0;window.ask=(m)=>{__ask++;return Promise.resolve(false)};window.__c.length=0;lnAsk('l_s1')");await u.wait_for_timeout(200)
+            ck('الزائر: طلب الرقم يفتح شاشة الدخول', await ev("__ask>=1&&!__c.some(c=>c[0]==='ln_ask')"))
+            await ev("S.cfg={};S.me={phone:'07755555555',role:'user'};tab='ln';draw()")
+            ck('القسم مخفي: رسالة غير متوفر', await ev("document.getElementById('app').innerText.includes('القسم غير متوفر')"))
         except Exception:
             ck('سيناريو الخطوط', False, traceback.format_exc()[-600:])
         ck('ما في أخطاء JS', not ERR, ERR[:3])
