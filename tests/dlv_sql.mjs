@@ -17,7 +17,9 @@ create function public.my_phone() returns text language sql stable as $$ select 
 create function public.is_staff() returns boolean language sql stable as $$ select coalesce(current_setting('test.staff', true), '') = '1' $$;
 create function public.is_service() returns boolean language sql stable as $$ select coalesce(current_setting('test.service', true), '') = '1' $$;
 grant usage on schema public to anon, authenticated, service_role;`);
+await db.exec("create table public.notifs (id text primary key, data jsonb not null)");
 await db.exec(sql('20270103_dlv_providers.sql'));
+await db.exec(sql('20270103_dlv_orders.sql'));
 
 async function as(role, phone, fn, staff = false) {
   await db.query("select set_config('test.phone', $1, false), set_config('test.staff', $2, false)", [phone || '', staff ? '1' : '']);
@@ -89,6 +91,60 @@ eq([d.wa, d.hf], ['', ''], 'bad phone and time dropped');
 eq(d.ar.length, 2, 'blank and duplicate areas dropped');
 ok(d.ar.every(a => a.length <= 40), 'long area truncated');
 ok(d.pr.length === 20 && d.pr[0].n === 'جيم' && d.pr.every(p => p.p >= 0 && p.p <= 1000000 && ['water', 'gas'].includes(p.k)), 'bad products dropped and list capped at 20');
+
+// ---- orders: dlv_order ----
+const C = '07744444444', U = '07755555555', V = '07766666666';
+await ins(C, C, P({ ks: ['water'], pr: [{ k: 'water', n: 'جالون 20 لتر', p: 1500, u: 'جالون' }, { k: 'gas', n: 'جيم', p: 7000, u: 'جيم' }, { k: 'water', n: 'قنينة', p: 500, u: 'قنينة' }] }));
+const staffSet = (id, patch) => as('authenticated', '07700000000', () => db.query('update public.dlv_providers set data = data || $2::jsonb where id = $1', [id, patch]), true);
+await staffSet(C, { ok: 1, pd: 0 });
+await upd(C, C, { ...(await row(C)), on: 1 });
+eq((await row(C)).on, 1, 'order provider is approved and open');
+const order = (phone, prov, items, o = {}) => as('authenticated', phone, async () => (await db.query('select public.dlv_order($1, $2::jsonb, $3, $4, $5, $6, $7) id',
+  [prov, JSON.stringify(items), o.area ?? 'القلعة', o.note ?? 'قرب الجامع', 35.46, 44.39, o.cid ?? 'cid-aaaaaaaa'])).rows[0].id);
+const refused = async (m, f) => { await assert.rejects(f(), m); n++; };
+const orders = async () => (await db.query('select id, data from public.dlv_orders order by id')).rows;
+
+// total is computed from provider prices (the client sends only index + quantity)
+const oid = await order(U, C, [{ i: 0, q: 2 }, { i: 2, q: 1 }], { cid: 'cid-total-01' });
+let o = (await orders()).find(r => r.id === oid).data;
+eq([o.u, o.pv, o.k, o.st, o.sub, o.fee, o.tot, o.ar], [U, C, 'water', 'new', 3500, 500, 4000, 'القلعة'], 'order totals come from provider prices');
+eq(o.it, [{ n: 'جالون 20 لتر', p: 1500, q: 2 }, { n: 'قنينة', p: 500, q: 1 }], 'order lines carry provider names and prices');
+
+// quantities and items are validated
+for (const [m, items] of [['q=0', [{ i: 0, q: 0 }]], ['q=21', [{ i: 0, q: 21 }]], ['no items', []], ['index out of range', [{ i: 9, q: 1 }]],
+    ['negative index', [{ i: -1, q: 1 }]], ['kind not offered by provider', [{ i: 1, q: 1 }]], ['not an array', { i: 0, q: 1 }]]) {
+  await refused(m, () => order(U, C, items, { cid: 'cid-bad-' + m.length + m[0] }));
+}
+
+// provider must be approved, open, cover the area, and not be the caller
+await ins(V, V, P());
+await refused('unapproved provider', () => order(U, V, [{ i: 0, q: 1 }], { cid: 'cid-unappr-1' }));
+await staffSet(V, { ok: 1, pd: 0 });
+await refused('provider closed (on=0)', () => order(U, V, [{ i: 0, q: 1 }], { cid: 'cid-closed-01' }));
+await refused('area not covered', () => order(U, C, [{ i: 0, q: 1 }], { area: 'الحويجة', cid: 'cid-area-001' }));
+await refused('self order', () => order(C, C, [{ i: 0, q: 1 }], { cid: 'cid-self-0001' }));
+await refused('unknown provider', () => order(U, '07700000099', [{ i: 0, q: 1 }], { cid: 'cid-noprov-01' }));
+await refused('bad client token', () => order(U, C, [{ i: 0, q: 1 }], { cid: 'x' }));
+
+// double submit: the same client token returns the same order
+const again = await order(U, C, [{ i: 0, q: 2 }, { i: 2, q: 1 }], { cid: 'cid-total-01' });
+eq(again, oid, 'same cid returns the same order id');
+eq((await orders()).length, 1, 'only one order row exists after all the refusals and the repeat');
+
+// the provider is notified; the customer is not
+const nt = (await db.query("select data from public.notifs where data->>'k' = 'dlo'")).rows.map(r => r.data);
+eq(nt.length, 1, 'one dlo notification');
+eq([nt[0].to, nt[0].pid], [C, oid], 'dlo goes to the provider and names the order');
+
+// reads: customer and provider see it, a stranger does not; nobody writes directly
+eq((await as('authenticated', U, () => db.query('select id from public.dlv_orders'))).rows.length, 1, 'customer reads own order');
+eq((await as('authenticated', C, () => db.query('select id from public.dlv_orders'))).rows.length, 1, 'provider reads own order');
+eq((await as('authenticated', V, () => db.query('select id from public.dlv_orders'))).rows.length, 0, 'stranger sees nothing');
+await as('authenticated', U, async () => {
+  await assert.rejects(db.query("insert into public.dlv_orders(id, data) values ('hack', '{}')"), /permission denied|row-level security/);
+  await assert.rejects(db.query("update public.dlv_orders set data = data || '{\"tot\":1}'"), /permission denied|row-level security/);
+}); n += 2;
+await as('anon', '', async () => { await assert.rejects(db.query("select public.dlv_order('x','[]','a','',null,null,'cid-anon-0001')"), /permission denied/); }); n++;
 
 await db.close();
 console.log(`${n}/${n}`);
