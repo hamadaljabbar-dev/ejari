@@ -110,6 +110,37 @@ async def main():
             ck('حذف: يزيل المكان ويحفظ', await ev("!S.m24.some(x=>x.id==='m_x1')&&__saves>=2"))
             await ev("S.me={guest:1,phone:'g1',name:'زائر'};window.__ask=0;window.ask=(m)=>{__ask++;return Promise.resolve(false)};tab='home';m24Open()");await u.wait_for_timeout(200)
             ck('الزائر: فتح أماكني يعرض شاشة الدخول', await ev("__ask>=1&&tab!=='m24r'"))
+            # --- Task 6: admin review and switch ---
+            await ev("""window.__c.length=0;window.__saves=0;window.__fail=0;pull=async()=>0;
+              S.me={phone:'07700000002',name:'مدير',role:'admin'};S.cfg={};SVV='m';
+              S.m24=[{id:'m_p',u:'07711111111',n:'جديد كامل',c:'ph',ph:'07701234567',la:35.46,lo:44.40,ok:0,pd:1,hd:0,rc:0,rj:0,rr:'',ts:5},
+                     {id:'m_np',u:'07711111112',n:'جديد بلا هاتف',c:'ph',ph:'',la:35.46,lo:44.40,ok:0,pd:1,hd:0,rc:0,rj:0,rr:'',ts:4},
+                     {id:'m_rj',u:'07711111113',n:'للرفض',c:'fd',ph:'07701112233',la:35.46,lo:44.40,ok:0,pd:1,hd:0,rc:0,rj:0,rr:'',ts:3},
+                     {id:'m_h',u:'07711111114',n:'مخفي ببلاغات',c:'fu',ph:'07708888888',la:35.47,lo:44.41,ok:1,pd:0,hd:1,rc:3,rj:0,rr:'',ts:2},
+                     {id:'m_ok',u:'07711111115',n:'معتمد عادي',c:'cr',ph:'07709990000',la:35.47,lo:44.41,ok:1,pd:0,hd:0,rc:0,rj:0,rr:'',ts:1}];
+              sb={rpc:async(n,a)=>{__c.push([n,a]);return window.__fail?{data:null,error:{message:window.__fail}}:{data:null,error:null}}};0""")
+            ck('شريط الخدمات: قسم 24 ساعة مع عدّاد المعلّق والمخفي', await ev("(()=>{const h=svSeg();return h.includes('24 ساعة')&&h.includes('(4)')})()"))
+            ck('اللوحة: الأدمن يرى زر التشغيل وكل الأقسام', await ev("(()=>{const h=m24Adm();return h.includes('تشغيل قسم 24 ساعة')&&h.includes('جديد كامل')&&h.includes('مخفي ببلاغات')&&h.includes('3 بلاغات')})()"))
+            await ev("m24AdmSet('m_p','ok')")
+            ck('اعتماد: ok=1, pd=0 ويحفظ', await ev("(()=>{const p=S.m24[0];return p.ok===1&&p.pd===0&&p.rj===0&&__saves>=1})()"))
+            await ev("m24AdmSet('m_np','ok')")
+            ck('اعتماد بلا هاتف: مرفوض برسالة', await ev("S.m24[1].ok===0&&(document.querySelector('.tst')||{}).textContent.includes('هاتف')"))
+            await ev("window.prompt=()=>'';m24AdmSet('m_rj','rj')")
+            ck('رفض بلا سبب: ما يتغيّر شي', await ev("S.m24[2].rj===0&&S.m24[2].pd===1"))
+            await ev("window.prompt=()=>'الموقع غير دقيق';m24AdmSet('m_rj','rj')")
+            ck('رفض: rj=1 مع السبب', await ev("(()=>{const p=S.m24[2];return p.rj===1&&p.ok===0&&p.pd===0&&p.rr==='الموقع غير دقيق'})()"))
+            await ev("window.ask=()=>Promise.resolve(true);m24AdmRev('m_h','keep')");await u.wait_for_timeout(250)
+            ck('إبقاء المخفي: يستدعي m24_review ويرجع الظهور', await ev("(()=>{const c=__c.find(x=>x[0]==='m24_review');return !!c&&JSON.stringify(c[1])===JSON.stringify({p_place:'m_h',p_act:'keep'})&&S.m24[3].hd===0&&S.m24[3].rc===0})()"))
+            await ev("__c.length=0;S.m24[3].hd=1;S.m24[3].rc=3;m24AdmRev('m_h','remove')");await u.wait_for_timeout(250)
+            ck('إزالة المخفي: يستدعي m24_review ويلغي الاعتماد', await ev("(()=>{const c=__c.find(x=>x[0]==='m24_review');return !!c&&c[1].p_act==='remove'&&S.m24[3].ok===0&&S.m24[3].rj===1})()"))
+            await ev("__c.length=0;window.__fail='forbidden';S.m24[3].ok=1;S.m24[3].hd=1;m24AdmRev('m_h','keep')");await u.wait_for_timeout(250)
+            ck('فشل السيرفر: لا يغيّر الحالة المحلية', await ev("S.m24[3].hd===1&&S.m24[3].ok===1"))
+            await ev("window.__fail=0;S.cfg={};m24Flag()")
+            ck('مفتاح القسم: يقلب cfg.m24 ويحفظ', await ev("S.cfg.m24===1&&m24On()&&__saves>=1"))
+            await ev("m24Flag()")
+            ck('مفتاح القسم: يرجع يطفيه', await ev("!S.cfg.m24"))
+            await ev("S.me.role='cs';m24Flag()")
+            ck('غير الأدمن (cs) ما يقدر يقلب المفتاح', await ev("!S.cfg.m24&&!m24Adm().includes('تشغيل قسم 24 ساعة')"))
         except Exception:
             ck('سيناريو خريطة 24', False, traceback.format_exc()[-600:])
         ck('ما في أخطاء JS', not ERR, ERR[:3])
