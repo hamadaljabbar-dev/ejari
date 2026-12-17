@@ -51,6 +51,11 @@ for (const [t, re] of [['acc', /قبل/], ['way', /بالطريق/], ['done', /�
   assert.match(full.at(-1).body, re, 'dls body for ' + t);
 }
 assert.ok(full.every(m => /توصيل/.test(m.title) && m.url === '?a=dlv'));
+// 24-hour map: the owner hears that their place was hidden after reports; main app only
+sent.length = 0; full.length = 0;
+assert.equal((await call('m24h', 'local', { pid: 'm_abc' })).status, 200);
+assert.deepEqual(sent, [['user', '?a=m24r']]);
+assert.match(full[0].title, /مكانك/); assert.match(full[0].body, /مسكّر|مراجعة/);
 offline = true;
 assert.equal((await call('svm')).status, 500);
-console.log('5/5 + delivery');
+console.log('5/5 + delivery + m24');
