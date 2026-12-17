@@ -119,6 +119,85 @@ eq([await pub('l_drv1'), await priv('l_drv1')], [undefined, undefined], 'delete 
 ok(await pub('l_drv2'), 'delete leaves the other posts');
 
 if (process.env.LN_PART2 !== '0') {
-  // part 2 is appended in Task 2
+  const DRV = '07744440001', SKR = '07755550001', SKR2 = '07755550002', OTH = '07766660001';
+  const review = (post, act, reason = '', phone = ST, staff = true) => call(phone, 'ln_review', [post, act, reason], staff);
+  await save(DRV, D({ id: 'l_dr100' })); await save(OTH, D({ id: 'l_dr200' }));
+  await save(SKR, S({ id: 'l_sk100', sh: 0 })); await save(SKR2, S({ id: 'l_sk200', sh: 1 }));
+  await save(DRV, S({ id: 'l_sk300', sh: 0 })); await save(SKR2, S({ id: 'l_sk400', sh: 0 }));
+
+  // review and admin list
+  ok(/forbidden/.test(await err(OTH, 'ln_review', ['l_dr100', 'ok', ''])), 'non-staff cannot review');
+  ok(/forbidden/.test(await err(OTH, 'ln_admin')), 'non-staff cannot list');
+  ok(/reason/.test(await err(ST, 'ln_review', ['l_dr200', 'rj', ''], true)), 'reject needs a reason');
+  ok(/bad_action/.test(await err(ST, 'ln_review', ['l_dr200', 'zap', ''], true)), 'unknown action is an error');
+  await review('l_dr200', 'rj', 'رقم غير صحيح');
+  eq([(await pub('l_dr200')).rj, (await pub('l_dr200')).rr, (await pub('l_dr200')).ok], [1, 'رقم غير صحيح', 0], 'reject stores the reason');
+  const adm = (await call(ST, 'ln_admin', [], true)).rows.map(r => r.r);
+  ok(adm.some(x => x.id === 'l_sk100' && x.ph === SKR && x.u === SKR), 'staff list includes private phone and owner');
+
+  // asking: needs an approved driver post, an approved seeker post with a hidden phone
+  ok(/not_found/.test(await err(DRV, 'ln_ask', ['l_sk100'])) || /not_driver/.test(await err(DRV, 'ln_ask', ['l_sk100'])), 'cannot ask before anything is approved');
+  for (const id of ['l_dr100', 'l_sk100', 'l_sk200', 'l_sk300']) await review(id, 'ok');
+  eq((await pub('l_dr100')).ok, 1, 'review ok approves');
+  ok(/not_driver/.test(await err(OTH, 'ln_ask', ['l_sk100'])), 'a driver whose post is not approved cannot ask');
+  ok(/not_driver/.test(await err(SKR2, 'ln_ask', ['l_sk100'])), 'a non-driver cannot ask');
+  ok(/shown/.test(await err(DRV, 'ln_ask', ['l_sk200'])), 'cannot ask for a phone that is already shown');
+  ok(/not_found/.test(await err(DRV, 'ln_ask', ['l_dr100'])), 'cannot ask on a driver post');
+  ok(/not_found/.test(await err(DRV, 'ln_ask', ['l_sk400'])), 'cannot ask on an unapproved post');
+  ok(/own_post/.test(await err(DRV, 'ln_ask', ['l_sk300'])), 'cannot ask on own post');
+  ok(/login/.test(await err('', 'ln_ask', ['l_sk100'])), 'visitor cannot ask');
+
+  // phone is denied before approval
+  ok(/denied/.test(await err(DRV, 'ln_phone', ['l_sk100'])), 'hidden phone is denied before any request');
+  const rid = (await call(DRV, 'ln_ask', ['l_sk100'])).rows[0].r;
+  ok(/^q_/.test(rid), 'ask returns a request id');
+  eq((await call(DRV, 'ln_ask', ['l_sk100'])).rows[0].r, rid, 'asking twice returns the same request');
+  let nt = (await db.query("select data from public.notifs where data->>'k' = 'lnq'")).rows.map(r => r.data);
+  eq([nt.length, nt[0].to, nt[0].pid], [1, SKR, rid], 'one lnq notification goes to the seeker');
+  ok(/denied/.test(await err(DRV, 'ln_phone', ['l_sk100'])), 'phone still denied while waiting');
+  ok(/denied/.test(await err(OTH, 'ln_phone', ['l_sk100'])), 'other users are denied');
+
+  // inbox never carries a seeker phone
+  const inb = (await call(SKR, 'ln_inbox')).rows.map(r => r.r);
+  eq([inb.length, inb[0].role, inb[0].st, inb[0].d.id], [1, 'in', 'w', 'l_dr100'], 'seeker sees the incoming request with the driver post');
+  ok(!JSON.stringify(inb).includes(SKR), 'incoming inbox has no seeker phone');
+  const outb = (await call(DRV, 'ln_inbox')).rows.map(r => r.r);
+  eq([outb.length, outb[0].role, outb[0].d.id], [1, 'out', 'l_sk100'], 'driver sees the outgoing request');
+  ok(!JSON.stringify(outb).includes(SKR), 'outgoing inbox has no seeker phone');
+
+  // answering
+  ok(/forbidden/.test(await err(OTH, 'ln_answer', [rid, true])), 'only the post owner can answer');
+  ok(/not_found/.test(await err(SKR, 'ln_answer', ['q_nope', true])), 'unknown request');
+  await call(SKR, 'ln_answer', [rid, true]);
+  nt = (await db.query("select data from public.notifs where data->>'k' = 'lna'")).rows.map(r => r.data);
+  eq([nt.length, nt[0].to, nt[0].t], [1, DRV, 'y'], 'driver is told the answer');
+  ok(/closed/.test(await err(SKR, 'ln_answer', [rid, false])), 'a closed request cannot be answered again');
+  eq((await call(DRV, 'ln_phone', ['l_sk100'])).rows[0].r, SKR, 'the approved driver gets the seeker phone');
+  ok(/denied/.test(await err(OTH, 'ln_phone', ['l_sk100'])), 'other users still denied after approval');
+  ok(/denied/.test(await err('', 'ln_phone', ['l_sk100'])), 'visitor denied');
+
+  // visible phones
+  eq((await call(OTH, 'ln_phone', ['l_sk200'])).rows[0].r, SKR2, 'a shown seeker phone is available to signed-in users');
+  eq((await call(OTH, 'ln_phone', ['l_dr100'])).rows[0].r, DRV, 'a driver phone is available to signed-in users');
+  eq((await call(SKR, 'ln_phone', ['l_sk100'])).rows[0].r, SKR, 'owner reads own phone');
+  await setPost('l_sk200', { ex: 1 });
+  ok(/denied/.test(await err(OTH, 'ln_phone', ['l_sk200'])), 'expired post denies others');
+  eq((await call(SKR2, 'ln_phone', ['l_sk200'])).rows[0].r, SKR2, 'owner still reads an expired post phone');
+  await setPost('l_dr100', { ok: 0 });
+  ok(/denied/.test(await err(OTH, 'ln_phone', ['l_dr100'])), 'unapproved driver post denies others');
+  await setPost('l_dr100', { ok: 1 });
+
+  // declined request keeps the phone hidden; rate limit
+  await save(SKR2, S({ id: 'l_sk500', sh: 0 })); await review('l_sk500', 'ok');
+  const rid2 = (await call(DRV, 'ln_ask', ['l_sk500'])).rows[0].r;
+  await call(SKR2, 'ln_answer', [rid2, false]);
+  ok(/denied/.test(await err(DRV, 'ln_phone', ['l_sk500'])), 'declined request does not reveal the phone');
+  await review('l_sk400', 'ok');
+  for (let i = 0; i < 8; i++) await db.query("insert into public.ln_req(id,post,rq,dpost,ts) values ($1,$2,$3,'l_dr100',$4)", ['q_fake' + i, 'l_fake' + i, DRV, Date.now()]);
+  ok(/rate/.test(await err(DRV, 'ln_ask', ['l_sk400'])), 'more than 10 requests in 24 hours is rejected');
+  ok(!(await err(OTH, 'ln_inbox')), 'inbox works for any signed-in user');
+  for (const f of ['ln_review', 'ln_admin', 'ln_ask', 'ln_answer', 'ln_phone', 'ln_inbox']) {
+    ok(!(await db.query(`select has_function_privilege('anon', p.oid, 'execute') x from pg_proc p where proname = '${f}'`)).rows[0].x, 'anon cannot execute ' + f);
+  }
 }
 console.log(n + ' assertions passed');
