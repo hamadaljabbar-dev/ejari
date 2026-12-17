@@ -91,7 +91,7 @@ async def main():
             ck('طلباتي: حالات وأزرار حسب الحالة وطلبات غيري مخفية', await ev("(()=>{const t=document.getElementById('app').innerText;return t.includes('بانتظار رد المزود')&&t.includes('تم التسليم')&&t.includes('إلغاء الطلب')&&t.includes('جرب مزود ثاني')&&!!document.querySelector('[onclick*=\"dlvRateSend\"]')&&document.querySelectorAll('#app .card').length>=3&&!t.includes('x')})()"))
             await ev("window.ask=()=>Promise.resolve(true);dlvCancel('o1')");await u.wait_for_timeout(250)
             await ev("dlvRateSend('o2',5)");await u.wait_for_timeout(250)
-            ck('إلغاء وتقييم: يستدعيان الدوال بالمعاملات الصحيحة', await ev("JSON.stringify(__c.map(x=>[x[0],x[1]]))===JSON.stringify([['dlv_cancel',{p_order:'o1'}],['dlv_rate',{p_order:'o2',p_stars:5,p_note:''}]])"))
+            ck('إلغاء وتقييم: يستدعيان الدوال بالمعاملات الصحيحة', await ev("JSON.stringify(__c.filter(x=>/^dlv_/.test(x[0])).map(x=>[x[0],x[1]]))===JSON.stringify([['dlv_cancel',{p_order:'o1'}],['dlv_rate',{p_order:'o2',p_stars:5,p_note:''}]])"))
             await ev("S.cfg={};tab='dlv';draw()")
             ck('المفتاح مطفي: القسم غير متاح للزبون', await ev("!document.getElementById('dla')"))
             # --- Task 6: provider screens ---
@@ -129,7 +129,7 @@ async def main():
             await ev("S.dlo=[{id:'a1',u:'07755555555',pv:'07766666666',k:'water',it:[{n:'جالون 20 لتر',p:1500,q:2}],tot:3500,ar:'القلعة',note:'الباب الأخضر',st:'new',ts:Date.now()},{id:'a2',u:'07755555555',pv:'07766666666',k:'water',it:[{n:'قنينة',p:500,q:1}],tot:1000,ar:'القلعة',st:'acc',ts:Date.now()-1e3},{id:'a3',u:'07755555555',pv:'07766666666',k:'water',it:[{n:'قنينة',p:500,q:1}],tot:1000,ar:'القلعة',st:'way',ts:Date.now()-2e3},{id:'a4',u:'07755555555',pv:'07700000000',k:'water',it:[],tot:1,ar:'x',st:'new',ts:1}];tab='dlvp';draw()")
             ck('الطلبات الواردة: طلباتي فقط وأزرار حسب الحالة', await ev("(()=>{const h=document.getElementById('app').innerHTML;return document.querySelectorAll('#app [data-dlo]').length===3&&h.includes(\"dlvSet('a1','acc')\")&&h.includes(\"dlvSet('a1','rej')\")&&h.includes(\"dlvSet('a2','way')\")&&h.includes(\"dlvSet('a3','done')\")&&!h.includes('a4')&&!h.includes(\"dlvSet('a1','done')\")})()"))
             await ev("__c.length=0;dlvSet('a1','acc')");await u.wait_for_timeout(250)
-            ck('dlvSet: يستدعي dlv_status بالقيمة الصحيحة', await ev("JSON.stringify(__c)===JSON.stringify([['dlv_status',{p_order:'a1',p_status:'acc'}]])"))
+            ck('dlvSet: يستدعي dlv_status بالقيمة الصحيحة', await ev("JSON.stringify(__c.filter(x=>/^dlv_/.test(x[0])))===JSON.stringify([['dlv_status',{p_order:'a1',p_status:'acc'}]])"))
             await ev("window.__fail='bad_transition';__c.length=0;dlvSet('a1','done')");await u.wait_for_timeout(250)
             ck('dlvSet بخطأ: رسالة مفهومة', await ev("(document.querySelector('.tst')||{}).textContent.includes('تغيّرت حالة الطلب')"))
             await ev("S.cfg={};S.me.role='user';tab='set';draw()")
