@@ -73,6 +73,12 @@ async def main():
             ck('تغيير اسم المتجر يرجّعه للمراجعة', await ev("S.dlp[0].ok===0&&S.dlp[0].pd===1"))
             await ev("S.dlp[0].ok=1;S.dlp[0].pd=0;DLRG=null;const d=dlvDraft();while(d.pr.length<60)d.pr.push({k:'groc',n:'م'+d.pr.length,p:'1',u:'',img:'',ic:'other',off:0});draw();dlvAddGroc()")
             ck('حد 60 منتج: يمنع الإضافة برسالة', await ev("DLRG.pr.length===60&&(document.querySelector('.tst')||{}).textContent.includes('60')"))
+            # --- Task 4: admin sees the store products ---
+            await ev("""S.me={phone:'07700000002',name:'مدير',role:'admin'};S.cfg={};SVV='d';DLT=Date.now();
+              S.dlp=[{id:'07788880001',n:'بقالة النور',ks:['groc'],ar:['القلعة'],ok:0,pd:1,rj:0,on:0,fee:0,ts:5,
+                pr:Array.from({length:9},(_,i)=>({k:'groc',n:'م'+i,p:100,u:'',img:i===0?'https://media.ejari.site/u/a.webp':'',ic:i===1?'milk':'other',off:0}))},
+                {id:'07788880002',n:'مياه',ks:['water'],ar:['القلعة'],ok:0,pd:1,rj:0,on:0,fee:0,ts:4,pr:[{k:'water',n:'جالون',p:1000,u:''}]}];0""")
+            ck('الأدمن: صور مصغرة لمنتجات البقالة (حتى 6) ولا شي للماء', await ev("(()=>{const h=dlvAdm();const parts=h.split('class=\"card\"');const g=parts.find(x=>x.includes('بقالة النور'))||'',w=parts.find(x=>x.includes('مياه'))||'';return g.includes('https://media.ejari.site/u/a.webp')&&g.includes('🥛')&&(g.match(/data-th/g)||[]).length===6&&!w.includes('data-th')&&g.includes('9 منتج')})()"))
         except Exception:
             ck('سيناريو البقالة', False, traceback.format_exc()[-600:])
         ck('ما في أخطاء JS', not ERR, ERR[:3])
