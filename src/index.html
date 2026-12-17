@@ -1744,6 +1744,12 @@ const M24K={ph:['صيدلية','#16a34a'],fd:['مطعم ومخبز','#f59e0b'],f
 const m24On=()=>!!(S.cfg&&S.cfg.m24)||!!admin();
 function m24Dist(a,b){const f=x=>x&&x.la!=null&&x.lo!=null&&isFinite(+x.la)&&isFinite(+x.lo);if(!f(a)||!f(b))return null;const r=Math.PI/180,dl=(b.la-a.la)*r,dn=(b.lo-a.lo)*r,h=Math.sin(dl/2)**2+Math.cos(a.la*r)*Math.cos(b.la*r)*Math.sin(dn/2)**2;return 12742*Math.asin(Math.sqrt(h))}
 function m24Rank(list,pos){const L=(list||[]).filter(p=>p&&+p.ok===1&&+p.hd!==1).map(p=>Object.assign({},p,{d:m24Dist(pos,p)}));return pos?L.sort((a,b)=>(a.d==null)-(b.d==null)||a.d-b.d):L.sort((a,b)=>(b.ts||0)-(a.ts||0))}
+// Commute lines board: pure helpers. Public posts (S.ln) are pulled when the section opens; own posts, requests and the admin list come from RPCs.
+const lnOn=()=>!!(S.cfg&&S.cfg.lines)||!!admin();
+const lnLive=(p,now=Date.now())=>!!(p&&+p.ok===1&&+p.ex>now);
+const LND=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+function lnDays(dy){const d=[...new Set((dy||[]).map(Number).filter(x=>x>=0&&x<=6))].sort((a,b)=>((a+1)%7)-((b+1)%7));if(d.length===7)return 'كل يوم';if(!d.length)return '';const pos=d.map(x=>(x+1)%7);if(d.length>=3&&pos.every((x,i)=>!i||x===pos[i-1]+1))return LND[d[0]]+' - '+LND[d[d.length-1]];return d.map(x=>LND[x]).join('، ')}
+function lnRank(list,f){f=f||{};return (list||[]).filter(p=>lnLive(p)&&(!f.k||p.k===f.k)&&(!f.area||p.fa===f.area||p.to===f.area)).sort((a,b)=>(b.ts||0)-(a.ts||0))}
 // every collection the app keeps in S, as rows of (id, data)
 const RO={profiles:()=>S.users.map(u=>({id:u.phone,data:u})),
 props:()=>S.props.map(p=>({id:String(p.id),data:p})),
@@ -1768,7 +1774,8 @@ reads:()=>(S.rd||[]).filter(x=>S.me&&x.by===S.me.phone).map(x=>({id:x.k+'|'+x.by
 activity:()=>Object.keys(S.act||{}).flatMap(d=>S.act[d].map(p=>({id:d+'|'+p,data:{d,p}}))),
 dlv_providers:()=>(S.dlp||[]).map(x=>({id:x.id,data:x})),
 dlv_orders:()=>(S.dlo||[]).map(x=>({id:x.id,data:x})),
-m24_places:()=>(S.m24||[]).map(x=>({id:x.id,data:x}))};
+m24_places:()=>(S.m24||[]).map(x=>({id:x.id,data:x})),
+ln_posts:()=>(S.ln||[]).map(x=>({id:x.id,data:x}))};
 const byTs=(a,b)=>(a.ts||0)-(b.ts||0),wid=x=>Object.assign(x.data,{id:x.id});
 const AP={profiles:r=>{ID2PH={};S.users=r.map(x=>{ID2PH[x.id]=x.phone;const u=Object.assign({},x.data,{phone:x.phone});if('photo' in u)u.photo=cu(u.photo);return u});relinkMe()},
 props:r=>{S.props=r.map(x=>{const p=x.data;if('photo' in p)p.photo=cu(p.photo);if(p.thumb)p.thumb=cu(p.thumb);if(Array.isArray(p.photos))p.photos=p.photos.map(cu).filter(Boolean);if('vid' in p)p.vid=cu(p.vid);if(!/^\d{1,16}$/.test(String(p.id)))return null;p.id=+p.id;return p}).filter(Boolean);if(window._qp&&S.props.some(p=>p.id==window._qp)){detail=window._qp;window._qp=0;if(ADMINAPP)tab='rev'}},
@@ -1792,7 +1799,8 @@ reads:r=>{S.rd=r.map(x=>x.data)},
 activity:r=>{S.act={};r.forEach(x=>(S.act[x.data.d]=S.act[x.data.d]||[]).push(x.data.p))},
 dlv_providers:r=>{S.dlp=r.map(wid)},
 dlv_orders:r=>{S.dlo=r.map(wid).sort((a,b)=>(b.ts||0)-(a.ts||0))},
-m24_places:r=>{S.m24=r.map(wid)}};
+m24_places:r=>{S.m24=r.map(wid)},
+ln_posts:r=>{S.ln=r.map(wid)}};
 // what this app may write: i=insert, u=update, d=delete (the server checks again)
 const WR={reports:'iu',anns:'id',profiles:'u',props:'iud',notifs:'id',ratings:'iu',msgs:'i',dms:'i',pays:'i',vip_ads:'iud',settings:'u',secret:'u',logs:'i',activity:'i',reads:'iu',searches:'iud',wants:'iud',apps:'iud',svc:'iu',techs:'iud',dlv_providers:'iu',m24_places:'iud'};
 const PUB=TECH?['profiles','settings']:['profiles','props','ratings','vip_ads','settings','anns'],PRIV=TECH?['notifs','techs','sv_offers','svc']:['notifs','msgs','dms','pays','activity','reports','reads','searches','wants','apps','svc','techs'];
@@ -2150,7 +2158,7 @@ function clearSession(){
  if(CH){try{sb.removeChannel(CH)}catch(_){}CH=null}
  ME_ID=null;S.me=null;ID2PH={};BOOT=1;LGM='in';tab='home';detail=null;
  // A guest must not inherit the previous account's profile or private rows.
- Object.assign(S,{users:[],props:[],rt:[],nt:[],chats:{},dm:{},pays:[],act:{},log:[],reps:[],rd:[],ss:[],wt:[],ap:[],sv:[],tc:[],of:[],dlp:[],dlo:[],m24:[]});
+ Object.assign(S,{users:[],props:[],rt:[],nt:[],chats:{},dm:{},pays:[],act:{},log:[],reps:[],rd:[],ss:[],wt:[],ap:[],sv:[],tc:[],of:[],dlp:[],dlo:[],m24:[],ln:[],lnm:[],lnr:[],lna:[]});
  delete S.cfg.promo;delete S.cfg.tzAns;delete S.cfg.tzCode;
  Object.keys(SNAP).forEach(t=>delete SNAP[t]);
  try{localStorage.removeItem(K+'_cache_'+APP)}catch(_){}
