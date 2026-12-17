@@ -1,4 +1,4 @@
--- 24-hour places map (phase 2a). Not applied to production.
+-- 24-hour places map (phase 2a). Applied to production (m24_places); anon write privileges revoked.
 -- m24_places (id = 'm_...' chosen by the owner). Approved, not hidden rows are public; owners see their own rows.
 --   m24_clean: validates and bounds every field an owner can send.
 --   m24_guard: an owner inserts only their own rows (max 5); approval (ok/pd/rj/rr), hiding (hd) and the report count (rc) are server-owned.
@@ -70,3 +70,5 @@ create policy m24_update on public.m24_places for update to authenticated
   using ((data->>'u') = public.my_phone() or public.is_staff());
 drop policy if exists m24_delete on public.m24_places;
 create policy m24_delete on public.m24_places for delete to authenticated using ((data->>'u') = public.my_phone() or public.is_staff());
+
+revoke insert, update, delete, truncate, references, trigger on public.m24_places from anon;

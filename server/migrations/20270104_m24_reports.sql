@@ -1,4 +1,4 @@
--- 24-hour places map (phase 2a): "this place is closed" reports and admin review. Not applied to production.
+-- 24-hour places map (phase 2a): "this place is closed" reports and admin review. Applied to production (m24_reports, m24_report, m24_review); table grants revoked from anon and authenticated, anon execute revoked.
 -- m24_reports (pid, u) has RLS on and no policy: nobody reads or writes it directly, only the RPCs below.
 --   m24_report(place): any signed-in user except the owner; one report per person and place. Three distinct reporters hide the place
 --     (hd = 1) and notify the owner once ('m24h', via the transaction-local flag ejari.rpc that notifs_guard accepts).
@@ -46,3 +46,4 @@ revoke all on function public.m24_review(text, text) from public;
 grant execute on function public.m24_report(text) to authenticated;
 grant execute on function public.m24_review(text, text) to authenticated;
 revoke execute on function public.m24_report(text), public.m24_review(text, text) from anon;
+revoke all on public.m24_reports from anon, authenticated;
