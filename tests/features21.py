@@ -126,6 +126,30 @@ async def main():
             ck('تعديل: يحمّل قيم الإعلان', await ev("LNR.id==='l_m1'&&document.getElementById('ln_to').value==='نفط الشمال'&&document.getElementById('ln_st').value==='3'"))
             await ev("S.me={guest:1,phone:'g1',name:'زائر'};window.__ask=0;window.ask=(m)=>{__ask++;return Promise.resolve(false)};tab='lnm';LNR=null;lnNew('d')");await u.wait_for_timeout(200)
             ck('الزائر: النشر يفتح شاشة الدخول', await ev("__ask>=1&&tab!=='lnp'"))
+            # --- Task 6: admin review and switch ---
+            await ev("""window.__c=[];window.__fail=0;window.__saves=0;schedPush=()=>{window.__saves++};const F=Date.now()+1e7;
+              S.me={phone:'07700000002',name:'مدير',role:'admin'};S.cfg={};SVV='l';
+              S.lna=[{id:'l_a1',k:'d',fa:'الرشاد',to:'نفط الشمال',hf:'07:00',ht:'',dy:[0,1,2,3,4],st:3,pr:0,ph:'07711111111',u:'07711111111',sh:1,ok:0,pd:1,rj:0,rr:'',ex:F,ts:5},
+                     {id:'l_a2',k:'s',fa:'القلعة',to:'المصرف',hf:'08:00',ht:'',dy:[0,1,2,3,4],st:0,pr:0,ph:'07722222222',u:'07722222222',sh:0,ok:0,pd:1,rj:0,rr:'',ex:F,ts:4},
+                     {id:'l_a3',k:'s',fa:'عرفة',to:'جامعة',hf:'08:00',ht:'',dy:[0],st:0,pr:0,ph:'07733333333',u:'07733333333',sh:1,ok:1,pd:0,rj:0,rr:'',ex:F,ts:3}];
+              sb={rpc:async(n,a)=>{__c.push([n,a]);if(window.__fail)return {data:null,error:{message:window.__fail}};return {data:n==='ln_admin'?S.lna:null,error:null}}};0""")
+            ck('شريط الخدمات: قسم خطوط مع عدّاد المعلّق', await ev("(()=>{const h=svSeg();return h.includes('خطوط')&&h.includes('(2)')})()"))
+            ck('اللوحة: زر التشغيل والإعلانات بأرقامها للإدارة', await ev("(()=>{const h=lnAdm();return h.includes('تشغيل قسم الخطوط')&&h.includes('نفط الشمال')&&h.includes('07722222222')})()"))
+            await ev("window.prompt=()=>'';lnAdmSet('l_a1','rj')")
+            ck('رفض بلا سبب: لا يستدعي', await ev("!__c.some(c=>c[0]==='ln_review')&&S.lna[0].pd===1"))
+            await ev("window.__fail='forbidden';lnAdmSet('l_a1','ok')");await u.wait_for_timeout(200)
+            ck('فشل السيرفر: لا يغيّر الحالة المحلية', await ev("S.lna[0].ok===0&&S.lna[0].pd===1"))
+            await ev("window.__fail=0;__c.length=0;lnAdmSet('l_a1','ok')");await u.wait_for_timeout(200)
+            ck('قبول: يستدعي ln_review ويحدّث الحالة', await ev("(()=>{const c=__c.find(x=>x[0]==='ln_review');return !!c&&c[1].p_post==='l_a1'&&c[1].p_act==='ok'&&S.lna[0].ok===1&&S.lna[0].pd===0})()"))
+            await ev("window.prompt=()=>'بيانات ناقصة';__c.length=0;lnAdmSet('l_a2','rj')");await u.wait_for_timeout(200)
+            ck('رفض بسبب: يستدعي ln_review مع السبب', await ev("(()=>{const c=__c.find(x=>x[0]==='ln_review');return !!c&&c[1].p_act==='rj'&&c[1].p_reason==='بيانات ناقصة'&&S.lna[1].rj===1&&S.lna[1].rr==='بيانات ناقصة'})()"))
+            ck('العدّاد بعد المراجعة: صفر', await ev("!svSeg().includes('(')||!/خطوط \\(/.test(svSeg())"))
+            await ev("S.cfg={};lnFlag()")
+            ck('مفتاح القسم: يقلب cfg.lines ويحفظ', await ev("S.cfg.lines===1&&lnOn()&&__saves>=1"))
+            await ev("lnFlag()")
+            ck('مفتاح القسم: يرجع يطفيه', await ev("!S.cfg.lines"))
+            await ev("S.me.role='cs';lnFlag()")
+            ck('غير الأدمن (cs) ما يقلب المفتاح ولا يشوف الزر', await ev("!S.cfg.lines&&!lnAdm().includes('تشغيل قسم الخطوط')"))
         except Exception:
             ck('سيناريو الخطوط', False, traceback.format_exc()[-600:])
         ck('ما في أخطاء JS', not ERR, ERR[:3])
