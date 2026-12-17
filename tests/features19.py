@@ -134,6 +134,32 @@ async def main():
             ck('dlvSet بخطأ: رسالة مفهومة', await ev("(document.querySelector('.tst')||{}).textContent.includes('تغيّرت حالة الطلب')"))
             await ev("S.cfg={};S.me.role='user';tab='set';draw()")
             ck('المفتاح مطفي: ما يظهر خيار المزود', await ev("!document.getElementById('app').innerText.includes('كمزود توصيل')"))
+            # --- Task 7: admin review and feature switch ---
+            await ev("""window.__saves=0;schedPush=()=>{window.__saves++};window.prompt=()=>'الصور غير واضحة';
+              S.me={phone:'07700000000',name:'مدير',role:'admin'};S.cfg={};
+              S.dlp=[{id:'0771',n:'مياه الصفاء',ks:['water'],ar:['القلعة'],pr:[{k:'water',n:'جالون',p:1500}],ok:0,pd:1,rj:0,on:0,ts:5},
+                     {id:'0772',n:'غاز الأمل',ks:['gas'],ar:['القلعة'],pr:[{k:'gas',n:'جيم',p:7000}],ok:1,pd:0,rj:0,on:1,ts:9},
+                     {id:'0773',n:'فاضي',ks:['water'],ar:[],pr:[],ok:0,pd:1,rj:0,on:0,ts:7}];0""")
+            ck('الأدمن: يشوف قائمة المزودين والمعلّق أولاً وزر التشغيل', await ev("(()=>{const h=dlvAdm();const i1=h.indexOf('مياه الصفاء'),i2=h.indexOf('غاز الأمل');return i1>-1&&i2>i1&&h.includes('تشغيل قسم التوصيل')&&h.includes(\"dlvAdmSet('0771','ok')\")&&h.includes(\"dlvAdmSet('0772','sus')\")})()"))
+            ck('مستخدم عادي: لا قائمة ولا زر', await ev("(()=>{const r=S.me.role;S.me.role='user';const h=dlvAdm();S.me.role=r;return h===''})()"))
+            ck('خدمة العملاء (cs): يشوف القائمة بدون زر التشغيل', await ev("(()=>{const r=S.me.role;S.me.role='cs';const h=dlvAdm();S.me.role=r;return h.includes('مياه الصفاء')&&!h.includes('قسم التوصيل')})()"))
+            ck('شريط الخدمات يحوي قسم التوصيل', await ev("svSeg().includes('توصيل')"))
+            await ev("dlvAdmSet('0771','ok')")
+            ck('اعتماد: ok=1, pd=0, rj=0', await ev("(()=>{const p=S.dlp[0];return p.ok===1&&p.pd===0&&p.rj===0&&__saves>=1})()"))
+            await ev("dlvAdmSet('0773','ok')")
+            ck('اعتماد بلا منتجات أو مناطق: مرفوض', await ev("S.dlp[2].ok===0&&(document.querySelector('.tst')||{}).textContent.includes('منتج')"))
+            await ev("dlvAdmSet('0773','rj')")
+            ck('رفض: rj=1 مع السبب وإغلاق on', await ev("(()=>{const p=S.dlp[2];return p.rj===1&&p.ok===0&&p.pd===0&&p.on===0&&p.rr==='الصور غير واضحة'})()"))
+            await ev("window.prompt=()=>'';dlvAdmSet('0771','rj')")
+            ck('رفض بلا سبب: ما يتغيّر شي', await ev("S.dlp[0].ok===1&&S.dlp[0].rj===0"))
+            await ev("dlvAdmSet('0772','sus')")
+            ck('إيقاف: ok=0 وon=0 وسبب', await ev("(()=>{const p=S.dlp[1];return p.ok===0&&p.on===0&&p.rj===1&&p.rr.includes('إيقاف')})()"))
+            await ev("S.cfg={};dlvFlag()")
+            ck('مفتاح القسم: يقلب cfg.dlv ويحفظ', await ev("S.cfg.dlv===1&&dlvOn()&&__saves>=1"))
+            await ev("dlvFlag()")
+            ck('مفتاح القسم: يرجع يطفيه', await ev("!S.cfg.dlv"))
+            await ev("S.me.role='user';dlvFlag()")
+            ck('غير الأدمن ما يقدر يقلب المفتاح', await ev("!S.cfg.dlv"))
         except Exception:
             ck('سيناريو التوصيل', False, traceback.format_exc()[-600:])
         ck('ما في أخطاء JS', not ERR, ERR[:3])
