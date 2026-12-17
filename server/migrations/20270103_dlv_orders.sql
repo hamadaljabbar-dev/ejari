@@ -1,4 +1,4 @@
--- Delivery orders (water RO and gas), phase 1. DRAFT: not applied to production until approved.
+-- Delivery orders (water RO and gas), phase 1. Applied to production (dlv_orders); anon execute revoked on the RPCs.
 -- dlv_orders: one row per order. Read by the customer (u), the provider (pv) and staff. Nobody writes directly: orders are created by
 --   dlv_order, and moved by dlv_status / dlv_cancel / dlv_rate (all SECURITY DEFINER). Prices and names come from the provider's row,
 --   never from the client; totals are computed here. Payment is on delivery.
@@ -123,3 +123,5 @@ revoke all on function public.dlv_rate(text, int, text) from public;
 grant execute on function public.dlv_status(text, text) to authenticated;
 grant execute on function public.dlv_cancel(text) to authenticated;
 grant execute on function public.dlv_rate(text, int, text) to authenticated;
+
+revoke execute on function public.dlv_order(text, jsonb, text, text, numeric, numeric, text), public.dlv_status(text, text), public.dlv_cancel(text), public.dlv_rate(text, int, text) from anon;

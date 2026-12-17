@@ -1,4 +1,4 @@
--- Delivery providers (water RO and gas), phase 1. DRAFT: not applied to production until approved.
+-- Delivery providers (water RO and gas), phase 1. Applied to production (dlv_providers).
 -- dlv_providers (id = the provider's phone). Approved rows (ok = 1) are public so customers can browse; owners see their own row.
 --   dlv_clean: validates and bounds every field a provider can send.
 --   dlv_prov_guard: a provider creates only their own row; approval (ok/pd/rj/rr), rating (rt) and job counters (jobs) are server-owned.
