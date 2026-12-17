@@ -64,3 +64,62 @@ begin
 end $f$;
 revoke all on function public.dlv_order(text, jsonb, text, text, numeric, numeric, text) from public;
 grant execute on function public.dlv_order(text, jsonb, text, text, numeric, numeric, text) to authenticated;
+
+-- dlv_status: the provider moves their own order forward. Allowed: new>acc, new>rej, acc>way, acc>rej, way>done. Anything else is refused.
+-- The customer is notified ('dls', t = new status). A delivered order counts toward the provider's jobs.
+create or replace function public.dlv_status(p_order text, p_status text)
+returns void language plpgsql security definer set search_path to 'public' as $f$
+declare me text := public.my_phone(); o public.dlv_orders%rowtype; ts bigint := (extract(epoch from now()) * 1000)::bigint;
+begin
+  if me is null then raise exception 'login_required'; end if;
+  select * into o from public.dlv_orders where id = p_order for update;
+  if not found or o.data->>'pv' is distinct from me then raise exception 'not_found'; end if;
+  if not ((o.data->>'st', p_status) in (('new','acc'), ('new','rej'), ('acc','way'), ('acc','rej'), ('way','done'))) then raise exception 'bad_transition'; end if;
+  perform set_config('ejari.rpc', '1', true);
+  update public.dlv_orders set data = data || jsonb_build_object('st', p_status, 'sts', ts), updated_at = now() where id = o.id;
+  if p_status = 'done' then
+    update public.dlv_providers set data = data || jsonb_build_object('jobs', coalesce(public.ji(data->'jobs'), 0) + 1) where id = me;
+  end if;
+  insert into public.notifs(id, data) values (gen_random_uuid()::text, jsonb_build_object('k', 'dls', 'to', o.data->>'u', 'from', 'support', 'pid', o.id, 't', p_status, 'ts', ts));
+  perform set_config('ejari.rpc', '', true);
+end $f$;
+
+-- dlv_cancel: the customer cancels their own order while it is new or accepted. The provider is notified.
+create or replace function public.dlv_cancel(p_order text)
+returns void language plpgsql security definer set search_path to 'public' as $f$
+declare me text := public.my_phone(); o public.dlv_orders%rowtype; ts bigint := (extract(epoch from now()) * 1000)::bigint;
+begin
+  if me is null then raise exception 'login_required'; end if;
+  select * into o from public.dlv_orders where id = p_order for update;
+  if not found or o.data->>'u' is distinct from me then raise exception 'not_found'; end if;
+  if o.data->>'st' not in ('new', 'acc') then raise exception 'bad_transition'; end if;
+  perform set_config('ejari.rpc', '1', true);
+  update public.dlv_orders set data = data || jsonb_build_object('st', 'cx', 'sts', ts), updated_at = now() where id = o.id;
+  insert into public.notifs(id, data) values (gen_random_uuid()::text, jsonb_build_object('k', 'dls', 'to', o.data->>'pv', 'from', 'support', 'pid', o.id, 't', 'cx', 'ts', ts));
+  perform set_config('ejari.rpc', '', true);
+end $f$;
+
+-- dlv_rate: the customer rates a delivered order once, 1..5 stars. Feeds the provider's rt {n: count, s: sum}.
+create or replace function public.dlv_rate(p_order text, p_stars int, p_note text default '')
+returns void language plpgsql security definer set search_path to 'public' as $f$
+declare me text := public.my_phone(); o public.dlv_orders%rowtype;
+begin
+  if me is null then raise exception 'login_required'; end if;
+  if p_stars is null or p_stars not between 1 and 5 then raise exception 'bad_stars'; end if;
+  select * into o from public.dlv_orders where id = p_order for update;
+  if not found or o.data->>'u' is distinct from me then raise exception 'not_found'; end if;
+  if o.data->>'st' <> 'done' then raise exception 'not_done'; end if;
+  if o.data ? 'rt' then raise exception 'already_rated'; end if;
+  perform set_config('ejari.rpc', '1', true);
+  update public.dlv_orders set data = data || jsonb_build_object('rt', p_stars, 'rn', left(trim(coalesce(p_note, '')), 200)), updated_at = now() where id = o.id;
+  update public.dlv_providers set data = data || jsonb_build_object('rt', jsonb_build_object(
+    'n', coalesce(public.ji(data->'rt'->'n'), 0) + 1, 's', coalesce(public.ji(data->'rt'->'s'), 0) + p_stars)) where id = o.data->>'pv';
+  perform set_config('ejari.rpc', '', true);
+end $f$;
+
+revoke all on function public.dlv_status(text, text) from public;
+revoke all on function public.dlv_cancel(text) from public;
+revoke all on function public.dlv_rate(text, int, text) from public;
+grant execute on function public.dlv_status(text, text) to authenticated;
+grant execute on function public.dlv_cancel(text) to authenticated;
+grant execute on function public.dlv_rate(text, int, text) to authenticated;

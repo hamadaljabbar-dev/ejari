@@ -146,5 +146,65 @@ await as('authenticated', U, async () => {
 }); n += 2;
 await as('anon', '', async () => { await assert.rejects(db.query("select public.dlv_order('x','[]','a','',null,null,'cid-anon-0001')"), /permission denied/); }); n++;
 
+// ---- status, cancel, rating ----
+const call = (phone, fn, ...args) => as('authenticated', phone, async () => { const ph = args.map((_, i) => '$' + (i + 1)).join(','); await db.query(`select public.${fn}(${ph})`, args); });
+const st = async id => (await orders()).find(r => r.id === id).data;
+const dls = async () => (await db.query("select data from public.notifs where data->>'k' = 'dls' order by (data->>'ts')::bigint, id")).rows.map(r => r.data);
+const mk = (cid, q = 1) => order(U, C, [{ i: 0, q }], { cid });
+
+// who may change a status, and which jumps are allowed
+await refused('stranger provider changes order', () => call(V, 'dlv_status', oid, 'acc'));
+await refused('customer cannot change status', () => call(U, 'dlv_status', oid, 'acc'));
+await refused('new to done skips steps', () => call(C, 'dlv_status', oid, 'done'));
+await refused('new to way skips steps', () => call(C, 'dlv_status', oid, 'way'));
+await refused('unknown status', () => call(C, 'dlv_status', oid, 'zzz'));
+await refused('unknown order', () => call(C, 'dlv_status', 'no-such-order', 'acc'));
+eq((await st(oid)).st, 'new', 'refused changes leave the order untouched');
+eq((await dls()).length, 0, 'no dls notification yet');
+await call(C, 'dlv_status', oid, 'acc');
+eq((await st(oid)).st, 'acc', 'new to acc');
+let ns = await dls();
+eq([ns.length, ns[0].to, ns[0].pid, ns[0].t], [1, U, oid, 'acc'], 'dls goes to the customer with the new status');
+await refused('acc to done skips way', () => call(C, 'dlv_status', oid, 'done'));
+await call(C, 'dlv_status', oid, 'way');
+await call(C, 'dlv_status', oid, 'done');
+eq((await st(oid)).st, 'done', 'way to done');
+await refused('done to acc goes backwards', () => call(C, 'dlv_status', oid, 'acc'));
+await refused('done to rej', () => call(C, 'dlv_status', oid, 'rej'));
+eq((await row(C)).jobs, 1, 'provider jobs counter counts the delivered order');
+
+// reject paths and cancel rules
+const o2 = await mk('cid-rej-0001'); await call(C, 'dlv_status', o2, 'rej'); eq((await st(o2)).st, 'rej', 'new to rej');
+const o3 = await mk('cid-rej-0002'); await call(C, 'dlv_status', o3, 'acc'); await call(C, 'dlv_status', o3, 'rej'); eq((await st(o3)).st, 'rej', 'acc to rej');
+const o4 = await mk('cid-rej-0003'); await call(C, 'dlv_status', o4, 'acc'); await call(C, 'dlv_status', o4, 'way');
+await refused('way to rej', () => call(C, 'dlv_status', o4, 'rej'));
+const o5 = await mk('cid-can-0001'); await call(U, 'dlv_cancel', o5); eq((await st(o5)).st, 'cx', 'customer cancels new');
+ns = await dls(); eq(ns[ns.length - 1].to, C, 'cancel notifies the provider');
+const o6 = await mk('cid-can-0002'); await call(C, 'dlv_status', o6, 'acc'); await call(U, 'dlv_cancel', o6); eq((await st(o6)).st, 'cx', 'customer cancels acc');
+await refused('cancel on the way', () => call(U, 'dlv_cancel', o4));
+await refused('cancel when done', () => call(U, 'dlv_cancel', oid));
+await refused('cancel an already cancelled order', () => call(U, 'dlv_cancel', o5));
+const o7 = await mk('cid-can-0003');
+await refused('provider cannot cancel as customer', () => call(C, 'dlv_cancel', o7));
+await refused('stranger cannot cancel', () => call(V, 'dlv_cancel', o4));
+await refused('cancelled order cannot move', () => call(C, 'dlv_status', o5, 'acc'));
+
+// rating: customer only, after done, once, 1..5, and it feeds the provider's rating
+await refused('rate before done', () => call(U, 'dlv_rate', o4, 5, ''));
+for (const bad of [0, 6, -1]) await refused('stars ' + bad, () => call(U, 'dlv_rate', oid, bad, ''));
+await refused('provider cannot rate own order', () => call(C, 'dlv_rate', oid, 5, ''));
+await refused('stranger cannot rate', () => call(V, 'dlv_rate', oid, 5, ''));
+await call(U, 'dlv_rate', oid, 4, 'ممتاز'.repeat(100));
+let r = await st(oid);
+eq([r.rt, r.rn.length <= 200], [4, true], 'rating stored on the order with a capped note');
+eq((await row(C)).rt, { n: 1, s: 4 }, 'provider rating updated');
+await refused('rate twice', () => call(U, 'dlv_rate', oid, 1, ''));
+eq((await row(C)).rt, { n: 1, s: 4 }, 'second rating changed nothing');
+await call(C, 'dlv_status', o4, 'done'); await call(U, 'dlv_rate', o4, 5);
+eq([(await row(C)).rt, (await row(C)).jobs], [{ n: 2, s: 9 }, 2], 'two ratings add up');
+await as('authenticated', U, async () => { await assert.rejects(db.query("update public.dlv_orders set data = data || '{\"st\":\"done\"}'"), /permission denied|row-level security/); }); n++;
+await as('anon', '', async () => { await assert.rejects(db.query("select public.dlv_status('x','acc')"), /permission denied/); await assert.rejects(db.query("select public.dlv_cancel('x')"), /permission denied/); await assert.rejects(db.query("select public.dlv_rate('x',5,'')"), /permission denied/); }); n += 3;
+
+
 await db.close();
 console.log(`${n}/${n}`);

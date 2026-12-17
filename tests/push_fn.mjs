@@ -4,7 +4,7 @@ import { runInNewContext } from 'node:vm';
 import { readFileSync } from 'node:fs';
 
 let handler, offline = false;
-const sent = [];
+const sent = [], full = [];
 const rows = ['', 'tech/'].map(app => ({ sub: { app, endpoint: app || 'user' } }));
 const db = {
   from(table) {
@@ -25,7 +25,7 @@ const webpush = {
   importVapidKeys: async () => ({}),
   exportApplicationServerKey: async () => 'mock',
   ApplicationServer: { new: async () => ({
-    subscribe: ({ endpoint }) => ({ pushTextMessage: async msg => sent.push([endpoint, JSON.parse(msg).url]) })
+    subscribe: ({ endpoint }) => ({ pushTextMessage: async msg => { const m = JSON.parse(msg); sent.push([endpoint, m.url]); full.push(m); } })
   }) }
 };
 const code = readFileSync(new URL('../server/push/index.ts', import.meta.url), 'utf8');
@@ -33,13 +33,24 @@ runInNewContext(stripTypeScriptTypes(code.replace(/^import .*$/gm, '')), {
   Response, webpush, createClient: () => db,
   Deno: { env: { get: () => '' }, serve: fn => { handler = fn; } }
 });
-const call = (k, hook = 'local') => handler(new Request('https://example.invalid', {
-  method: 'POST', headers: { 'x-hook': hook }, body: JSON.stringify({ k, to: 'recipient' })
+const call = (k, hook = 'local', extra = {}) => handler(new Request('https://example.invalid', {
+  method: 'POST', headers: { 'x-hook': hook }, body: JSON.stringify({ k, to: 'recipient', ...extra })
 }));
 assert.equal((await call('svo', '')).status, 403);
 assert.equal((await call('svo')).status, 200);
 assert.equal((await call('svm')).status, 200);
 assert.deepEqual(sent, [['tech/', 'tech/?a=offers'], ['user', '?a=inbox']]);
+// delivery: a new order goes to the provider, status changes to the customer; main app only, never the technicians app
+sent.length = 0; full.length = 0;
+assert.equal((await call('dlo', 'local', { t: '4000', pid: 'o1' })).status, 200);
+assert.deepEqual(sent, [['user', '?a=dlvp']]);
+assert.match(full[0].title, /توصيل/); assert.match(full[0].body, /4,000|4000/);
+sent.length = 0; full.length = 0;
+for (const [t, re] of [['acc', /قبل/], ['way', /بالطريق/], ['done', /وصل/], ['rej', /اعتذر/], ['cx', /ألغ/]]) {
+  assert.equal((await call('dls', 'local', { t, pid: 'o1' })).status, 200);
+  assert.match(full.at(-1).body, re, 'dls body for ' + t);
+}
+assert.ok(full.every(m => /توصيل/.test(m.title) && m.url === '?a=dlv'));
 offline = true;
 assert.equal((await call('svm')).status, 500);
-console.log('5/5');
+console.log('5/5 + delivery');
