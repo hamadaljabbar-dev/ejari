@@ -27,7 +27,7 @@ const db = {
 };
 const src = readFileSync(new URL('../server/ai/index.ts', import.meta.url), 'utf8');
 runInNewContext(stripTypeScriptTypes(src.replace(/^import .*$/gm, '')), {
-  Response, createClient: () => db,
+  Response, createClient: () => db, crypto, TextEncoder, AbortSignal, setTimeout: (fn) => fn(),
   Deno: { env: { get: () => 'mock' }, serve: fn => { handler = fn; } },
   fetch: async () => { calls++; return Response.json({ content: [{ text: 'ok' }] }); }
 });

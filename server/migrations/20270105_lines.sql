@@ -5,6 +5,9 @@
 create table if not exists public.ln_posts (id text primary key, data jsonb not null);
 create table if not exists public.ln_priv (id text primary key, u text not null, ph text not null);
 create table if not exists public.ln_req (id text primary key, post text not null, rq text not null, dpost text not null, st text not null default 'w', ts bigint not null, unique (post, rq));
+create index if not exists ln_priv_u on public.ln_priv (u);
+create index if not exists ln_req_rq_ts on public.ln_req (rq, ts desc);
+create index if not exists ln_posts_ex on public.ln_posts (((data->>'ex')::bigint));
 alter table public.ln_posts enable row level security;
 alter table public.ln_priv enable row level security;
 alter table public.ln_req enable row level security;

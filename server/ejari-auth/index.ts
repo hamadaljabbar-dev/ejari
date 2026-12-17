@@ -145,7 +145,7 @@ async function tsOk(token: string, ip: string): Promise<boolean> {
   try {
     const f = new URLSearchParams({ secret: TS_SECRET, response: token });
     if (ip) f.set("remoteip", ip);
-    const r = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: f });
+    const r = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: f, signal: AbortSignal.timeout(5000) });
     const j = await r.json();
     return !!j.success;
   } catch (_) { return false; }
