@@ -34,7 +34,7 @@ async def main():
             ck('lnLive: معتمد وغير منتهٍ فقط', await ev("lnLive({ok:1,ex:Date.now()+1e6})&&!lnLive({ok:0,ex:Date.now()+1e6})&&!lnLive({ok:1,ex:Date.now()-1})&&!lnLive({ok:1})"))
             ck('lnDays: أحد-خميس', await ev("lnDays([0,1,2,3,4])==='الأحد - الخميس'"))
             ck('lnDays: السبت-الخميس', await ev("lnDays([6,0,1,2,3,4])==='السبت - الخميس'"))
-            ck('lnDays: أيام متفرقة', await ev("lnDays([2,0])==='الأحد، الثلاثاء'"))
+            ck('lnDays: أيام متفرقة', await ev("lnDays([2,0])==='الأحد / الثلاثاء'"))
             ck('lnDays: كل يوم', await ev("lnDays([0,1,2,3,4,5,6])==='كل يوم'"))
             await ev("""window.PL=[{id:'a',k:'d',ok:1,ex:Date.now()+1e6,fa:'الرشاد',to:'نفط الشمال',ts:1},
               {id:'b',k:'s',ok:1,ex:Date.now()+1e6,fa:'القلعة',to:'التربية',ts:3},

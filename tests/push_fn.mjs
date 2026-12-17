@@ -56,6 +56,16 @@ sent.length = 0; full.length = 0;
 assert.equal((await call('m24h', 'local', { pid: 'm_abc' })).status, 200);
 assert.deepEqual(sent, [['user', '?a=m24r']]);
 assert.match(full[0].title, /مكانك/); assert.match(full[0].body, /مسكّر|مراجعة/);
+// commute lines: a phone request goes to the seeker, the answer goes to the driver; main app only
+sent.length = 0; full.length = 0;
+assert.equal((await call('lnq', 'local', { pid: 'q_abc' })).status, 200);
+assert.deepEqual(sent, [['user', '?a=lnm']]);
+assert.match(full[0].title, /طلب رقم/); assert.match(full[0].body, /وافق|ارفض/);
+for (const [t, re] of [['y', /وافق/], ['n', /اعتذر/]]) {
+  assert.equal((await call('lna', 'local', { t, pid: 'q_abc' })).status, 200);
+  assert.match(full.at(-1).body, re, 'lna body for ' + t);
+}
+assert.ok(full.slice(1).every(m => m.url === '?a=ln'));
 offline = true;
 assert.equal((await call('svm')).status, 500);
-console.log('5/5 + delivery + m24');
+console.log('5/5 + delivery + m24 + lines');
