@@ -1,4 +1,4 @@
--- 24h cards: WhatsApp (wa), up to 3 photos (im, own media hosts only) and a delivery flag (dv). Not applied to production.
+-- 24h cards: WhatsApp (wa), up to 3 photos (im, own media hosts only) and a delivery flag (dv). Applied to production.
 -- m24_clean: wa ('07xxxxxxxxx' or ''), dv (0/1), im (at most 3 https URLs from media.ejari.site or the project's public media storage).
 -- m24_guard: changing the photos sends an approved place back to review (like name, category, phone and location); wa and dv edit freely.
 

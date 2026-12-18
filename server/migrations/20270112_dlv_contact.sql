@@ -1,4 +1,4 @@
--- Delivery orders carry the customer's name, phone, optional second phone and exact GPS point. Not applied to production.
+-- Delivery orders carry the customer's name, phone, optional second phone and exact GPS point. Applied to production.
 -- dlv_order: new trailing parameters p_name, p_ph, p_ph2 (default ''); for water/gas/oil the name (2-40), phone (07xxxxxxxxx) and a GPS point
 --   inside Iraq are required (bad_name, bad_phone, bad_loc); the order stores cn, cp, cp2 and gps=1. Groceries are unchanged. The old 7-argument function is dropped.
 
