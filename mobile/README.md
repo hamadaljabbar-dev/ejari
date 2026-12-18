@@ -1,4 +1,4 @@
-# إيجاري iOS (Capacitor)
+# اجرلي iOS (Capacitor)
 يحتاج جهاز Mac + Xcode (أو Codemagic).
 1. `bash ../scripts/build.sh`
 2. `cd mobile && npm install && npx cap sync ios && npx cap open ios`

@@ -1,5 +1,5 @@
 import os
-"""Full end-to-end test of the three EJARI apps (user / admin / cs) against a shared mock backend.
+"""Full end-to-end test of the three AJERLI apps (user / admin / cs) against a shared mock backend.
 Usage: python3 e2e.py <dist_dir> <port>"""
 import asyncio, subprocess, sys, time, json, traceback
 from _browser import CHROME
@@ -125,13 +125,13 @@ async def main():
             await u.fill('#otp', code); await u.click('button:has-text("إنشاء الحساب")'); await W(u, 2000)
             ck('auth', 'التسجيل بالـOTP ينجح', await me(u) == U1, await me(u))
             wl = await u.evaluate(f"(S.chats['{U1}']||[]).filter(m=>m.f==='a').map(m=>m.t)")
-            ck('welcome', 'رسالة الترحيب توصل لصندوق خدمة العملاء', any('إدارة إيجاري' in t for t in wl), wl)
+            ck('welcome', 'رسالة الترحيب توصل لصندوق خدمة العملاء', any('إدارة اجرلي' in t for t in wl), wl)
             wn = await u.evaluate(f"S.nt.filter(n=>n.to==='{U1}'&&n.k==='s').length")
             ck('welcome', 'إشعار الترحيب يظهر', wn >= 1, wn)
             ck('welcome', 'عدّاد غير المقروء يشتغل', await u.evaluate("unread()>0"), await u.evaluate("unread()"))
             # welcome appears in the inbox UI
             await u.evaluate("go('chat')"); await W(u, 600)
-            ck('welcome', 'الترحيب ظاهر بشاشة الدعم', 'إدارة إيجاري' in await u.inner_text('#cb'))
+            ck('welcome', 'الترحيب ظاهر بشاشة الدعم', 'إدارة اجرلي' in await u.inner_text('#cb'))
             # existing number can't sign up again
             await logout(u)
             await u.evaluate("goLogin();LGM='up';SU={};draw()"); await W(u, 300)
@@ -174,7 +174,7 @@ async def main():
             await a.evaluate("tab='aset';AGO['الموظفين']=1;AGO['رسالة الترحيب للمستخدم الجديد']=1;AGO['إرسال تنبيه للمستخدمين']=1;draw()"); await W(a, 600)
             await a.fill('#sn', 'سارة'); await a.fill('#sp', CS); await a.fill('#spw', '432100'); await a.click('text=إنشاء الحساب'); await W(a, 1500)
             ck('admin', 'إنشاء حساب موظف خدمة عملاء', await db(a, f"(D.tables.profiles.find(r=>r.phone==='{CS}')||{{data:{{}}}}).data.role") == 'cs')
-            await a.fill('#wel', 'أهلاً وسهلاً بيك بإيجاري — نص مخصص من الإدارة'); await a.click('button:has-text("حفظ") >> nth=0')
+            await a.fill('#wel', 'أهلاً وسهلاً بيك باجرلي — نص مخصص من الإدارة'); await a.click('button:has-text("حفظ") >> nth=0')
             await a.evaluate("saveWel()"); await W(a, 1500)
             ck('admin', 'حفظ نص الترحيب من لوحة المدير', 'نص مخصص' in str(await db(a, "D.tables.settings[0].data.cfg.welcome")), await db(a, "D.tables.settings[0].data.cfg.welcome"))
             await a.fill('#an_t', 'عروض العيد'); await a.fill('#an_b', 'خصم على النشر هذا الأسبوع')

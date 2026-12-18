@@ -28,7 +28,7 @@ async def main():
         t=await page('tech/')
         try:
             lt=await t.evaluate("document.body.innerText")
-            ck('تطبيق الفنيين: شاشة الدخول باسم الفنيين وبدون «دخول كضيف»', 'إيجاري للفنيين' in lt and 'الدخول كضيف' not in lt and 'دخول' in lt, lt[:200])
+            ck('تطبيق الفنيين: شاشة الدخول باسم الفنيين وبدون «دخول كضيف»', 'اجرلي للفنيين' in lt and 'الدخول كضيف' not in lt and 'دخول' in lt, lt[:200])
             ck('تطبيق الفنيين يعرف نفسه (APP=tech) وما يعرض شاشة التشويق', await t.evaluate("APP==='tech'&&TECH===true&&!ADMINAPP&&!tzLive()"))
             await t.evaluate("window.pull=async()=>0;window.pullSoon=()=>{};S.me={phone:'07712345678',name:'فني',role:'user'};S.tc=[];LG=false;draw()");await t.wait_for_timeout(500)
             ck('فني جديد: نموذج التسجيل بدون شريط سفلي وفيه 14 تخصصاً', await t.evaluate("document.querySelector('h1').innerText.includes('سجّل كفني')&&document.querySelectorAll('.tcks button').length===14&&$('nav').innerHTML===''"))

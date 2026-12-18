@@ -1,4 +1,4 @@
-"""Exercise EJARI sign-in with an anonymous cache that cannot see the member."""
+"""Exercise AJERLI sign-in with an anonymous cache that cannot see the member."""
 import asyncio
 from pathlib import Path
 import sys

@@ -9,19 +9,21 @@ os.makedirs(OUT + '/icons'); os.makedirs(OUT + '/admin'); os.makedirs(OUT + '/cs
 
 NAVY, GOLD, GOLD2 = (11, 20, 42), (255, 210, 31), (255, 179, 0)
 APPS = {
-    'app':   dict(dir='',       APP='user',  T='إيجاري',          title='إيجاري | EJARI',          full='إيجاري - عقارات كركوك', desc='منصة العقارات في كركوك: بيوت وشقق ومحلات ومخازن ومزارع وأراضٍ للإيجار والبيع.'),
-    'admin': dict(dir='admin/', APP='admin', T='إدارة إيجاري',    title='إيجاري | الإدارة',        full='إيجاري - الإدارة',      desc='لوحة إدارة تطبيق إيجاري.'),
-    'tech':  dict(dir='tech/',  APP='tech',  T='إيجاري للفنيين', title='إيجاري | الفنيون',      full='إيجاري - للفنيين',       desc='تطبيق الفنيين: استلم طلبات الصيانة (كهرباء، صبغ، إنترنت...) الأقرب لك.'),
-    'cs':    dict(dir='cs/',    APP='cs',    T='دعم إيجاري',      title='إيجاري | خدمة العملاء',   full='إيجاري - خدمة العملاء', desc='تطبيق موظفي خدمة العملاء في إيجاري.'),
+    'app':   dict(dir='',       APP='user',  T='اجرلي',          title='اجرلي | AJERLI',          full='اجرلي - عقارات كركوك', desc='منصة العقارات في كركوك: بيوت وشقق ومحلات ومخازن ومزارع وأراضٍ للإيجار والبيع.'),
+    'admin': dict(dir='admin/', APP='admin', T='إدارة اجرلي',    title='اجرلي | الإدارة',        full='اجرلي - الإدارة',      desc='لوحة إدارة تطبيق اجرلي.'),
+    'tech':  dict(dir='tech/',  APP='tech',  T='اجرلي للفنيين', title='اجرلي | الفنيون',      full='اجرلي - للفنيين',       desc='تطبيق الفنيين: استلم طلبات الصيانة (كهرباء، صبغ، إنترنت...) الأقرب لك.'),
+    'cs':    dict(dir='cs/',    APP='cs',    T='دعم اجرلي',      title='اجرلي | خدمة العملاء',   full='اجرلي - خدمة العملاء', desc='تطبيق موظفي خدمة العملاء في اجرلي.'),
 }
 
 # ---------- icons (drawn at 4x then scaled down for smooth edges)
 def glyph(dr, kind, cx, cy, u, col, w):
     L = lambda pts: dr.line(pts, fill=col, width=w, joint='curve')
     dot = lambda x, y: dr.ellipse([x - w / 2, y - w / 2, x + w / 2, y + w / 2], fill=col)
-    if kind == 'app':      # house
-        pts = [(cx - 9*u, cy - 1*u), (cx, cy - 9*u), (cx + 9*u, cy - 1*u), (cx + 9*u, cy + 9*u), (cx + 3*u, cy + 9*u), (cx + 3*u, cy + 3*u), (cx - 3*u, cy + 3*u), (cx - 3*u, cy + 9*u), (cx - 9*u, cy + 9*u), (cx - 9*u, cy - 1*u)]
-        L(pts); [dot(*q) for q in pts]
+    if kind == 'app':      # open door in a leaning frame (brand mark)
+        fr = [(cx - 8*u, cy + 10*u), (cx - 4*u, cy - 10*u), (cx + 8*u, cy - 10*u), (cx + 4*u, cy + 10*u), (cx - 8*u, cy + 10*u)]
+        L(fr); [dot(*q) for q in fr]
+        leaf = [(cx - 2*u, cy + 10*u), (cx + 0.5*u, cy - 6*u), (cx + 4*u, cy - 6*u), (cx + 1.5*u, cy + 10*u)]
+        dr.polygon(leaf, fill=col)
     elif kind == 'admin':  # shield + tick
         pts = [(cx, cy - 10*u), (cx + 8*u, cy - 7*u), (cx + 8*u, cy - 1*u), (cx + 6*u, cy + 5*u), (cx, cy + 10*u), (cx - 6*u, cy + 5*u), (cx - 8*u, cy - 1*u), (cx - 8*u, cy - 7*u), (cx, cy - 10*u)]
         L(pts); [dot(*q) for q in pts]
@@ -86,7 +88,7 @@ for k in APPS:
 # ---------- pages + manifests
 for k, a in APPS.items():
     P = '../' if a['dir'] else ''
-    h = src.replace("const APP='user'", f"const APP='{a['APP']}'", 1).replace('<title>إيجاري | EJARI</title>', f"<title>{a['title']}</title>", 1)
+    h = src.replace("const APP='user'", f"const APP='{a['APP']}'", 1).replace('<title>اجرلي | AJERLI</title>', f"<title>{a['title']}</title>", 1)
     splash_block = ''.join(
         f'<link rel="apple-touch-startup-image" media="(device-width: {dw}px) and (device-height: {dh}px) and (-webkit-device-pixel-ratio: {r}) and (orientation: portrait)" href="{P}icons/splash-{k}-{w}x{h}.png">'
         for (w,h,dw,dh,r) in SPLASHES)
@@ -116,7 +118,7 @@ for asset in ('mediabunny-1.66.8.js', 'mediabunny-LICENSE.txt', 'mediabunny-SOUR
 shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vendor', 'supabase-2.45.4.js'), OUT + '/vendor/supabase.js')
 
 # ---------- business contact (static, so Meta/Google reviewers and crawlers can read it without JavaScript)
-BIZ = dict(legal='MOK', name='إيجاري', name_en='EJARI', addr='كركوك، شارع المحافظة، العراق', addr_en='Al-Muhafaza Street, Kirkuk, Iraq',
+BIZ = dict(legal='MOK', name='اجرلي', name_en='AJERLI', addr='كركوك، شارع المحافظة، العراق', addr_en='Al-Muhafaza Street, Kirkuk, Iraq',
            tel='+9647723419060', tel_show='0772 341 9060', email='support@ejari.site')
 CONTACT = ('<h2>معلومات التواصل</h2><p><b>' + BIZ['legal'] + '</b>، الشركة المالكة والمشغّلة لمنصة ' + BIZ['name'] + ' (' + BIZ['name_en'] + ')<br>العنوان: ' + BIZ['addr']
            + '<br>الهاتف: <a href="tel:' + BIZ['tel'] + '" dir="ltr">' + BIZ['tel_show'] + '</a><br>البريد الإلكتروني: <a href="mailto:'
@@ -125,58 +127,58 @@ _ld = json.dumps({'@context': 'https://schema.org', '@type': 'Organization', 'na
                   'url': 'https://ejari.site/', 'logo': 'https://ejari.site/icons/app-512.png', 'email': BIZ['email'], 'telephone': BIZ['tel'],
                   'address': {'@type': 'PostalAddress', 'streetAddress': 'Al-Muhafaza Street', 'addressLocality': 'Kirkuk', 'addressCountry': 'IQ'}},
                  ensure_ascii=False)
-open(f'{OUT}/about.html', 'w', encoding='utf-8').write('''<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>من نحن واتصل بنا | إيجاري</title><link rel="icon" href="icons/app-32.png">
-<meta name="description" content="إيجاري (EJARI): منصة عقارات كركوك، تملكها وتشغّلها شركة MOK. العنوان: كركوك، شارع المحافظة. الهاتف: 0772 341 9060. البريد: support@ejari.site">
+open(f'{OUT}/about.html', 'w', encoding='utf-8').write('''<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>من نحن واتصل بنا | اجرلي</title><link rel="icon" href="icons/app-32.png">
+<meta name="description" content="اجرلي (AJERLI): منصة عقارات كركوك، تملكها وتشغّلها شركة MOK. العنوان: كركوك، شارع المحافظة. الهاتف: 0772 341 9060. البريد: support@ejari.site">
 <script type="application/ld+json">''' + _ld + '''</script>
 <style>body{margin:0;background:#F5F5F2;color:#111;font-family:Tahoma,system-ui,sans-serif;line-height:1.9}main{max-width:720px;margin:auto;padding:20px}h1{background:#F2CC00;color:#111;display:inline-block;padding:2px 12px;border-radius:8px}h2{color:#111;font-size:18px;margin-top:26px;border-right:5px solid #F2CC00;padding-right:10px}a{color:#111;font-weight:700}.m{color:#666;font-size:13px}.en{direction:ltr;text-align:left;background:#fff;border-radius:10px;padding:4px 14px;margin-top:28px}</style></head><body><main>
 <h1>من نحن</h1>
-<p><b>إيجاري (EJARI)</b> منصة عقارات تملكها وتشغّلها شركة <b>MOK</b> من كركوك لإيجار وبيع البيوت والشقق والمحلات والمخازن والأراضي، وبيها كذلك السيارات والوظائف وخدمات الصيانة والنقل. تشتغل كتطبيق على أندرويد وآيفون ومن المتصفح.</p>
+<p><b>اجرلي (AJERLI)</b> منصة عقارات تملكها وتشغّلها شركة <b>MOK</b> من كركوك لإيجار وبيع البيوت والشقق والمحلات والمخازن والأراضي، وبيها كذلك السيارات والوظائف وخدمات الصيانة والنقل. تشتغل كتطبيق على أندرويد وآيفون ومن المتصفح.</p>
 ''' + CONTACT + '''
-<div class="en"><h2 style="border-right:0;border-left:5px solid #F2CC00;padding-left:10px">About EJARI</h2><p><b>EJARI</b> is a real-estate platform owned and operated by <b>MOK</b>, Kirkuk, Iraq, for renting and selling homes, apartments, shops, warehouses and land, with cars, jobs and home services.<br><b>Address:</b> ''' + BIZ['addr_en'] + '''<br><b>Phone:</b> <a href="tel:''' + BIZ['tel'] + '''">+964 772 341 9060</a><br><b>Email:</b> <a href="mailto:''' + BIZ['email'] + '''">''' + BIZ['email'] + '''</a></p></div>
-<p class="m"><a href="./">← رجوع لإيجاري</a> · <a href="privacy.html">سياسة الخصوصية</a> · <a href="terms.html">شروط الاستخدام</a> · <a href="delete-account.html">حذف الحساب</a></p></main></body></html>''')
+<div class="en"><h2 style="border-right:0;border-left:5px solid #F2CC00;padding-left:10px">About AJERLI</h2><p><b>AJERLI</b> is a real-estate platform owned and operated by <b>MOK</b>, Kirkuk, Iraq, for renting and selling homes, apartments, shops, warehouses and land, with cars, jobs and home services.<br><b>Address:</b> ''' + BIZ['addr_en'] + '''<br><b>Phone:</b> <a href="tel:''' + BIZ['tel'] + '''">+964 772 341 9060</a><br><b>Email:</b> <a href="mailto:''' + BIZ['email'] + '''">''' + BIZ['email'] + '''</a></p></div>
+<p class="m"><a href="./">← رجوع لاجرلي</a> · <a href="privacy.html">سياسة الخصوصية</a> · <a href="terms.html">شروط الاستخدام</a> · <a href="delete-account.html">حذف الحساب</a></p></main></body></html>''')
 
 # ---------- privacy page
-open(f'{OUT}/privacy.html', 'w', encoding='utf-8').write('''<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>سياسة الخصوصية | إيجاري</title><link rel="icon" href="icons/app-32.png">
+open(f'{OUT}/privacy.html', 'w', encoding='utf-8').write('''<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>سياسة الخصوصية | اجرلي</title><link rel="icon" href="icons/app-32.png">
 <style>body{margin:0;background:#F5F5F2;color:#111;font-family:Tahoma,system-ui,sans-serif;line-height:1.9}main{max-width:720px;margin:auto;padding:20px}h1{background:#F2CC00;color:#111;display:inline-block;padding:2px 12px;border-radius:8px}h2{color:#111;font-size:18px;margin-top:26px;border-right:5px solid #F2CC00;padding-right:10px}a{color:#111;font-weight:700}.m{color:#666;font-size:13px}</style></head><body><main>
 <h1>سياسة الخصوصية</h1><p class="m">آخر تحديث: ''' + __import__('datetime').date.today().isoformat() + '''</p>
-<p>توضح هذه الصفحة شنو البيانات اللي يجمعها تطبيق إيجاري وشلون نستخدمها.</p>
+<p>توضح هذه الصفحة شنو البيانات اللي يجمعها تطبيق اجرلي وشلون نستخدمها.</p>
 <h2>البيانات اللي نجمعها</h2><ul><li>رقم الهاتف والاسم واسم المستخدم وصورة الحساب (اختيارية).</li><li>الإعلانات اللي تنشرها: الصور والفيديو والوصف والسعر وموقع العقار على الخريطة.</li><li>الرسائل ويا المعلنين وويا خدمة العملاء، والتقييمات والمفضلة والمتابعات.</li><li>موقعك الحالي، فقط إذا ضغطت "موقعي" ووافقت، ويُستخدم لحساب المسافة ولا يُحفظ.</li><li>عند تقديم طلب على عقار "عائلة خاصة": اسمك وعدد أفراد عائلتك وفئة راتبك ومكان عملك ورقم موبايلك. هذي البيانات تظهر فقط لصاحب ذلك العقار ولخدمة العملاء، وتگدر تسحب طلبك بأي وقت.</li><li>عند التقديم على وظيفة بقسم وظّفني: اسمك ورقمك والسيرة الذاتية اللي ترفعها. تظهر فقط لصاحب الوظيفة، وتنحذف ملفات السيرة تلقائياً بعد انتهاء الوظيفة بأسبوع.</li><li>عند تفعيل تنبيه سيارة: مواصفات السيارة اللي تطلبها حتى نرسل لك إشعاراً إذا نزلت سيارة مطابقة.</li><li>عند طلب خدمة صيانة أو نقل: الخدمات المطلوبة وموقعك على الخريطة وعنوانك ورقم هاتفك. تظهر لخدمة العملاء، ويمكن مشاركتها مع الفني اللي ينفذ الطلب.</li></ul>
 <h2>شلون نستخدمها</h2><ul><li>لعرض إعلانك للناس وتمكينهم من التواصل وياك.</li><li>لمراجعة الإعلانات من خدمة العملاء قبل نشرها.</li><li>للرد على استفساراتك وحل المشاكل.</li></ul><p>ما نبيع بياناتك لأي جهة.</p>
 <h2>اللي يشوفه الناس</h2><p>عنوان الإعلان وصوره وسعره ورقم الهاتف اللي تكتبه بالإعلان واسمك بصفحتك الشخصية تكون ظاهرة لكل مستخدمي التطبيق.</p>
 <h2>حذف حسابك</h2><p>تگدر تحذف حسابك وإعلاناتك ورسائلك من: حسابي ← الإعدادات ← حذف حسابي. أو بدون التطبيق من صفحة <a href="delete-account.html">حذف الحساب</a>.</p>
 <h2>تواصل ويانا</h2><p>لأي سؤال عن خصوصيتك تواصل ويا خدمة العملاء من داخل التطبيق، أو راسلنا على <a href="mailto:support@ejari.site">support@ejari.site</a>.</p>
 ''' + CONTACT + '''
-<p class="m"><a href="./">← رجوع لإيجاري</a> · <a href="about.html">من نحن</a></p></main></body></html>''')
+<p class="m"><a href="./">← رجوع لاجرلي</a> · <a href="about.html">من نحن</a></p></main></body></html>''')
 
 # ---------- terms page
-open(f'{OUT}/terms.html', 'w', encoding='utf-8').write('''<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>شروط الاستخدام | إيجاري</title><link rel="icon" href="icons/app-32.png">
+open(f'{OUT}/terms.html', 'w', encoding='utf-8').write('''<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>شروط الاستخدام | اجرلي</title><link rel="icon" href="icons/app-32.png">
 <style>body{margin:0;background:#F5F5F2;color:#111;font-family:Tahoma,system-ui,sans-serif;line-height:1.9}main{max-width:720px;margin:auto;padding:20px}h1{background:#F2CC00;color:#111;display:inline-block;padding:2px 12px;border-radius:8px}h2{color:#111;font-size:18px;margin-top:26px;border-right:5px solid #F2CC00;padding-right:10px}a{color:#111;font-weight:700}.m{color:#666;font-size:13px}</style></head><body><main>
 <h1>شروط الاستخدام</h1><p class="m">آخر تحديث: ''' + __import__('datetime').date.today().isoformat() + '''</p>
-<p>إيجاري منصة تربط المؤجرين والباحثين عن العقارات. باستخدامك التطبيق توافق على الشروط التالية.</p>
+<p>اجرلي منصة تربط المؤجرين والباحثين عن العقارات. باستخدامك التطبيق توافق على الشروط التالية.</p>
 <h2>الإعلانات</h2><ul><li>تلتزم بأن معلومات إعلانك (النوع والسعر والموقع والصور) صحيحة وتخص عقاراً تملكه أو مخوّل بعرضه.</li><li>كل إعلان يراجعه فريقنا قبل النشر، وللفريق حق رفضه أو إخفاءه إذا خالف الشروط أو وصلت عنه بلاغات.</li><li>ممنوع الإعلانات الوهمية أو المكررة أو المضللة.</li></ul>
-<h2>التعامل بين المستخدمين</h2><ul><li>إيجاري وسيط لعرض العقارات والتواصل، ولسنا طرفاً بعقد الإيجار أو البيع بين المؤجر والمستأجر.</li><li>نوصي بمعاينة العقار والتحقق من الأوراق قبل أي دفعة.</li><li>ممنوع الإساءة أو المضايقة أو مشاركة بيانات الآخرين بدون إذنهم.</li></ul>
+<h2>التعامل بين المستخدمين</h2><ul><li>اجرلي وسيط لعرض العقارات والتواصل، ولسنا طرفاً بعقد الإيجار أو البيع بين المؤجر والمستأجر.</li><li>نوصي بمعاينة العقار والتحقق من الأوراق قبل أي دفعة.</li><li>ممنوع الإساءة أو المضايقة أو مشاركة بيانات الآخرين بدون إذنهم.</li></ul>
 <h2>العائلة الخاصة</h2><p>بيانات المتقدمين تُستخدم فقط لاختيار المستأجر، ولا يجوز استخدامها لغرض آخر أو مشاركتها مع جهات ثانية.</p>
 <h2>خدمات الصيانة والنقل</h2><p>الطلبات تُحوَّل لفنيين أو شركاء تنفيذ، وتتفق على الأجور مباشرة قبل بدء العمل.</p>
 <h2>الإيقاف</h2><p>نحتفظ بحق إيقاف الحسابات المخالفة. وتگدر تحذف حسابك بأي وقت من حسابي ← الإعدادات.</p>
 <h2>تواصل ويانا</h2><p>لأي استفسار تواصل ويا خدمة العملاء من داخل التطبيق، أو راسلنا على <a href="mailto:support@ejari.site">support@ejari.site</a>.</p>
 ''' + CONTACT + '''
-<p class="m"><a href="./">← رجوع لإيجاري</a> · <a href="privacy.html">سياسة الخصوصية</a> · <a href="about.html">من نحن</a></p></main></body></html>''')
+<p class="m"><a href="./">← رجوع لاجرلي</a> · <a href="privacy.html">سياسة الخصوصية</a> · <a href="about.html">من نحن</a></p></main></body></html>''')
 
 # ---------- account deletion page (Google Play "Data deletion" URL: must work without installing the app)
-open(f'{OUT}/delete-account.html', 'w', encoding='utf-8').write('''<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>حذف الحساب | إيجاري</title><link rel="icon" href="icons/app-32.png">
+open(f'{OUT}/delete-account.html', 'w', encoding='utf-8').write('''<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>حذف الحساب | اجرلي</title><link rel="icon" href="icons/app-32.png">
 <style>body{margin:0;background:#F5F5F2;color:#111;font-family:Tahoma,system-ui,sans-serif;line-height:1.9}main{max-width:720px;margin:auto;padding:20px}h1{background:#F2CC00;color:#111;display:inline-block;padding:2px 12px;border-radius:8px}h2{color:#111;font-size:18px;margin-top:26px;border-right:5px solid #F2CC00;padding-right:10px}a{color:#111;font-weight:700}.m{color:#666;font-size:13px}.en{direction:ltr;text-align:left;background:#fff;border-radius:10px;padding:4px 14px;margin-top:28px}</style></head><body><main>
-<h1>حذف حسابك من إيجاري</h1>
-<h2>من داخل التطبيق (فوري)</h2><ol><li>افتح تطبيق إيجاري وسجّل دخول.</li><li>روح إلى: حسابي ← الإعدادات ← <b>حذف حسابي</b>.</li><li>أكّد الحذف. ينحذف حسابك فوراً.</li></ol>
+<h1>حذف حسابك من اجرلي</h1>
+<h2>من داخل التطبيق (فوري)</h2><ol><li>افتح تطبيق اجرلي وسجّل دخول.</li><li>روح إلى: حسابي ← الإعدادات ← <b>حذف حسابي</b>.</li><li>أكّد الحذف. ينحذف حسابك فوراً.</li></ol>
 <h2>بدون التطبيق</h2><p>راسلنا على <a href="mailto:support@ejari.site?subject=%D8%B7%D9%84%D8%A8%20%D8%AD%D8%B0%D9%81%20%D8%AD%D8%B3%D8%A7%D8%A8">support@ejari.site</a> من نفس رقم الهاتف أو اذكره بالرسالة، بعنوان «طلب حذف حساب». نتحقق إن الحساب إلك وننفذ الطلب خلال 30 يوم كحد أقصى.</p>
 <h2>شنو ينحذف</h2><ul><li>الحساب: الاسم ورقم الهاتف واسم المستخدم وصورة الحساب.</li><li>إعلاناتك وصورها وفيديوهاتها.</li><li>رسائلك، والمفضلة، والمتابعات، وطلبات "العائلة الخاصة" وطلبات الصيانة والنقل.</li></ul>
 <h2>شنو ممكن يبقى</h2><p>سجلات الدفع (إن وجدت) نحتفظ بيها للمدة اللي يفرضها القانون فقط، وبعدها تنحذف. ما نحتفظ بأي بيانات ثانية بعد الحذف.</p>
-<div class="en"><h2 style="border-right:0;border-left:5px solid #F2CC00;padding-left:10px">Delete your EJARI account</h2><p><b>In the app:</b> Account → Settings → Delete my account → confirm. Deletion is immediate.<br><b>Without the app:</b> email <a href="mailto:support@ejari.site">support@ejari.site</a> with the subject "Account deletion" and your phone number. We verify ownership and delete within 30 days.<br><b>Deleted:</b> profile (name, phone, username, photo), listings and media, messages, favourites, follows, applications and service requests.<br><b>Kept:</b> payment records only, for the period required by law.</p></div>
+<div class="en"><h2 style="border-right:0;border-left:5px solid #F2CC00;padding-left:10px">Delete your AJERLI account</h2><p><b>In the app:</b> Account → Settings → Delete my account → confirm. Deletion is immediate.<br><b>Without the app:</b> email <a href="mailto:support@ejari.site">support@ejari.site</a> with the subject "Account deletion" and your phone number. We verify ownership and delete within 30 days.<br><b>Deleted:</b> profile (name, phone, username, photo), listings and media, messages, favourites, follows, applications and service requests.<br><b>Kept:</b> payment records only, for the period required by law.</p></div>
 ''' + CONTACT + '''
-<p class="m"><a href="./">← رجوع لإيجاري</a> · <a href="privacy.html">سياسة الخصوصية</a> · <a href="terms.html">شروط الاستخدام</a> · <a href="about.html">من نحن</a></p></main></body></html>''')
+<p class="m"><a href="./">← رجوع لاجرلي</a> · <a href="privacy.html">سياسة الخصوصية</a> · <a href="terms.html">شروط الاستخدام</a> · <a href="about.html">من نحن</a></p></main></body></html>''')
 
 # ---------- service worker
 files = ['./', './index.html', './manifest.json', './vendor/supabase.js', './icons/app-192.png', './icons/app-180.png']  # essentials only: everything else is cached when first used (keeps updates fast on slow networks)
-open(f'{OUT}/sw.js', 'w', encoding='utf-8').write('''/* EJARI service worker: works offline, pages update on the next open */
+open(f'{OUT}/sw.js', 'w', encoding='utf-8').write('''/* AJERLI service worker: works offline, pages update on the next open */
 const V='ejari-''' + VER + '''';
 const CORE=''' + json.dumps(files) + ''';
 const IMGC='ejari-img',IMGMAX=150;
@@ -192,8 +194,8 @@ self.addEventListener('push',e=>{let d={};try{d=e.data?e.data.json():{}}catch(_)
    // The web platform has no independent sound control for vibration-only alerts.
    if(!p.s&&!p.v)o.silent=true;
    else{o.silent=false;o.vibrate=p.v?[180,80,180,100,420,300,250]:[]}}
-  try{return await self.registration.showNotification(d.title||'إيجاري',o)}
-  catch(err){if(err.name!=='TypeError')throw err;delete o.vibrate;delete o.requireInteraction;return self.registration.showNotification(d.title||'إيجاري',o)}})())});
+  try{return await self.registration.showNotification(d.title||'اجرلي',o)}
+  catch(err){if(err.name!=='TypeError')throw err;delete o.vibrate;delete o.requireInteraction;return self.registration.showNotification(d.title||'اجرلي',o)}})())});
 self.addEventListener('notificationclick',e=>{e.notification.close();const scope=new URL('./',self.location.href).href,u=new URL((e.notification.data&&e.notification.data.url)||'',scope).href,base=u.split('?')[0];
  e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>{const c=cs.find(c=>c.url.split('?')[0]===base);if(c)return c.navigate(u).then(w=>(w||c).focus()).catch(()=>c.focus());return self.clients.openWindow(u)}))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&k!=='ejari-prefs'&&k!==IMGC).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
@@ -204,7 +206,7 @@ self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;c
  e.respondWith(caches.match(r).then(m=>{const net=fetch(r).then(res=>{if(res.ok||res.type==='opaque'){const c=res.clone();caches.open(V).then(x=>x.put(r,c))}return res}).catch(()=>m);return m||net}))});
 ''')
 
-open(f'{OUT}/README.txt', 'w', encoding='utf-8').write('''إيجاري - نسخة التثبيت على الموبايل (PWA) v''' + VER + '''
+open(f'{OUT}/README.txt', 'w', encoding='utf-8').write('''اجرلي - نسخة التثبيت على الموبايل (PWA) v''' + VER + '''
 
 المجلد:
   index.html        تطبيق المستخدمين (الرابط الرئيسي)

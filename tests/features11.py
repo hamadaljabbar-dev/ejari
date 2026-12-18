@@ -52,7 +52,7 @@ async def main():
                 q=await c2.new_page();q.on('pageerror',lambda e:ERR.append(str(e)))
                 await q.goto(B);await q.wait_for_timeout(700);await q.evaluate("localStorage.setItem('ejari_ob','1');localStorage.setItem('ejari_tour2','1')");await q.reload();await q.wait_for_timeout(11000)
                 h=await q.evaluate("($('sht')||{}).innerHTML||''")
-                ck(f'الآيفون ({name}): تطلع شاشة التثبيت وحدها', 'ثبّت إيجاري' in h and all(w in h for w in want), h[:200])
+                ck(f'الآيفون ({name}): تطلع شاشة التثبيت وحدها', 'ثبّت اجرلي' in h and all(w in h for w in want), h[:200])
                 await q.evaluate("closeSheet(1)");await q.reload();await q.wait_for_timeout(11000)
                 ck(f'الآيفون ({name}): ما تتكرر بنفس الأسبوع', not await q.evaluate("!!$('sht')"))
                 await c2.close()
@@ -73,7 +73,7 @@ async def main():
                     await q.evaluate("[...$('sht').querySelectorAll('button')].find(b=>b.innerText.includes('نزّل التطبيق')).click()");await q.wait_for_timeout(300)
                     ck('أندرويد: زر «نزّل التطبيق» يفتح نافذة التثبيت', await q.evaluate("__p===1"))
                     await q.evaluate("closeSheet(1);S.cfg.teaser={on:1,start:new Date(Date.now()-864e5).toISOString(),end:new Date(Date.now()+864e5).toISOString()};S.me={phone:'g',guest:1,role:'guest'};DIP=null;andSheet()");await q.wait_for_timeout(300)
-                    ck('بوضع نزلني: شاشة التنزيل ما بيها اسم إيجاري', 'إيجاري' not in await q.evaluate("$('sht').innerText"))
+                    ck('بوضع نزلني: شاشة التنزيل ما بيها اسم اجرلي', 'اجرلي' not in await q.evaluate("$('sht').innerText"))
                 await c2.close()
         except Exception:
             traceback.print_exc();ck('exception android',0)
