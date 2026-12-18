@@ -74,6 +74,25 @@ for k in APPS:
     for sz, mode, name in [(32, 'any', f'{k}-32'), (192, 'any', f'{k}-192'), (512, 'any', f'{k}-512'), (512, 'maskable', f'{k}-maskable-512'), (180, 'apple', f'{k}-180')]:
         icon(k, sz, mode).save(f'{OUT}/icons/{name}.png')
 
+# ---------- brand art: social preview (1200x630) and the river illustration used on the first screen
+_BR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'brand')
+_tg = Image.open(os.path.join(_BR, 'Ajerli-Tagline.png')).convert('RGBA'); _tg = _tg.crop(_tg.getbbox())
+_tp = _tg.load()   # the guide's lime -> the app's yellow
+for _y in range(_tg.height):
+    for _x in range(_tg.width):
+        _r, _g, _bb, _a = _tp[_x, _y]
+        if _a and _g > 200 and _bb < 120 and _r > 150: _tp[_x, _y] = (242, 204, 0, _a)
+_og = Image.new('RGB', (1200, 630), (18, 18, 18)); _h = 470; _tg = _tg.resize((round(_tg.width * _h / _tg.height), _h), Image.LANCZOS)
+_og.paste(_tg, ((1200 - _tg.width) // 2, (630 - _h) // 2), _tg); _og.save(f'{OUT}/icons/og.png', optimize=True)
+_rv = Image.open(os.path.join(_BR, 'social', 'Ajerli-River.png')).convert('RGBA').crop((70, 400, 1000, 1200))
+_px = _rv.load()
+for _y in range(_rv.height):
+    for _x in range(_rv.width):
+        _r, _g, _bb, _a = _px[_x, _y]; _d = abs(_r - 201) + abs(_g - 249) + abs(_bb - 12)
+        if _d < 60: _px[_x, _y] = (_r, _g, _bb, 0)
+        elif _d < 140: _px[_x, _y] = (_r, _g, _bb, int(255 * (_d - 60) / 80))
+_rv = _rv.resize((620, round(620 * _rv.height / _rv.width)), Image.LANCZOS); _rv.save(f'{OUT}/icons/hero-river.webp', quality=82, method=6)
+
 # ---------- iOS splash / startup images (prevents a blank flash on launch)
 SPLASHES = [
     (1290,2796,430,932,3),(1179,2556,393,852,3),(1284,2778,428,926,3),
@@ -84,9 +103,7 @@ for k in APPS:
     base = Image.open(f'{OUT}/icons/{k}-512.png').convert('RGBA')
     for (w,h,dw,dh,r) in SPLASHES:
         cv = Image.new('RGB', (w,h)); d = ImageDraw.Draw(cv)
-        for y in range(h):
-            t = y/h; c = tuple(int(NAVY[i]*(1-t)+(16,28,56)[i]*t) for i in range(3))
-            d.line([(0,y),(w,y)], fill=c)
+        d.rectangle([0,0,w,h], fill=(18,18,18))
         ls = int(min(w,h)*0.34); lg = base.resize((ls,ls), Image.LANCZOS)
         cv.paste(lg, ((w-ls)//2, (h-ls)//2 - int(h*0.03)), lg)
         cv.save(f'{OUT}/icons/splash-{k}-{w}x{h}.png')
@@ -104,7 +121,7 @@ for k, a in APPS.items():
     open(f"{OUT}/{a['dir']}index.html", 'w', encoding='utf-8').write(h)
     m = dict(id=f"/{a['dir']}", name=a['full'], short_name=a['T'], description=a['desc'], lang='ar', dir='rtl',
              start_url='./', scope='./', display='standalone', orientation='portrait',
-             background_color='#F5F5F2', theme_color='#F2CC00', categories=['lifestyle', 'business'] if k == 'app' else ['business', 'productivity'],
+             background_color='#121212', theme_color='#F2CC00', categories=['lifestyle', 'business'] if k == 'app' else ['business', 'productivity'],
              icons=[{'src': f'{P}icons/{k}-192.png', 'sizes': '192x192', 'type': 'image/png', 'purpose': 'any'},
                     {'src': f'{P}icons/{k}-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any'},
                     {'src': f'{P}icons/{k}-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}])

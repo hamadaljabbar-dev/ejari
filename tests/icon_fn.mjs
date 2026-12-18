@@ -8,9 +8,9 @@ const mock = (rows, imgOk = true, throwIt = false) => { globalThis.fetch = async
 
 mock([{ icons: { a192: OK + 'a.png', m512: OK + 'm.png' } }]);
 let r = await serveIcon(fallback, 'app-192.png');
-ck('configured icon is served', (await r.text()) === 'PNGDATA' && r.headers.get('Content-Type') === 'image/png');
+ck('configured icon is ignored: brand icon is always the static file', (await r.text()) === 'static');
 r = await serveIcon(fallback, 'app-maskable-512.png');
-ck('maskable maps to m512', (await r.text()) === 'PNGDATA');
+ck('maskable is static too', (await r.text()) === 'static');
 r = await serveIcon(fallback, 'app-512.png');
 ck('size not configured falls back to the static file', (await r.text()) === 'static');
 mock([{ icons: null }]);
