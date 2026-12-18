@@ -18,6 +18,7 @@ create function public.is_service() returns boolean language sql stable as $$ se
 grant usage on schema public to anon, authenticated, service_role;`);
 await db.exec("create table public.notifs (id text primary key, data jsonb not null)");
 await db.exec(sql('20270105_lines.sql'));
+await db.exec(sql('20270110_lines_v2.sql'));
 
 async function as(role, phone, fn, staff = false) {
   await db.query("select set_config('test.phone', $1, false), set_config('test.staff', $2, false)", [phone || '', staff ? '1' : '']);
@@ -26,23 +27,25 @@ async function as(role, phone, fn, staff = false) {
 }
 const call = (phone, fn, args = [], staff = false, role = 'authenticated') =>
   as(role, phone, () => db.query(`select public.${fn}(${args.map((_, i) => '$' + (i + 1)).join(',')}) r`, args), staff);
+const PAY = o => JSON.stringify({ ph: '07700000001', la: 35.4, lo: 44.3, ...o });
 const err = async (...a) => { try { await call(...a); return null; } catch (e) { return String(e.message); } };
-const save = (phone, p) => call(phone, 'ln_save', [JSON.stringify(p)]);
+const save = (phone, p) => call(phone, 'ln_save', [JSON.stringify({ ph: phone, la: 35.46, lo: 44.39, ...p })]);
 const pub = async id => (await db.query('select data from public.ln_posts where id = $1', [id])).rows[0]?.data;
 const priv = async id => (await db.query('select u, ph from public.ln_priv where id = $1', [id])).rows[0];
 const setPost = (id, patch) => db.query("update public.ln_posts set data = data || $2::jsonb where id = $1", [id, JSON.stringify(patch)]);
-const D = (o = {}) => ({ id: 'l_drv1', k: 'd', fa: 'الرشاد', to: 'شركة نفط الشمال', hf: '07:00', ht: '15:00', dy: [0, 1, 2, 3, 4], st: 3, pr: 50000, ph: '07700000099', ...o });
+const D = (o = {}) => ({ id: 'l_drv1', k: 'd', fa: 'الرشاد', to: 'شركة نفط الشمال', hf: '07:00', ht: '15:00', dy: [0, 1, 2, 3, 4], st: 3, pr: 50000, ...o });
 const S = (o = {}) => ({ id: 'l_sek1', k: 's', fa: 'القلعة', to: 'مديرية التربية', hf: '07:30', ht: '', dy: [0, 1, 2, 3, 4], sh: 0, ...o });
 const A = '07711111111', B = '07722222222', C = '07733333333', ST = '07700000000';
 const approve = id => setPost(id, { ok: 1, pd: 0 });
 
 // save: server owns approval, expiry and the driver's phone
-await save(A, D({ ok: 1, pd: 0, ex: 1, ts: 1, rj: 1 }));
+await save(A, D({ ok: 0, pd: 1, ex: 1, ts: 1, rj: 1 }));
 let d = await pub('l_drv1');
-eq([d.ok, d.pd, d.rj, d.ph, d.k, d.st, d.pr], [0, 1, 0, A, 'd', 3, 50000], 'save forces review state and uses the caller phone for drivers');
+eq([d.ok, d.pd, d.rj, d.ph, d.k, d.st, d.pr], [1, 0, 0, A, 'd', 3, 50000], 'a new post goes live at once and the client cannot set server fields');
 ok(d.ex > Date.now() + 29 * 864e5 && d.ex < Date.now() + 31 * 864e5, 'expiry is about 30 days ahead');
-eq(await priv('l_drv1'), { u: A, ph: A }, 'owner and phone are stored privately');
-eq((await call(A, 'ln_save', [JSON.stringify(D())])).rows[0].r, 'l_drv1', 'save returns the id');
+eq(await priv('l_drv1'), { u: A, ph: A }, 'owner and the phone typed in the form are stored privately');
+eq([d.la, d.lo], [35.46, 44.39], 'the pickup point is stored on the public post');
+eq((await save(A, D())).rows[0].r, 'l_drv1', 'save returns the id');
 
 // seeker with hidden phone: public row never carries it, owner gets it through ln_mine
 await save(B, S());
@@ -55,17 +58,17 @@ eq([mine.length, mine[0].ph, mine[0].id], [1, B, 'l_sek1'], 'ln_mine returns own
 eq((await call(A, 'ln_mine')).rows.map(r => r.r.id), ['l_drv1'], 'ln_mine returns only own posts');
 
 // ownership, idempotency, limit
-ok(/forbidden/.test(await err(C, 'ln_save', [JSON.stringify(D())])), 'another user cannot overwrite a post id');
+ok(/forbidden/.test(await err(C, 'ln_save', [PAY(D())])), 'another user cannot overwrite a post id');
 await save(A, D()); await save(A, D());
 eq((await db.query("select count(*)::int c from public.ln_posts where id = 'l_drv1'")).rows[0].c, 1, 'same id twice is one post');
 await save(A, D({ id: 'l_drv2' })); await save(A, D({ id: 'l_drv3' }));
-ok(/limit/.test(await err(A, 'ln_save', [JSON.stringify(D({ id: 'l_drv4' }))])), 'fourth post is rejected');
-ok(/bad_id/.test(await err(C, 'ln_save', [JSON.stringify(D({ id: 'x1' }))])), 'bad id is rejected');
-ok(/login/.test(await err('', 'ln_save', [JSON.stringify(D({ id: 'l_zzz9' }))])), 'visitor cannot save');
+ok(/limit/.test(await err(A, 'ln_save', [PAY(D({ id: 'l_drv4' }))])), 'fourth post is rejected');
+ok(/bad_id/.test(await err(C, 'ln_save', [PAY(D({ id: 'x1' }))])), 'bad id is rejected');
+ok(/login/.test(await err('', 'ln_save', [PAY(D({ id: 'l_zzz9' }))])), 'visitor cannot save');
 
 // validation
 for (const [bad, why] of [[{ st: 0 }, 'seats 0'], [{ st: 9 }, 'seats 9'], [{ dy: [0, 7] }, 'day 7'], [{ dy: [] }, 'no days'], [{ hf: '25:00' }, 'hour 25'], [{ to: '  ' }, 'empty destination'], [{ fa: '' }, 'empty origin'], [{ pr: 2000000 }, 'price too high'], [{ k: 'x' }, 'bad kind'], [{ ht: '9:00' }, 'bad return time']]) {
-  ok(await err(C, 'ln_save', [JSON.stringify(D({ id: 'l_vv1x', ...bad }))]), 'rejects ' + why);
+  ok(await err(C, 'ln_save', [PAY(D({ id: 'l_vv1x', ...bad }))]), 'rejects ' + why);
 }
 eq(await pub('l_vv1x'), undefined, 'rejected posts are not stored');
 await save(C, D({ id: 'l_cc01', dy: [4, 0, 4, 2], ht: '' }));
@@ -75,19 +78,20 @@ eq((await pub('l_cc01')).dy, [0, 2, 4], 'days are deduplicated and sorted');
 await approve('l_sek1');
 await save(B, S({ sh: 1 }));
 d = await pub('l_sek1');
-eq([d.ok, d.sh], [1, 1], 'changing sh keeps the approval');
+eq([d.ok, d.sh], [1, 1], 'changing sh keeps the post live');
 await save(B, S({ sh: 1, to: 'مكان ثاني' }));
 d = await pub('l_sek1');
-eq([d.ok, d.pd], [0, 1], 'changing the route returns to review');
-await approve('l_sek1'); await save(B, S({ sh: 1, to: 'مكان ثاني', hf: '08:00' }));
-eq((await pub('l_sek1')).ok, 0, 'changing the time returns to review');
-ok(/forbidden|bad_kind/.test(await err(B, 'ln_save', [JSON.stringify(S({ k: 'd', st: 2 }))])), 'cannot change the kind of an existing post');
+eq([d.ok, d.pd, d.to], [1, 0, 'مكان ثاني'], 'editing the route keeps the post live (no review)');
+await save(B, S({ sh: 1, to: 'مكان ثاني', hf: '08:00' }));
+eq((await pub('l_sek1')).ok, 1, 'editing the time keeps the post live');
+ok(/forbidden|bad_kind/.test(await err(B, 'ln_save', [PAY(S({ k: 'd', st: 2 }))])), 'cannot change the kind of an existing post');
 
 // visibility: anon sees approved, unexpired posts only
 await approve('l_drv1'); await approve('l_cc01');
 await setPost('l_cc01', { ex: 1 });
-eq((await as('anon', '', () => db.query('select id from public.ln_posts order by id'))).rows.map(r => r.id), ['l_drv1'], 'anon sees approved and unexpired only');
-eq((await as('authenticated', B, () => db.query('select id from public.ln_posts order by id'))).rows.map(r => r.id), ['l_drv1'], 'owner does not read pending rows directly');
+eq((await as('anon', '', () => db.query('select id from public.ln_posts order by id'))).rows.map(r => r.id), ['l_drv1', 'l_drv2', 'l_drv3', 'l_sek1'], 'anon sees live and unexpired posts only');
+await setPost('l_drv3', { ok: 0, rj: 1 });
+eq((await as('authenticated', B, () => db.query('select id from public.ln_posts order by id'))).rows.map(r => r.id), ['l_drv1', 'l_drv2', 'l_sek1'], 'rejected posts are hidden from everyone but staff');
 eq((await as('authenticated', ST, () => db.query('select id from public.ln_posts order by id'), true)).rows.length, 5, 'staff sees every row');
 
 // closed tables and no direct writes
@@ -103,15 +107,15 @@ for (const role of ['anon', 'authenticated']) {
   e = null; try { await as(role, A, () => db.query("update public.ln_posts set data = '{}'")); } catch (x) { e = x.message; }
   ok(/permission denied/.test(e || ''), role + ' cannot update ln_posts');
 }
-ok((await err('', 'ln_save', [JSON.stringify(D({ id: 'l_an01' }))], false, 'anon')), 'anon cannot execute ln_save');
+ok((await err('', 'ln_save', [PAY(D({ id: 'l_an01' }))], false, 'anon')), 'anon cannot execute ln_save');
 
 // renew and delete
 await setPost('l_drv1', { ex: 1 });
 await call(A, 'ln_renew', ['l_drv1']);
 ok((await pub('l_drv1')).ex > Date.now() + 29 * 864e5, 'renew extends the expiry');
-await setPost('l_drv2', { ex: 1 });
+await setPost('l_drv2', { ex: 1, ok: 0, rj: 1 });
 await call(A, 'ln_renew', ['l_drv2']);
-eq((await pub('l_drv2')).ok, 0, 'renew does not approve an unapproved post');
+eq((await pub('l_drv2')).ok, 0, 'renew does not bring back a rejected post');
 ok(/forbidden/.test(await err(B, 'ln_renew', ['l_drv1'])), 'renew by another user is rejected');
 ok(/forbidden/.test(await err(B, 'ln_del', ['l_drv1'])), 'delete by another user is rejected');
 await call(A, 'ln_del', ['l_drv1']);
@@ -136,14 +140,15 @@ if (process.env.LN_PART2 !== '0') {
   ok(adm.some(x => x.id === 'l_sk100' && x.ph === SKR && x.u === SKR), 'staff list includes private phone and owner');
 
   // asking: needs an approved driver post, an approved seeker post with a hidden phone
-  ok(/not_found/.test(await err(DRV, 'ln_ask', ['l_sk100'])) || /not_driver/.test(await err(DRV, 'ln_ask', ['l_sk100'])), 'cannot ask before anything is approved');
-  for (const id of ['l_dr100', 'l_sk100', 'l_sk200', 'l_sk300']) await review(id, 'ok');
-  eq((await pub('l_dr100')).ok, 1, 'review ok approves');
-  ok(/not_driver/.test(await err(OTH, 'ln_ask', ['l_sk100'])), 'a driver whose post is not approved cannot ask');
+  await review('l_sk400', 'rj', 'مخالف');
+  eq((await pub('l_dr100')).ok, 1, 'posts are live without any review');
+  await review('l_dr100', 'rj', 'مؤقت'); await review('l_dr100', 'ok');
+  eq([(await pub('l_dr100')).ok, (await pub('l_dr100')).rj], [1, 0], 'staff can reject and reinstate a post');
+  ok(/not_driver/.test(await err(OTH, 'ln_ask', ['l_sk100'])), 'a driver whose post was rejected cannot ask');
   ok(/not_driver/.test(await err(SKR2, 'ln_ask', ['l_sk100'])), 'a non-driver cannot ask');
   ok(/shown/.test(await err(DRV, 'ln_ask', ['l_sk200'])), 'cannot ask for a phone that is already shown');
   ok(/not_found/.test(await err(DRV, 'ln_ask', ['l_dr100'])), 'cannot ask on a driver post');
-  ok(/not_found/.test(await err(DRV, 'ln_ask', ['l_sk400'])), 'cannot ask on an unapproved post');
+  ok(/not_found/.test(await err(DRV, 'ln_ask', ['l_sk400'])), 'cannot ask on a rejected post');
   ok(/own_post/.test(await err(DRV, 'ln_ask', ['l_sk300'])), 'cannot ask on own post');
   ok(/login/.test(await err('', 'ln_ask', ['l_sk100'])), 'visitor cannot ask');
 
@@ -196,6 +201,23 @@ if (process.env.LN_PART2 !== '0') {
   for (let i = 0; i < 8; i++) await db.query("insert into public.ln_req(id,post,rq,dpost,ts) values ($1,$2,$3,'l_dr100',$4)", ['q_fake' + i, 'l_fake' + i, DRV, Date.now()]);
   ok(/rate/.test(await err(DRV, 'ln_ask', ['l_sk400'])), 'more than 10 requests in 24 hours is rejected');
   ok(!(await err(OTH, 'ln_inbox')), 'inbox works for any signed-in user');
+  // v2: the contact number is typed in the form, the pickup point is required
+  const CAP = '07744449999', MYPH = '07911112222';
+  await save(CAP, D({ id: 'l_ph_own', ph: MYPH }));
+  d = await pub('l_ph_own');
+  eq([d.ph, (await priv('l_ph_own')).ph, (await priv('l_ph_own')).u], [MYPH, MYPH, CAP], 'a captain publishes the typed number, not the account number');
+  ok(!JSON.stringify(d).includes(CAP), 'the account number is not in the public post');
+  await save(CAP, S({ id: 'l_ph_sk', ph: MYPH, sh: 1 }));
+  eq((await call(OTH, 'ln_phone', ['l_ph_sk'])).rows[0].r, MYPH, 'a seeker with a shown number reveals the typed number');
+  for (const [bad, why] of [[{ ph: '123' }, 'short phone'], [{ ph: '' }, 'empty phone'], [{ la: null, lo: null }, 'no location'], [{ la: 51, lo: 44 }, 'location outside Iraq'], [{ la: 'x', lo: 'y' }, 'text location']]) {
+    ok(await err(CAP, 'ln_save', [JSON.stringify({ ...D({ id: 'l_bad_v2' }), ph: MYPH, la: 35.4, lo: 44.3, ...bad })]), 'rejects ' + why);
+  }
+  eq(await pub('l_bad_v2'), undefined, 'bad posts are not stored');
+  await review('l_ph_own', 'rj', 'مخالف');
+  await save(CAP, D({ id: 'l_ph_own', ph: MYPH, to: 'مكان آخر' }));
+  eq((await pub('l_ph_own')).ok, 0, 'editing a rejected post does not bring it back');
+  await save(CAP, D({ id: 'l_ph_own', ph: '07933334444' }));
+  eq([(await priv('l_ph_own')).ph, (await pub('l_ph_own')).ph], ['07933334444', '07933334444'], 'editing updates the contact number');
   for (const f of ['ln_review', 'ln_admin', 'ln_ask', 'ln_answer', 'ln_phone', 'ln_inbox']) {
     ok(!(await db.query(`select has_function_privilege('anon', p.oid, 'execute') x from pg_proc p where proname = '${f}'`)).rows[0].x, 'anon cannot execute ' + f);
   }
