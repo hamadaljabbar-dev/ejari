@@ -29,6 +29,8 @@ async def main():
             await ev("S.cfg={};S.me={phone:'07700000001',role:'user'};0")
             ck('lnOn: مخفي افتراضياً', await ev("lnOn()===false"))
             await ev("S.cfg.lines=1;0")
+            ck('okRow: منشور خط بوجهة عربية يقبل (ln_posts)', await ev("okRow({id:'l_x1',data:{k:'s',fa:'رحيم آوا',to:'واسطي',ph:'07701112233',la:35.4,lo:44.3}},'ln_posts')===true"))
+            ck('okRow: بقية الجداول لسا تمنع to غير آمن', await ev("okRow({id:'n_1',data:{to:'<b>x</b>'}},'notifs')===false"))
             ck('lnOn: يظهر لما المفتاح شغال', await ev("lnOn()===true"))
             await ev("S.cfg={};S.me={phone:'07700000002',role:'admin'};0")
             ck('lnOn: الأدمن يشوفه دائماً', await ev("lnOn()===true"))
@@ -59,8 +61,8 @@ async def main():
                     {id:'l_s1',k:'s',fa:'القلعة',to:'مصرف الرافدين',hf:'08:00',ht:'',dy:[0,1,2,3,4],st:0,pr:0,ph:'',sh:0,ok:1,ex:F,ts:6},
                     {id:'l_s2',k:'s',fa:'الواسطي',to:'جامعة كركوك',hf:'08:00',ht:'',dy:[0,1,2,3,4],st:0,pr:0,ph:'',sh:1,ok:1,ex:F,ts:3},
                     {id:'l_s3',k:'s',fa:'تسعين',to:'مستشفى آزادي',hf:'08:00',ht:'',dy:[0,1,2,3,4],st:0,pr:0,ph:'',sh:0,ok:1,ex:F,ts:2}];
-              S.lnr=[{id:'q_1',post:'l_s3',dpost:'l_d1',st:'y',ts:1,role:'out',d:S.ln[5]}];
-              sb={rpc:async(n,a)=>{__c.push([n,a]);await new Promise(r=>setTimeout(r,60));if(window.__fail)return {data:null,error:{message:window.__fail}};return {data:n==='ln_phone'?'07766667777':(n==='ln_ask'?'q_new':null),error:null}}};0""")
+              S.lnr=[{id:'q_1',post:'l_s3',dpost:'l_d1',st:'y',ts:1,role:'out',d:S.ln[5]}];window.__inb0=S.lnr.slice();
+              sb={rpc:async(n,a)=>{__c.push([n,a]);await new Promise(r=>setTimeout(r,60));if(window.__fail)return {data:null,error:{message:window.__fail}};return {data:n==='ln_phone'?'07766667777':(n==='ln_ask'?'q_new':(n==='ln_inbox'?window.__inb0:null)),error:null}}};0""")
             ck('lnEntry: يظهر مع المفتاح ويختفي بدونه', await ev("(()=>{const a=lnEntry();S.cfg={};const b=lnEntry();S.cfg={lines:1};return a.includes('خطوط')&&a.includes(\"go('ln')\")&&b===''})()"))
             ck('الرئيسية: بطاقة خطوط تظهر', await ev("(()=>{tab='home';detail=null;draw();return !!document.querySelector('#app [onclick*=\"go(\\'ln\\')\"]')})()"))
             await ev("tab='ln';draw()")
@@ -184,7 +186,10 @@ async def main():
             ck('الرئيسية: تبويبين بعداد وبدون شاشة اختيار، وكلمة كابتن بدل كابتن', await ev("(()=>{const t=document.getElementById('app').innerText;return t.includes('كباتن (1)')&&t.includes('ناس تدور على كابتن (2)')&&t.includes('كابتن')&&!t.includes('سو'+'اق')&&!!document.getElementById('lna')&&t.includes('نفط الشمال')})()"))
             await ev("lnTab('s')")
             ck('تبويب الناس: يعرض الطلبات مع زر المسار لموقعهم', await ev("(()=>{const h=document.getElementById('app').innerHTML;const t=document.getElementById('app').innerText;return t.includes('مصرف')&&t.includes('جامعة')&&[...document.querySelectorAll('#app a')].some(x=>x.href.includes('maps/dir/?api=1&destination=35.45,44.38&origin=35.46,44.39'))&&t.includes('المسار لموقعه')})()"))
-            ck('زر نشر خط الكابتن بتبويب الناس', await ev("document.getElementById('app').innerText.includes('انشر خطك (كابتن)')"))
+            ck('تبويب الكل افتراضي ويعرض كباتن وناس معاً', await ev("(()=>{LNK='a';LNA='';draw();const A=lnRank(S.ln,{area:''});return A.some(p=>p.k==='d')&&A.some(p=>p.k==='s')&&document.getElementById('app').innerText.includes('الكل (')})()"))
+            ck('منتقي المنطقة: زر بدل القائمة الأصلية وورقة بحث', await ev("(async()=>{LNK='a';draw();if(document.querySelector('select#lna'))return false;document.getElementById('lna_b').click();await new Promise(r=>setTimeout(r,150));const rows=document.querySelectorAll('#arl .arr').length;areaFilter('zzzz');const hid=document.getElementById('are').hidden===false;areaFilter('');const first=document.querySelector('#arl .arr');first.click();await new Promise(r=>setTimeout(r,100));return rows>10&&hid&&document.getElementById('lna').value===first.dataset.v&&LNA===first.dataset.v})()"))
+            await ev("LNA='';lnTab('s')")
+            ck('زر نشر خط الكابتن بتبويب الناس', await ev("document.getElementById('app').innerText.includes('أنا كابتن')"))
             await ev("lnMapToggle()")
             ck('الخريطة: تظهر بدبابيس القائمة المعروضة', await ev("(()=>{const el=document.querySelector('#app .lmap');return !!el&&MAPS[el.id].pins.length===2&&MAPS[el.id].cb==='lnPin'})()"))
             await ev("lnPin('l_p1')")
