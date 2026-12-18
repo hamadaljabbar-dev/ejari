@@ -10,7 +10,7 @@ MOCK = open(D + '/../tools/mock_supabase.js', encoding='utf-8').read() + '\n' + 
 R = []; ERR = []
 def ck(n, ok, d=''):
     R.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + n + (f' -- {d}' if d and not ok else ''), flush=True)
-ALLOW = ['إيجاري', 'أحمد', 'علي', 'شركة النور', 'حزيران', 'كركوك']
+ALLOW = ['اجرلي', 'أحمد', 'علي', 'شركة النور', 'حزيران', 'كركوك']
 LEFT = """(()=>{const ok=%s.concat(typeof AREAS!=='undefined'?AREAS.map(a=>a.name):[],typeof GOV!=='undefined'?GOV:[]);const out=[];
  for(const root of [document.getElementById('app'),document.getElementById('tb'),document.getElementById('nav')]){if(!root)continue;const w=document.createTreeWalker(root,4);let n;while(n=w.nextNode()){if(n.parentElement.closest('[translate=no]'))continue;const t=n.nodeValue.trim();if(!/[\\u0600-\\u06FF]/.test(t))continue;
  let r=t;for(const a of ok)r=r.split(a).join('');if(/[\\u0600-\\u06FF]/.test(r))out.push(t.slice(0,60))}}

@@ -52,9 +52,9 @@ ck('preview: redirects to the app', h.includes('location.replace("/?p=1796513436
 pm({ title: 'x', photo: 'https://evil.example/a.png' }); r = await pv(pctx('1796513436923')); h = await r.text();
 ck('preview: foreign image URL refused (falls back to app icon)', h.includes('og:image" content="https://ejari-iq.pages.dev/icons/app-512.png"'));
 pm(null); r = await pv(pctx('1796513436923')); h = await r.text();
-ck('preview: missing/hidden listing -> generic card + redirect', h.includes('إيجاري — عقارات العراق') && h.includes('location.replace'));
+ck('preview: missing/hidden listing -> generic card + redirect', h.includes('اجرلي — عقارات العراق') && h.includes('location.replace'));
 pm(null, true); r = await pv(pctx('1796513436923')); h = await r.text();
-ck('preview: network error -> generic card', h.includes('إيجاري — عقارات العراق'));
+ck('preview: network error -> generic card', h.includes('اجرلي — عقارات العراق'));
 r = await pv(pctx('abc"><x')); ck('preview: bad id -> redirect home', r.status === 302 && r.headers.get('Location') === 'https://ejari-iq.pages.dev/');
 import { isBot } from '../functions/p/[id].js';
 import { onRequestGet as smap, xml } from '../functions/sitemap-listings.xml.js';

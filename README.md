@@ -1,4 +1,4 @@
-# إيجاري / EJARI
+# اجرلي / AJERLI
 
 منصة عقارات عراقية (PWA) بثلاث واجهات: المستخدم (الجذر) و`admin/` و`cs/`.
 الخلفية: Supabase (مشروع `ekwbasxspwqynfelyhkr`)، والاستضافة: Cloudflare Pages (`ejari-iq`).

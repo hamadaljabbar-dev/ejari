@@ -5,7 +5,7 @@
   const L = () => JSON.parse(localStorage.getItem('MOCKDB'));
   const SV = (db, ts) => { localStorage.setItem('MOCKDB', JSON.stringify(db)); (ts || []).forEach(t => { try { localStorage.setItem('MOCKEV', JSON.stringify({ t, n: Math.random() })) } catch (_) {} }); };
   const T = (db, t) => (db.tables[t] = db.tables[t] || []);
-  const WD = "هلا بيك بإيجاري! 🎉\nحسابك تفعّل بنجاح. تكدر هسة تتصفّح العقارات، تنشر إعلانك، وتتواصل مباشرة ويا المؤجرين.\nأي سؤال أو مساعدة، احنا بخدمتك على مدار الساعة من هنا.\n— إدارة إيجاري";
+  const WD = "هلا بيك باجرلي! 🎉\nحسابك تفعّل بنجاح. تكدر هسة تتصفّح العقارات، تنشر إعلانك، وتتواصل مباشرة ويا المؤجرين.\nأي سؤال أو مساعدة، احنا بخدمتك على مدار الساعة من هنا.\n— إدارة اجرلي";
   const J = (x, s) => new Response(JSON.stringify(x), { status: s || (x.error ? 400 : 200) });
   const meOf = o => { const t = ((o && o.headers && (o.headers.Authorization || o.headers.authorization)) || '').replace('Bearer ', ''); return t.startsWith('tok:') ? t.slice(4) : null; };
   window.__calls = [];

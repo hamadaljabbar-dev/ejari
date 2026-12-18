@@ -1,6 +1,6 @@
 {
   "appId": "iq.ejari.app",
-  "appName": "إيجاري",
+  "appName": "اجرلي",
   "webDir": "../dist",
   "ios": { "contentInset": "always", "scheme": "ejari" },
   "plugins": {
