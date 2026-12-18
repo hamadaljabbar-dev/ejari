@@ -64,7 +64,7 @@ async def main():
               S.lnr=[{id:'q_1',post:'l_s3',dpost:'l_d1',st:'y',ts:1,role:'out',d:S.ln[5]}];window.__inb0=S.lnr.slice();
               sb={rpc:async(n,a)=>{__c.push([n,a]);await new Promise(r=>setTimeout(r,60));if(window.__fail)return {data:null,error:{message:window.__fail}};return {data:n==='ln_phone'?'07766667777':(n==='ln_ask'?'q_new':(n==='ln_inbox'?window.__inb0:null)),error:null}}};0""")
             ck('lnEntry: يظهر مع المفتاح ويختفي بدونه', await ev("(()=>{const a=lnEntry();S.cfg={};const b=lnEntry();S.cfg={lines:1};return a.includes('خطوط')&&a.includes(\"go('ln')\")&&b===''})()"))
-            ck('الخدمات: بطاقة خطوط تظهر', await ev("(()=>{tab='svc';detail=null;draw();return !!document.querySelector('#app [onclick*=\"go(\\'ln\\')\"]')})()"))
+            ck('منزلي: بلاطة الخطوط تفتح القسم، وبدون مفاتيح تختفي بطاقة منزلي', await ev("(()=>{tab='hm';draw();const a=document.getElementById('app').innerHTML.includes(\"hmGo('ln')\");hmGo('ln');const c=S.cfg;S.cfg={};S.me.role='user';const b=hmEntry()==='';S.cfg=c;return a&&tab==='ln'&&b})()"))
             await ev("tab='ln';draw()")
             ck('تبويب الكابتن: المعتمد الحي فقط', await ev("(()=>{const t=document.getElementById('app').innerText;return t.includes('نفط الشمال')&&t.includes('مديرية التربية')&&!t.includes('مكان قديم')&&!t.includes('مصرف الرافدين')})()"))
             ck('بطاقة الكابتن: اتصال بالرقم، مقاعد، سعر شهري', await ev("(()=>{const t=document.getElementById('app').innerText;return !!document.querySelector('#app a[href=\"tel:07700000099\"]')&&t.includes('3')&&t.includes('من الأحد إلى الخميس')})()"))
