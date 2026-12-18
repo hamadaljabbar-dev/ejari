@@ -1,4 +1,4 @@
--- Kerosene (oil) in the delivery engine. Not applied to production.
+-- Kerosene (oil) in the delivery engine. Applied to production.
 -- dlv_clean: kind 'oil'; ty = seller type (st station, tm roaming team, ps person); sch = today's roaming schedule {d, hf, ht, ar}.
 -- dlv_prov_guard: changing the seller type sends an approved provider back to review (changing the schedule does not).
 
@@ -63,7 +63,7 @@ begin
     new.id := old.id;
     c := public.dlv_clean(new.data);
     big := (c->'ks') is distinct from (old.data->'ks') or (c->>'n') is distinct from (old.data->>'n')
-        or (c->'ar') is distinct from (old.data->'ar') or (c->>'ty') is distinct from (old.data->>'ty');
+        or (c->'ar') is distinct from (old.data->'ar') or (c->>'ty') is distinct from coalesce(old.data->>'ty', '');
     new.data := c || jsonb_build_object('id', old.id, 'u', old.data->>'u', 'rt', coalesce(old.data->'rt', '{"n":0,"s":0}'::jsonb),
                                         'jobs', coalesce(old.data->'jobs', '0'::jsonb), 'ts', coalesce(old.data->'ts', '0'::jsonb));
     if big or public.ji(old.data->'rj') = 1 then
