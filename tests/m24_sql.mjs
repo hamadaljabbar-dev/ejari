@@ -19,6 +19,7 @@ grant usage on schema public to anon, authenticated, service_role;`);
 await db.exec("create table public.notifs (id text primary key, data jsonb not null)");
 await db.exec(sql('20270104_m24_places.sql'));
 await db.exec(sql('20270107_m24_categories.sql'));
+await db.exec(sql('20270111_m24_media.sql'));
 if (process.env.M24_REPORTS !== '0') await db.exec(sql('20270104_m24_reports.sql'));
 
 async function as(role, phone, fn, staff = false) {
@@ -130,4 +131,30 @@ if (process.env.M24_REPORTS !== '0') {
   ok(!(await db.query("select has_function_privilege('anon','public.m24_report(text)','execute') x")).rows[0].x, 'anon cannot execute m24_report');
   ok((await db.query("select has_function_privilege('authenticated','public.m24_report(text)','execute') x")).rows[0].x, 'authenticated can execute m24_report');
 }
+
+// ---- WhatsApp, photos and the delivery flag ----
+const IM = 'https://media.ejari.site/p/', IM2 = 'https://ekwbasxspwqynfelyhkr.supabase.co/storage/v1/object/public/media/x.webp';
+await ins(B, 'm_w1', P({ wa: '07709998877', dv: 1, im: [IM + 'a.webp', IM2, 'https://evil.example/x.png', 'javascript:alert(1)', IM + 'b.webp', IM + 'c.webp'] }));
+d = await row('m_w1');
+eq([d.wa, d.dv, d.im], ['07709998877', 1, [IM + 'a.webp', IM2, IM + 'b.webp']], 'wa and dv kept; photos limited to our hosts and to 3');
+await ins(B, 'm_w2', P({ wa: '123', dv: 'yes', im: 'notalist' }));
+d = await row('m_w2');
+eq([d.wa, d.dv, d.im], ['', 0, []], 'bad wa, dv and im are normalised');
+await ins(B, 'm_w3', P({ im: [IM + 'a.webp"onerror="x'] }));
+eq((await row('m_w3')).im, [], 'a photo URL with quotes is dropped');
+// editing wa or dv keeps an approved place approved; changing photos sends it back to review
+await staff('m_w1', { ok: 1, pd: 0 });
+await upd(B, 'm_w1', { ...(await row('m_w1')), wa: '07701110000', dv: 0 });
+d = await row('m_w1');
+eq([d.ok, d.pd, d.wa, d.dv], [1, 0, '07701110000', 0], 'wa and dv edits keep the place approved');
+await upd(B, 'm_w1', { ...(await row('m_w1')), im: [IM + 'z.webp'] });
+d = await row('m_w1');
+eq([d.ok, d.pd, d.im], [0, 1, [IM + 'z.webp']], 'changing photos sends the place back to review');
+// a place without photos approved before this change: editing wa does not trigger review
+await ins(B, 'm_old', P());
+await staff('m_old', { ok: 1, pd: 0, im: null });
+await db.exec("update public.m24_places set data = data - 'im' - 'wa' - 'dv' where id = 'm_old'");
+await upd(B, 'm_old', { ...(await row('m_old')), wa: '07701110000' });
+d = await row('m_old');
+eq([d.ok, d.wa], [1, '07701110000'], 'an older place without im stays approved when only wa is added');
 console.log(n + ' assertions passed');

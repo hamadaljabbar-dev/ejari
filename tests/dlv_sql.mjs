@@ -22,6 +22,7 @@ await db.exec(sql('20270103_dlv_providers.sql'));
 await db.exec(sql('20270103_dlv_orders.sql'));
 await db.exec(sql('20270108_grocery.sql'));
 await db.exec(sql('20270109_kerosene.sql'));
+await db.exec(sql('20270112_dlv_contact.sql'));
 
 async function as(role, phone, fn, staff = false) {
   await db.query("select set_config('test.phone', $1, false), set_config('test.staff', $2, false)", [phone || '', staff ? '1' : '']);
@@ -104,8 +105,9 @@ const staffSet = (id, patch) => as('authenticated', '07700000000', () => db.quer
 await staffSet(C, { ok: 1, pd: 0 });
 await upd(C, C, { ...(await row(C)), on: 1 });
 eq((await row(C)).on, 1, 'order provider is approved and open');
-const order = (phone, prov, items, o = {}) => as('authenticated', phone, async () => (await db.query('select public.dlv_order($1, $2::jsonb, $3, $4, $5, $6, $7) id',
-  [prov, JSON.stringify(items), o.area ?? 'القلعة', o.note ?? 'قرب الجامع', 35.46, 44.39, o.cid ?? 'cid-aaaaaaaa'])).rows[0].id);
+const order = (phone, prov, items, o = {}) => as('authenticated', phone, async () => (await db.query('select public.dlv_order($1, $2::jsonb, $3, $4, $5, $6, $7, $8, $9, $10) id',
+  [prov, JSON.stringify(items), o.area ?? 'القلعة', o.note ?? 'قرب الجامع', o.la === undefined ? 35.46 : o.la, o.lo === undefined ? 44.39 : o.lo, o.cid ?? 'cid-aaaaaaaa',
+   o.nm ?? 'سعد', o.ph ?? '07701112222', o.ph2 ?? ''])).rows[0].id);
 const refused = async (m, f) => { await assert.rejects(f(), m); n++; };
 const orders = async () => (await db.query('select id, data from public.dlv_orders order by id')).rows;
 
@@ -265,6 +267,22 @@ eq([(await row(O)).ok, (await row(O)).pd], [0, 1], 'changing the seller type sen
 await staffSet(O, { ok: 1, pd: 0, on: 1 });
 const oo = await order(U, O, [{ i: 0, q: 2 }], { cid: 'cid-oil-0001' });
 eq([(await orders()).find(r => r.id === oo).data.k, (await orders()).find(r => r.id === oo).data.tot], ['oil', 3000 + 500], 'an oil order is priced by the server');
+
+// ---- customer contact on water/gas/oil orders ----
+const oc = (await orders()).find(r => r.id === oo).data;
+eq([oc.cn, oc.cp, oc.cp2, oc.gps, oc.la, oc.lo], ['سعد', '07701112222', '', 1, 35.46, 44.39], 'order stores the customer name, phone and exact location');
+const o2x = await order(U, O, [{ i: 0, q: 1 }], { cid: 'cid-oil-0002', ph2: '07709998888' });
+eq((await orders()).find(r => r.id === o2x).data.cp2, '07709998888', 'second phone is kept when valid');
+await refused('no name', () => order(U, O, [{ i: 0, q: 1 }], { cid: 'cid-nn-00001', nm: ' ' }));
+await refused('short name', () => order(U, O, [{ i: 0, q: 1 }], { cid: 'cid-nn-00002', nm: 'س' }));
+await refused('bad phone', () => order(U, O, [{ i: 0, q: 1 }], { cid: 'cid-ph-00001', ph: '0770' }));
+await refused('empty phone', () => order(U, O, [{ i: 0, q: 1 }], { cid: 'cid-ph-00002', ph: '' }));
+await refused('bad second phone', () => order(U, O, [{ i: 0, q: 1 }], { cid: 'cid-ph-00003', ph2: '12345' }));
+await refused('no location', () => order(U, O, [{ i: 0, q: 1 }], { cid: 'cid-lo-00001', la: null, lo: null }));
+await refused('location outside Iraq', () => order(U, O, [{ i: 0, q: 1 }], { cid: 'cid-lo-00002', la: 51.5, lo: -0.12 }));
+const og2 = await order(U, G, [{ i: 1, q: 1 }], { cid: 'cid-groc-nc01', nm: '', ph: '', la: null, lo: null });
+eq([(await orders()).find(r => r.id === og2).data.cn, (await orders()).find(r => r.id === og2).data.gps], ['', 0], 'grocery orders still need no contact details or exact location');
+eq((await db.query("select count(*)::int c from pg_proc where proname = 'dlv_order'")).rows[0].c, 1, 'only the new dlv_order exists');
 
 await db.close();
 console.log(`${n}/${n}`);
