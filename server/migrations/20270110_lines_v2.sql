@@ -1,5 +1,5 @@
 -- Lines v2: the captain or the person types the contact number in the form (not the account number), the pickup point (la/lo) is required,
--- and posts go live at once (no review); staff can still reject (ln_review) and a rejected post stays rejected after edits. Not applied to production.
+-- and posts go live at once (no review); staff can still reject (ln_review) and a rejected post stays rejected after edits. Applied to production.
 
 create or replace function public.ln_clean(p jsonb) returns jsonb
 language plpgsql immutable set search_path to 'public' as $f$
