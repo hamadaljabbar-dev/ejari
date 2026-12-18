@@ -1,4 +1,4 @@
-// EJARI web push: called by database triggers (x-hook secret) and, with GET, gives the public VAPID key.
+// AJERLI web push: called by database triggers (x-hook secret) and, with GET, gives the public VAPID key.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import * as webpush from "jsr:@negrel/webpush@0.5.0";
 
@@ -29,10 +29,10 @@ async function server() {
 const TITLE: Record<string, string> = {
   a: "✅ تمت الموافقة على إعلانك", x: "❌ إعلانك يحتاج تعديل", s: "💬 رد من خدمة العملاء", m: "💬 رسالة جديدة",
   l: "❤️ أحد أعجبه إعلانك", f: "👤 متابع جديد", n: "🏠 إعلان جديد ممن تتابعهم",
-  msg: "💬 رسالة دعم جديدة", pend: "🕒 إعلان ينتظر المراجعة", rep: "🚩 بلاغ جديد على إعلان", ann: "📣 إيجاري", ss: "🔔 إعلان جديد يطابق بحثك",
+  msg: "💬 رسالة دعم جديدة", pend: "🕒 إعلان ينتظر المراجعة", rep: "🚩 بلاغ جديد على إعلان", ann: "📣 اجرلي", ss: "🔔 إعلان جديد يطابق بحثك",
   wm: "🔎 مستأجر يدوّر على شي مثل عقارك", wa: "✅ نشرنا طلب السكن مالتك", wx: "❌ طلب السكن يحتاج تعديل", wpend: "🕒 طلب سكن ينتظر المراجعة", wc: "💬 رسالة على طلب السكن", wr: "🏠 اكو نتائج مقاربة لطلبك", pd: "💳 وصلت دفعتك، إعلانك بالمراجعة", wpd: "💳 وصلت دفعة طلب السكن", wt: "💰 تم شحن رصيدك", rn: "🔄 تم تجديد إعلانك", bp: "🚀 تم تفعيل ترويج إعلانك", xd: "⚠️ إعلانك راح ينحذف قريباً", pn: "📌 تم تثبيت إعلانك", ca: "🚗 سيارة جديدة تطابق طلبك", ja: "💼 متقدم جديد على وظيفتك",
   ap: "👨‍👩‍👧 طلب جديد على عقارك", as: "📩 ردّ المؤجر على طلبك", sv: "🛠️ تحديث طلب الصيانة", svn: "🛠️ طلب صيانة جديد",
-  dr: "📉 نزل سعر عقار بمفضلتك", wk: "🏠 ملخص الأسبوع من إيجاري", svo: "🛠️ طلب خدمة قريب منك", svt: "✅ قبل الفني طلبك", svd: "✔️ تم إنجاز طلبك", svm: "💬 رسالة من الفني", svmt: "💬 رسالة من الزبون",
+  dr: "📉 نزل سعر عقار بمفضلتك", wk: "🏠 ملخص الأسبوع من اجرلي", svo: "🛠️ طلب خدمة قريب منك", svt: "✅ قبل الفني طلبك", svd: "✔️ تم إنجاز طلبك", svm: "💬 رسالة من الفني", svmt: "💬 رسالة من الزبون",
   dlo: "🛵 طلب توصيل جديد", dls: "🛵 تحديث طلب التوصيل", m24h: "📍 مكانك انخفى مؤقتاً", lnq: "🚗 طلب رقم جديد", lna: "🚗 رد على طلب رقمك",
 };
 const BODY: Record<string, string> = {
@@ -96,10 +96,10 @@ Deno.serve(async (req) => {
     if (k === "m24h") body = "وصلت بلاغات إن مكانك مسكّر. الإدارة راح تراجعه، وتكدر تتواصل معهم";
     if (k === "lnq") body = "كابتن يطلب رقمك لإعلانك. افتح التطبيق ووافق أو ارفض";
     if (k === "lna") body = p.t === "y" ? "وافق على طلبك، افتح الإعلان وشوف الرقم" : "اعتذر عن طلبك";
-    if (k === "svd") body = "تم إنجاز طلبك، شكراً لاستخدامك إيجاري";
+    if (k === "svd") body = "تم إنجاز طلبك، شكراً لاستخدامك اجرلي";
     if ((k === "m" || k === "wc" || k === "f" || k === "l") && p.from) { const n = (await names([p.from]))[p.from]; if (n) body = (k === "m" || k === "wc" ? "من " + n + ": افتح التطبيق حتى تشوف الرسالة" : n + " — " + body); }
     if (k === "msg" && p.th) { const n = (await names([p.th]))[p.th]; if (n) body = n + ": " + body; }
-    const title = String(p.title ? "📣 " + p.title : TITLE[k] || "إيجاري");
+    const title = String(p.title ? "📣 " + p.title : TITLE[k] || "اجرلي");
     const s = await server();
     let sent = 0;
     await Promise.all(list.map(async (r) => {

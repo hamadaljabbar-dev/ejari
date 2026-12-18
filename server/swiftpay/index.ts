@@ -1,4 +1,4 @@
-// EJARI × SwiftPayIQ: paid listing publishing (kind "pub"), front-page pinning ("pin"), housing requests ("want"), promotion ("promo"), 25-day renewal ("renew")
+// AJERLI × SwiftPayIQ: paid listing publishing (kind "pub"), front-page pinning ("pin"), housing requests ("want"), promotion ("promo"), 25-day renewal ("renew")
 // and wallet top-up ("topup", prepaid in-app credit). Any paid kind except topup can also be paid from the wallet balance (body.wallet = 1).
 //  - action "init"   (signed-in user): creates a single-use payment link for one of the caller's pending listings.
 //                      The amount is computed here from settings (+ a server-verified promo), never taken from the client.
@@ -193,7 +193,7 @@ Deno.serve(async (req) => {
       if (kind === "promo" && !plan) return J({ error: "bad_plan" }, 400);
       if (kind === "topup") {
         if (!plan) return J({ error: "bad_pack" }, 400);
-        label = `إيجاري · شحن رصيد ${plan}`;
+        label = `اجرلي · شحن رصيد ${plan}`;
         const { data: cur } = await db.from("wallets").select("bal").eq("phone", user).maybeSingle();
         const { data: sc } = await db.from("settings").select("data").eq("id", "main").maybeSingle();
         const wc = ((sc?.data as any)?.cfg || {}) as Record<string, unknown>;
@@ -210,14 +210,14 @@ Deno.serve(async (req) => {
           const live = table === "props" ? ji(idt.ok) && !ji(idt.pd) : idt.st === "a" && Number(idt.ex) > Date.now();
           if (!live) return J({ error: "not_live" }, 409);
           if (Number(idt.bs) > Date.now()) return J({ error: "already_boosted" }, 409);
-          label = `إيجاري · ترويج إعلان ${plan} يوم #${pid.slice(-6)}`;
-        } else label = `إيجاري · تجديد إعلان 25 يوم #${pid.slice(-6)}`;
+          label = `اجرلي · ترويج إعلان ${plan} يوم #${pid.slice(-6)}`;
+        } else label = `اجرلي · تجديد إعلان 25 يوم #${pid.slice(-6)}`;
       } else if (kind === "want") {
         const { data: w } = await db.from("wants").select("id,data").eq("id", pid).maybeSingle();
         const wd = (w?.data || {}) as Record<string, unknown>;
         if (!w || wd.u !== user) return J({ error: "not_found" }, 404);
         if (ji(wd.paid)) return J({ error: "already_paid" }, 409);
-        label = `إيجاري · نشر طلب سكن #${pid.slice(-6)}`;
+        label = `اجرلي · نشر طلب سكن #${pid.slice(-6)}`;
       } else {
         const { data: pr } = await db.from("props").select("id,data").eq("id", pid).maybeSingle();
         const pd = (pr?.data || {}) as Record<string, unknown>;
@@ -225,7 +225,7 @@ Deno.serve(async (req) => {
         if (kind === "pub" && ji(pd.paid)) return J({ error: "already_paid" }, 409);
         if (kind === "pin" && (!ji(pd.ok) || ji(pd.pd))) return J({ error: "not_live" }, 409);
         if (kind === "pin" && ji(pd.pin) && (!Number(pd.pe) || Number(pd.pe) > Date.now())) return J({ error: "already_paid" }, 409);
-        label = kind === "pin" ? `إيجاري · تثبيت إعلان #${pid.slice(-6)}` : `إيجاري · نشر إعلان #${pid.slice(-6)}`;
+        label = kind === "pin" ? `اجرلي · تثبيت إعلان #${pid.slice(-6)}` : `اجرلي · نشر إعلان #${pid.slice(-6)}`;
       }
       const { count: recent } = await db.from("pays").select("id", { count: "exact", head: true })
         .eq("data->>user", user).gt("data->>ts", String(Date.now() - 3600e3));
@@ -275,7 +275,7 @@ Deno.serve(async (req) => {
         amount: String(amount),
         isReusable: false,
         expiresAt: new Date(Date.now() + 2 * 3600e3).toISOString(),
-        customerName: String((pf.data as Record<string, unknown>)?.name || "").slice(0, 60) || "عميل إيجاري",
+        customerName: String((pf.data as Record<string, unknown>)?.name || "").slice(0, 60) || "عميل اجرلي",
         customerPhone: "+964" + user.slice(1),
         returnUrl: RETURN_URL,
       };
