@@ -21,6 +21,7 @@ await db.exec("create table public.notifs (id text primary key, data jsonb not n
 await db.exec(sql('20270103_dlv_providers.sql'));
 await db.exec(sql('20270103_dlv_orders.sql'));
 await db.exec(sql('20270108_grocery.sql'));
+await db.exec(sql('20270109_kerosene.sql'));
 
 async function as(role, phone, fn, staff = false) {
   await db.query("select set_config('test.phone', $1, false), set_config('test.staff', $2, false)", [phone || '', staff ? '1' : '']);
@@ -238,6 +239,32 @@ await refused('31 lines', () => order(U, G, many(31), { cid: 'cid-groc-31a' }));
 await refused('11 water lines', () => order(U, C, Array.from({ length: 11 }, () => ({ i: 0, q: 1 })), { cid: 'cid-water-11a' }));
 await refused('sold-out product', () => order(U, G, [{ i: 0, q: 1 }], { cid: 'cid-groc-off1' }));
 eq((await orders()).filter(r => r.data.pv === G).length, 1, 'refused grocery orders were not stored');
+
+// ---- kerosene (oil): seller type and today's roaming schedule ----
+const O = '07788880002';
+const op = (i, o = {}) => ({ k: 'oil', n: 'نفط أبيض ' + i, p: 1500 + i, u: 'لتر', ...o });
+await ins(O, O, P({ ks: ['oil', 'zz'], ty: 'tm', sch: { d: '2026-12-18', hf: '09:00', ht: '14:00', ar: ['القلعة', ' ', 'عرفة', 'ح'.repeat(80)] }, pr: [op(0), op(1), { k: 'oil', n: 'بلا سعر', p: -3 }] }));
+d = await row(O);
+eq(d.ks, ['oil'], 'oil is an allowed kind');
+eq(d.pr.map(x => x.k + x.p), ['oil1500', 'oil1501'], 'oil products are kept and bad ones dropped');
+eq([d.ty, d.sch.d, d.sch.hf, d.sch.ht], ['tm', '2026-12-18', '09:00', '14:00'], 'seller type and schedule are kept');
+eq(d.sch.ar.length, 3, 'schedule areas are trimmed and blanks dropped');
+ok(d.sch.ar.every(a => a.length <= 40), 'schedule area names are bounded');
+for (const [m, sch] of [['bad date', { d: '18/12/2026', hf: '09:00', ht: '14:00', ar: ['القلعة'] }], ['bad time', { d: '2026-12-18', hf: '25:00', ht: '14:00', ar: ['القلعة'] }], ['not an object', 'x']]) {
+  await upd(O, O, { ...(await row(O)), sch });
+  eq((await row(O)).sch, null, 'schedule with ' + m + ' is dropped');
+}
+await upd(O, O, { ...(await row(O)), ty: 'zz' });
+eq((await row(O)).ty, '', 'unknown seller type becomes empty');
+await staffSet(O, { ok: 1, pd: 0, ty: 'tm' });
+await upd(O, O, { ...(await row(O)), on: 1, sch: { d: '2026-12-19', hf: '08:00', ht: '12:00', ar: ['عرفة'] } });
+d = await row(O);
+eq([d.ok, d.sch.d], [1, '2026-12-19'], 'changing today\'s schedule keeps the approval');
+await upd(O, O, { ...d, ty: 'ps' });
+eq([(await row(O)).ok, (await row(O)).pd], [0, 1], 'changing the seller type sends it back to review');
+await staffSet(O, { ok: 1, pd: 0, on: 1 });
+const oo = await order(U, O, [{ i: 0, q: 2 }], { cid: 'cid-oil-0001' });
+eq([(await orders()).find(r => r.id === oo).data.k, (await orders()).find(r => r.id === oo).data.tot], ['oil', 3000 + 500], 'an oil order is priced by the server');
 
 await db.close();
 console.log(`${n}/${n}`);
