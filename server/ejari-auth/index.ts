@@ -1,4 +1,4 @@
-// EJARI accounts service: phone + password accounts on top of Supabase Auth.
+// AJERLI accounts service: phone + password accounts on top of Supabase Auth.
 // Phones are mapped to internal e-mail addresses that are never shown or mailed.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { deliver, type WaCfg } from "./otp.ts";
@@ -77,7 +77,7 @@ async function createAccount(phone: string, pw: string, d: { name: string; role?
 }
 // Automatic welcome from the administration, placed in the new user's support thread + a notification.
 const WELCOME_DEFAULT =
-  "هلا بيك بإيجاري! 🎉\nحسابك تفعّل بنجاح. تكدر هسة تتصفّح العقارات، تنشر إعلانك، وتتواصل مباشرة ويا المؤجرين.\nأي سؤال أو مساعدة، احنا بخدمتك على مدار الساعة من هنا.\n— إدارة إيجاري";
+  "هلا بيك باجرلي! 🎉\nحسابك تفعّل بنجاح. تكدر هسة تتصفّح العقارات، تنشر إعلانك، وتتواصل مباشرة ويا المؤجرين.\nأي سؤال أو مساعدة، احنا بخدمتك على مدار الساعة من هنا.\n— إدارة اجرلي";
 async function welcome(phone: string) {
   const { data: s } = await admin.from("settings").select("data").eq("id", "main").maybeSingle();
   const txt = String((s?.data?.cfg?.welcome ?? "")).trim() || WELCOME_DEFAULT;

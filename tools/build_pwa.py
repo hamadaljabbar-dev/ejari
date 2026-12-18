@@ -1,5 +1,6 @@
 """Builds an installable PWA folder (user app at the root, admin/ and cs/ sub-apps) from build/index.html."""
 import sys, os, json, shutil
+import os
 from PIL import Image, ImageDraw
 
 SRC, OUT, VER = sys.argv[1], sys.argv[2], sys.argv[3]
@@ -47,7 +48,7 @@ def icon(kind, size, mode):
     gd = ImageDraw.Draw(bg)
     for y in range(S):
         t = y / S
-        if bg_gold: c = tuple(int(GOLD[i] * (1 - t) + GOLD2[i] * t) for i in range(3))
+        if bg_gold: c = (18, 18, 18)
         else: c = tuple(int(NAVY[i] * (1 - t) + (29, 53, 107)[i] * t) for i in range(3))
         gd.line([(0, y), (S, y)], fill=c + (255,))
     mask = Image.new('L', (S, S), 0); md = ImageDraw.Draw(mask)
@@ -57,7 +58,12 @@ def icon(kind, size, mode):
     scale = .62 if mode != 'maskable' else .48           # maskable keeps the glyph inside the safe zone
     u = S * scale / 22
     col = NAVY + (255,) if bg_gold else GOLD + (255,)
-    glyph(dr, kind, S / 2, S / 2, u, col, max(2, int(u * 2.1)))
+    if kind == 'app':      # official brand lock-up (assets/brand/Ajerli.png: yellow frame + wordmark, transparent)
+        lg = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'brand', 'Ajerli.png')).convert('RGBA')
+        lg = lg.crop(lg.getbbox())
+        w = int(S * (.72 if mode != 'maskable' else .56)); h = int(lg.height * w / lg.width)
+        lg = lg.resize((w, h), Image.LANCZOS); im.alpha_composite(lg, ((S - w) // 2, (S - h) // 2))
+    else: glyph(dr, kind, S / 2, S / 2, u, col, max(2, int(u * 2.1)))
     if not bg_gold and mode != 'maskable':
         md2 = ImageDraw.Draw(im); md2.rounded_rectangle([S*.03, S*.03, S*.97, S*.97], radius=int(S*.2), outline=GOLD + (90,), width=max(2, S // 90))
     im = im.resize((size, size), Image.LANCZOS)
