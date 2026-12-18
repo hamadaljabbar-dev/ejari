@@ -59,8 +59,8 @@ async def main():
                     {id:'l_s1',k:'s',fa:'القلعة',to:'مصرف الرافدين',hf:'08:00',ht:'',dy:[0,1,2,3,4],st:0,pr:0,ph:'',sh:0,ok:1,ex:F,ts:6},
                     {id:'l_s2',k:'s',fa:'الواسطي',to:'جامعة كركوك',hf:'08:00',ht:'',dy:[0,1,2,3,4],st:0,pr:0,ph:'',sh:1,ok:1,ex:F,ts:3},
                     {id:'l_s3',k:'s',fa:'تسعين',to:'مستشفى آزادي',hf:'08:00',ht:'',dy:[0,1,2,3,4],st:0,pr:0,ph:'',sh:0,ok:1,ex:F,ts:2}];
-              S.lnr=[{id:'q_1',post:'l_s3',dpost:'l_d1',st:'y',ts:1,role:'out',d:S.ln[5]}];
-              sb={rpc:async(n,a)=>{__c.push([n,a]);await new Promise(r=>setTimeout(r,60));if(window.__fail)return {data:null,error:{message:window.__fail}};return {data:n==='ln_phone'?'07766667777':(n==='ln_ask'?'q_new':null),error:null}}};0""")
+              S.lnr=[{id:'q_1',post:'l_s3',dpost:'l_d1',st:'y',ts:1,role:'out',d:S.ln[5]}];window.__inb0=S.lnr.slice();
+              sb={rpc:async(n,a)=>{__c.push([n,a]);await new Promise(r=>setTimeout(r,60));if(window.__fail)return {data:null,error:{message:window.__fail}};return {data:n==='ln_phone'?'07766667777':(n==='ln_ask'?'q_new':(n==='ln_inbox'?window.__inb0:null)),error:null}}};0""")
             ck('lnEntry: يظهر مع المفتاح ويختفي بدونه', await ev("(()=>{const a=lnEntry();S.cfg={};const b=lnEntry();S.cfg={lines:1};return a.includes('خطوط')&&a.includes(\"go('ln')\")&&b===''})()"))
             ck('الرئيسية: بطاقة خطوط تظهر', await ev("(()=>{tab='home';detail=null;draw();return !!document.querySelector('#app [onclick*=\"go(\\'ln\\')\"]')})()"))
             await ev("tab='ln';draw()")
