@@ -7,8 +7,7 @@ src = open(SRC, encoding='utf-8').read()
 shutil.rmtree(OUT, ignore_errors=True)
 os.makedirs(OUT + '/icons'); os.makedirs(OUT + '/admin'); os.makedirs(OUT + '/cs'); os.makedirs(OUT + '/tech')
 
-NAVY, GOLD, GOLD2 = (20, 10, 36), (168, 85, 247), (109, 31, 208)
-LILAC = (201, 162, 255)
+NAVY, GOLD, GOLD2 = (11, 20, 42), (255, 210, 31), (255, 179, 0)
 APPS = {
     'app':   dict(dir='',       APP='user',  T='إيجاري',          title='إيجاري | EJARI',          full='إيجاري - عقارات كركوك', desc='منصة العقارات في كركوك: بيوت وشقق ومحلات ومخازن ومزارع وأراضٍ للإيجار والبيع.'),
     'admin': dict(dir='admin/', APP='admin', T='إدارة إيجاري',    title='إيجاري | الإدارة',        full='إيجاري - الإدارة',      desc='لوحة إدارة تطبيق إيجاري.'),
@@ -47,7 +46,7 @@ def icon(kind, size, mode):
     for y in range(S):
         t = y / S
         if bg_gold: c = tuple(int(GOLD[i] * (1 - t) + GOLD2[i] * t) for i in range(3))
-        else: c = tuple(int(NAVY[i] * (1 - t) + (44, 24, 78)[i] * t) for i in range(3))
+        else: c = tuple(int(NAVY[i] * (1 - t) + (29, 53, 107)[i] * t) for i in range(3))
         gd.line([(0, y), (S, y)], fill=c + (255,))
     mask = Image.new('L', (S, S), 0); md = ImageDraw.Draw(mask)
     if mode == 'any': md.rounded_rectangle([0, 0, S - 1, S - 1], radius=int(S * .22), fill=255)
@@ -55,10 +54,10 @@ def icon(kind, size, mode):
     im.paste(bg, (0, 0), mask)
     scale = .62 if mode != 'maskable' else .48           # maskable keeps the glyph inside the safe zone
     u = S * scale / 22
-    col = (255, 255, 255, 255) if bg_gold else LILAC + (255,)
+    col = NAVY + (255,) if bg_gold else GOLD + (255,)
     glyph(dr, kind, S / 2, S / 2, u, col, max(2, int(u * 2.1)))
     if not bg_gold and mode != 'maskable':
-        md2 = ImageDraw.Draw(im); md2.rounded_rectangle([S*.03, S*.03, S*.97, S*.97], radius=int(S*.2), outline=LILAC + (90,), width=max(2, S // 90))
+        md2 = ImageDraw.Draw(im); md2.rounded_rectangle([S*.03, S*.03, S*.97, S*.97], radius=int(S*.2), outline=GOLD + (90,), width=max(2, S // 90))
     im = im.resize((size, size), Image.LANCZOS)
     if mode == 'apple': im = im.convert('RGB')
     return im
@@ -78,7 +77,7 @@ for k in APPS:
     for (w,h,dw,dh,r) in SPLASHES:
         cv = Image.new('RGB', (w,h)); d = ImageDraw.Draw(cv)
         for y in range(h):
-            t = y/h; c = tuple(int(NAVY[i]*(1-t)+(44,24,78)[i]*t) for i in range(3))
+            t = y/h; c = tuple(int(NAVY[i]*(1-t)+(16,28,56)[i]*t) for i in range(3))
             d.line([(0,y),(w,y)], fill=c)
         ls = int(min(w,h)*0.34); lg = base.resize((ls,ls), Image.LANCZOS)
         cv.paste(lg, ((w-ls)//2, (h-ls)//2 - int(h*0.03)), lg)
@@ -97,7 +96,7 @@ for k, a in APPS.items():
     open(f"{OUT}/{a['dir']}index.html", 'w', encoding='utf-8').write(h)
     m = dict(id=f"/{a['dir']}", name=a['full'], short_name=a['T'], description=a['desc'], lang='ar', dir='rtl',
              start_url='./', scope='./', display='standalone', orientation='portrait',
-             background_color='#F4EFFC', theme_color='#8B2CF5', categories=['lifestyle', 'business'] if k == 'app' else ['business', 'productivity'],
+             background_color='#F5F5F2', theme_color='#F2CC00', categories=['lifestyle', 'business'] if k == 'app' else ['business', 'productivity'],
              icons=[{'src': f'{P}icons/{k}-192.png', 'sizes': '192x192', 'type': 'image/png', 'purpose': 'any'},
                     {'src': f'{P}icons/{k}-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any'},
                     {'src': f'{P}icons/{k}-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}])
@@ -129,16 +128,16 @@ _ld = json.dumps({'@context': 'https://schema.org', '@type': 'Organization', 'na
 open(f'{OUT}/about.html', 'w', encoding='utf-8').write('''<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>من نحن واتصل بنا | إيجاري</title><link rel="icon" href="icons/app-32.png">
 <meta name="description" content="إيجاري (EJARI): منصة عقارات كركوك، تملكها وتشغّلها شركة MOK. العنوان: كركوك، شارع المحافظة. الهاتف: 0772 341 9060. البريد: support@ejari.site">
 <script type="application/ld+json">''' + _ld + '''</script>
-<style>body{margin:0;background:#F4EFFC;color:#111;font-family:Tahoma,system-ui,sans-serif;line-height:1.9}main{max-width:720px;margin:auto;padding:20px}h1{background:#8B2CF5;color:#fff;display:inline-block;padding:2px 12px;border-radius:8px}h2{color:#111;font-size:18px;margin-top:26px;border-right:5px solid #8B2CF5;padding-right:10px}a{color:#111;font-weight:700}.m{color:#666;font-size:13px}.en{direction:ltr;text-align:left;background:#fff;border-radius:10px;padding:4px 14px;margin-top:28px}</style></head><body><main>
+<style>body{margin:0;background:#F5F5F2;color:#111;font-family:Tahoma,system-ui,sans-serif;line-height:1.9}main{max-width:720px;margin:auto;padding:20px}h1{background:#F2CC00;color:#111;display:inline-block;padding:2px 12px;border-radius:8px}h2{color:#111;font-size:18px;margin-top:26px;border-right:5px solid #F2CC00;padding-right:10px}a{color:#111;font-weight:700}.m{color:#666;font-size:13px}.en{direction:ltr;text-align:left;background:#fff;border-radius:10px;padding:4px 14px;margin-top:28px}</style></head><body><main>
 <h1>من نحن</h1>
 <p><b>إيجاري (EJARI)</b> منصة عقارات تملكها وتشغّلها شركة <b>MOK</b> من كركوك لإيجار وبيع البيوت والشقق والمحلات والمخازن والأراضي، وبيها كذلك السيارات والوظائف وخدمات الصيانة والنقل. تشتغل كتطبيق على أندرويد وآيفون ومن المتصفح.</p>
 ''' + CONTACT + '''
-<div class="en"><h2 style="border-right:0;border-left:5px solid #8B2CF5;padding-left:10px">About EJARI</h2><p><b>EJARI</b> is a real-estate platform owned and operated by <b>MOK</b>, Kirkuk, Iraq, for renting and selling homes, apartments, shops, warehouses and land, with cars, jobs and home services.<br><b>Address:</b> ''' + BIZ['addr_en'] + '''<br><b>Phone:</b> <a href="tel:''' + BIZ['tel'] + '''">+964 772 341 9060</a><br><b>Email:</b> <a href="mailto:''' + BIZ['email'] + '''">''' + BIZ['email'] + '''</a></p></div>
+<div class="en"><h2 style="border-right:0;border-left:5px solid #F2CC00;padding-left:10px">About EJARI</h2><p><b>EJARI</b> is a real-estate platform owned and operated by <b>MOK</b>, Kirkuk, Iraq, for renting and selling homes, apartments, shops, warehouses and land, with cars, jobs and home services.<br><b>Address:</b> ''' + BIZ['addr_en'] + '''<br><b>Phone:</b> <a href="tel:''' + BIZ['tel'] + '''">+964 772 341 9060</a><br><b>Email:</b> <a href="mailto:''' + BIZ['email'] + '''">''' + BIZ['email'] + '''</a></p></div>
 <p class="m"><a href="./">← رجوع لإيجاري</a> · <a href="privacy.html">سياسة الخصوصية</a> · <a href="terms.html">شروط الاستخدام</a> · <a href="delete-account.html">حذف الحساب</a></p></main></body></html>''')
 
 # ---------- privacy page
 open(f'{OUT}/privacy.html', 'w', encoding='utf-8').write('''<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>سياسة الخصوصية | إيجاري</title><link rel="icon" href="icons/app-32.png">
-<style>body{margin:0;background:#F4EFFC;color:#111;font-family:Tahoma,system-ui,sans-serif;line-height:1.9}main{max-width:720px;margin:auto;padding:20px}h1{background:#8B2CF5;color:#fff;display:inline-block;padding:2px 12px;border-radius:8px}h2{color:#111;font-size:18px;margin-top:26px;border-right:5px solid #8B2CF5;padding-right:10px}a{color:#111;font-weight:700}.m{color:#666;font-size:13px}</style></head><body><main>
+<style>body{margin:0;background:#F5F5F2;color:#111;font-family:Tahoma,system-ui,sans-serif;line-height:1.9}main{max-width:720px;margin:auto;padding:20px}h1{background:#F2CC00;color:#111;display:inline-block;padding:2px 12px;border-radius:8px}h2{color:#111;font-size:18px;margin-top:26px;border-right:5px solid #F2CC00;padding-right:10px}a{color:#111;font-weight:700}.m{color:#666;font-size:13px}</style></head><body><main>
 <h1>سياسة الخصوصية</h1><p class="m">آخر تحديث: ''' + __import__('datetime').date.today().isoformat() + '''</p>
 <p>توضح هذه الصفحة شنو البيانات اللي يجمعها تطبيق إيجاري وشلون نستخدمها.</p>
 <h2>البيانات اللي نجمعها</h2><ul><li>رقم الهاتف والاسم واسم المستخدم وصورة الحساب (اختيارية).</li><li>الإعلانات اللي تنشرها: الصور والفيديو والوصف والسعر وموقع العقار على الخريطة.</li><li>الرسائل ويا المعلنين وويا خدمة العملاء، والتقييمات والمفضلة والمتابعات.</li><li>موقعك الحالي، فقط إذا ضغطت "موقعي" ووافقت، ويُستخدم لحساب المسافة ولا يُحفظ.</li><li>عند تقديم طلب على عقار "عائلة خاصة": اسمك وعدد أفراد عائلتك وفئة راتبك ومكان عملك ورقم موبايلك. هذي البيانات تظهر فقط لصاحب ذلك العقار ولخدمة العملاء، وتگدر تسحب طلبك بأي وقت.</li><li>عند التقديم على وظيفة بقسم وظّفني: اسمك ورقمك والسيرة الذاتية اللي ترفعها. تظهر فقط لصاحب الوظيفة، وتنحذف ملفات السيرة تلقائياً بعد انتهاء الوظيفة بأسبوع.</li><li>عند تفعيل تنبيه سيارة: مواصفات السيارة اللي تطلبها حتى نرسل لك إشعاراً إذا نزلت سيارة مطابقة.</li><li>عند طلب خدمة صيانة أو نقل: الخدمات المطلوبة وموقعك على الخريطة وعنوانك ورقم هاتفك. تظهر لخدمة العملاء، ويمكن مشاركتها مع الفني اللي ينفذ الطلب.</li></ul>
@@ -151,7 +150,7 @@ open(f'{OUT}/privacy.html', 'w', encoding='utf-8').write('''<!DOCTYPE html><html
 
 # ---------- terms page
 open(f'{OUT}/terms.html', 'w', encoding='utf-8').write('''<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>شروط الاستخدام | إيجاري</title><link rel="icon" href="icons/app-32.png">
-<style>body{margin:0;background:#F4EFFC;color:#111;font-family:Tahoma,system-ui,sans-serif;line-height:1.9}main{max-width:720px;margin:auto;padding:20px}h1{background:#8B2CF5;color:#fff;display:inline-block;padding:2px 12px;border-radius:8px}h2{color:#111;font-size:18px;margin-top:26px;border-right:5px solid #8B2CF5;padding-right:10px}a{color:#111;font-weight:700}.m{color:#666;font-size:13px}</style></head><body><main>
+<style>body{margin:0;background:#F5F5F2;color:#111;font-family:Tahoma,system-ui,sans-serif;line-height:1.9}main{max-width:720px;margin:auto;padding:20px}h1{background:#F2CC00;color:#111;display:inline-block;padding:2px 12px;border-radius:8px}h2{color:#111;font-size:18px;margin-top:26px;border-right:5px solid #F2CC00;padding-right:10px}a{color:#111;font-weight:700}.m{color:#666;font-size:13px}</style></head><body><main>
 <h1>شروط الاستخدام</h1><p class="m">آخر تحديث: ''' + __import__('datetime').date.today().isoformat() + '''</p>
 <p>إيجاري منصة تربط المؤجرين والباحثين عن العقارات. باستخدامك التطبيق توافق على الشروط التالية.</p>
 <h2>الإعلانات</h2><ul><li>تلتزم بأن معلومات إعلانك (النوع والسعر والموقع والصور) صحيحة وتخص عقاراً تملكه أو مخوّل بعرضه.</li><li>كل إعلان يراجعه فريقنا قبل النشر، وللفريق حق رفضه أو إخفاءه إذا خالف الشروط أو وصلت عنه بلاغات.</li><li>ممنوع الإعلانات الوهمية أو المكررة أو المضللة.</li></ul>
@@ -165,13 +164,13 @@ open(f'{OUT}/terms.html', 'w', encoding='utf-8').write('''<!DOCTYPE html><html l
 
 # ---------- account deletion page (Google Play "Data deletion" URL: must work without installing the app)
 open(f'{OUT}/delete-account.html', 'w', encoding='utf-8').write('''<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>حذف الحساب | إيجاري</title><link rel="icon" href="icons/app-32.png">
-<style>body{margin:0;background:#F4EFFC;color:#111;font-family:Tahoma,system-ui,sans-serif;line-height:1.9}main{max-width:720px;margin:auto;padding:20px}h1{background:#8B2CF5;color:#fff;display:inline-block;padding:2px 12px;border-radius:8px}h2{color:#111;font-size:18px;margin-top:26px;border-right:5px solid #8B2CF5;padding-right:10px}a{color:#111;font-weight:700}.m{color:#666;font-size:13px}.en{direction:ltr;text-align:left;background:#fff;border-radius:10px;padding:4px 14px;margin-top:28px}</style></head><body><main>
+<style>body{margin:0;background:#F5F5F2;color:#111;font-family:Tahoma,system-ui,sans-serif;line-height:1.9}main{max-width:720px;margin:auto;padding:20px}h1{background:#F2CC00;color:#111;display:inline-block;padding:2px 12px;border-radius:8px}h2{color:#111;font-size:18px;margin-top:26px;border-right:5px solid #F2CC00;padding-right:10px}a{color:#111;font-weight:700}.m{color:#666;font-size:13px}.en{direction:ltr;text-align:left;background:#fff;border-radius:10px;padding:4px 14px;margin-top:28px}</style></head><body><main>
 <h1>حذف حسابك من إيجاري</h1>
 <h2>من داخل التطبيق (فوري)</h2><ol><li>افتح تطبيق إيجاري وسجّل دخول.</li><li>روح إلى: حسابي ← الإعدادات ← <b>حذف حسابي</b>.</li><li>أكّد الحذف. ينحذف حسابك فوراً.</li></ol>
 <h2>بدون التطبيق</h2><p>راسلنا على <a href="mailto:support@ejari.site?subject=%D8%B7%D9%84%D8%A8%20%D8%AD%D8%B0%D9%81%20%D8%AD%D8%B3%D8%A7%D8%A8">support@ejari.site</a> من نفس رقم الهاتف أو اذكره بالرسالة، بعنوان «طلب حذف حساب». نتحقق إن الحساب إلك وننفذ الطلب خلال 30 يوم كحد أقصى.</p>
 <h2>شنو ينحذف</h2><ul><li>الحساب: الاسم ورقم الهاتف واسم المستخدم وصورة الحساب.</li><li>إعلاناتك وصورها وفيديوهاتها.</li><li>رسائلك، والمفضلة، والمتابعات، وطلبات "العائلة الخاصة" وطلبات الصيانة والنقل.</li></ul>
 <h2>شنو ممكن يبقى</h2><p>سجلات الدفع (إن وجدت) نحتفظ بيها للمدة اللي يفرضها القانون فقط، وبعدها تنحذف. ما نحتفظ بأي بيانات ثانية بعد الحذف.</p>
-<div class="en"><h2 style="border-right:0;border-left:5px solid #8B2CF5;padding-left:10px">Delete your EJARI account</h2><p><b>In the app:</b> Account → Settings → Delete my account → confirm. Deletion is immediate.<br><b>Without the app:</b> email <a href="mailto:support@ejari.site">support@ejari.site</a> with the subject "Account deletion" and your phone number. We verify ownership and delete within 30 days.<br><b>Deleted:</b> profile (name, phone, username, photo), listings and media, messages, favourites, follows, applications and service requests.<br><b>Kept:</b> payment records only, for the period required by law.</p></div>
+<div class="en"><h2 style="border-right:0;border-left:5px solid #F2CC00;padding-left:10px">Delete your EJARI account</h2><p><b>In the app:</b> Account → Settings → Delete my account → confirm. Deletion is immediate.<br><b>Without the app:</b> email <a href="mailto:support@ejari.site">support@ejari.site</a> with the subject "Account deletion" and your phone number. We verify ownership and delete within 30 days.<br><b>Deleted:</b> profile (name, phone, username, photo), listings and media, messages, favourites, follows, applications and service requests.<br><b>Kept:</b> payment records only, for the period required by law.</p></div>
 ''' + CONTACT + '''
 <p class="m"><a href="./">← رجوع لإيجاري</a> · <a href="privacy.html">سياسة الخصوصية</a> · <a href="terms.html">شروط الاستخدام</a> · <a href="about.html">من نحن</a></p></main></body></html>''')
 
