@@ -24,6 +24,7 @@ async def main():
         await u.evaluate("(()=>{localStorage.setItem('ejari_ob','1');localStorage.setItem('ejari_tour2','1')})()");await u.reload();await u.wait_for_timeout(1200)
         try:
             ev=lambda js:u.evaluate(js)
+            await ev("window.fillv2=()=>{const a=document.getElementById('ln_ph');if(a)a.value='07701112233';const l=document.getElementById('la');if(l){l.value='35.46';document.getElementById('lo').value='44.39'}};0")
             # --- Task 3: pure helpers and registration ---
             await ev("S.cfg={};S.me={phone:'07700000001',role:'user'};0")
             ck('lnOn: مخفي افتراضياً', await ev("lnOn()===false"))
@@ -63,15 +64,15 @@ async def main():
             ck('lnEntry: يظهر مع المفتاح ويختفي بدونه', await ev("(()=>{const a=lnEntry();S.cfg={};const b=lnEntry();S.cfg={lines:1};return a.includes('خطوط')&&a.includes(\"go('ln')\")&&b===''})()"))
             ck('الرئيسية: بطاقة خطوط تظهر', await ev("(()=>{tab='home';detail=null;draw();return !!document.querySelector('#app [onclick*=\"go(\\'ln\\')\"]')})()"))
             await ev("tab='ln';draw()")
-            ck('تبويب السواق: المعتمد الحي فقط', await ev("(()=>{const t=document.getElementById('app').innerText;return t.includes('نفط الشمال')&&t.includes('مديرية التربية')&&!t.includes('مكان قديم')&&!t.includes('مصرف الرافدين')})()"))
-            ck('بطاقة السواق: اتصال بالرقم، مقاعد، سعر شهري', await ev("(()=>{const t=document.getElementById('app').innerText;return !!document.querySelector('#app a[href=\"tel:07700000099\"]')&&t.includes('3')&&t.includes('من الأحد إلى الخميس')})()"))
-            ck('بطاقة السواق: سطر لكل معلومة بدون أسهم وساعة بالعربي', await ev("(()=>{const c=document.querySelector('#app .lnc').innerText;return c.includes('من:')&&c.includes('إلى:')&&c.includes('الساعة')&&c.includes('7 الصبح')&&!c.includes('←')&&!c.includes('07:00')})()"))
-            ck('زر نشر الطلب يظهر بتبويب السواق', await ev("document.getElementById('app').innerHTML.includes(\"lnNew('s')\")"))
+            ck('تبويب الكابتن: المعتمد الحي فقط', await ev("(()=>{const t=document.getElementById('app').innerText;return t.includes('نفط الشمال')&&t.includes('مديرية التربية')&&!t.includes('مكان قديم')&&!t.includes('مصرف الرافدين')})()"))
+            ck('بطاقة الكابتن: اتصال بالرقم، مقاعد، سعر شهري', await ev("(()=>{const t=document.getElementById('app').innerText;return !!document.querySelector('#app a[href=\"tel:07700000099\"]')&&t.includes('3')&&t.includes('من الأحد إلى الخميس')})()"))
+            ck('بطاقة الكابتن: سطر لكل معلومة بدون أسهم وساعة بالعربي', await ev("(()=>{const c=document.querySelector('#app .lnc').innerText;return c.includes('من:')&&c.includes('إلى:')&&c.includes('الساعة')&&c.includes('7 الصبح')&&!c.includes('←')&&!c.includes('07:00')})()"))
+            ck('زر نشر الطلب يظهر بتبويب الكابتن', await ev("document.getElementById('app').innerHTML.includes(\"lnNew('s')\")"))
             await ev("lnTab('')")
-            ck('أول شاشة: زرّين كبار بكلام الناس بدون قوائم', await ev("(()=>{const t=document.getElementById('app').innerText;return t.includes('شنو تريد')&&t.includes('أدوّر على سواق')&&t.includes('أنا سواق')&&!document.querySelector('#app .lnc')&&!document.getElementById('lna')})()"))
+            ck('أول شاشة بدون زرّين اختيار: القائمة مباشرة', await ev("(()=>{lnTab('d');const t=document.getElementById('app').innerText;return !t.includes('شنو تريد')&&!!document.getElementById('lna')})()"))
             await ev("lnTab('s')")
             ck('كرت الباحث: زر أريد أتواصل ويّاه مع سطر شرح', await ev("(()=>{const t=document.getElementById('app').innerText;return t.includes('أريد أتواصل ويّاه')&&t.includes('راح يوصله تنبيه')&&!t.includes('اطلب الرقم')})()"))
-            ck('تبويب الباحثين: زر نشر خط السواق', await ev("document.getElementById('app').innerHTML.includes(\"lnNew('d')\")"))
+            ck('تبويب الباحثين: زر نشر خط الكابتن', await ev("document.getElementById('app').innerHTML.includes(\"lnNew('d')\")"))
             await ev("lnTab('d')")
             await ev("lnTab('s')")
             ck('تبويب الباحثين: يعرض الباحثين فقط', await ev("(()=>{const t=document.getElementById('app').innerText;return t.includes('مصرف الرافدين')&&t.includes('جامعة كركوك')&&!t.includes('نفط الشمال')})()"))
@@ -86,14 +87,14 @@ async def main():
             await ev("window.__c.length=0;window.ask=()=>Promise.resolve(false);lnAsk('l_s1')");await u.wait_for_timeout(200)
             ck('رفض التأكيد: ما يُرسل طلب', await ev("!__c.some(c=>c[0]==='ln_ask')"))
             await ev("window.ask=()=>Promise.resolve(true);window.__fail='not_driver';lnAsk('l_s1')");await u.wait_for_timeout(300)
-            ck('خطأ not_driver: رسالة عربية', await ev("(document.querySelector('.tst')||{}).textContent.includes('سواق')"))
+            ck('خطأ not_driver: رسالة عربية', await ev("(document.querySelector('.tst')||{}).textContent.includes('كابتن')"))
             await ev("window.__fail=0;S.me={guest:1,phone:'g1',name:'زائر'};window.__ask=0;window.ask=(m)=>{__ask++;return Promise.resolve(false)};window.__c.length=0;lnAsk('l_s1')");await u.wait_for_timeout(200)
             ck('الزائر: طلب الرقم يفتح شاشة الدخول', await ev("__ask>=1&&!__c.some(c=>c[0]==='ln_ask')"))
             await ev("S.cfg={};S.me={phone:'07755555555',role:'user'};tab='ln';draw()")
             ck('القسم مخفي: رسالة غير متوفر', await ev("document.getElementById('app').innerText.includes('القسم غير متوفر')"))
             # --- Task 5: publish, my posts, incoming requests ---
             await ev("""window.__c=[];window.__fail=0;window.ask=()=>Promise.resolve(true);const F=Date.now()+1e7;
-              S.me={phone:'07711111111',name:'سواق',role:'user'};S.cfg={lines:1};
+              S.me={phone:'07711111111',name:'كابتن',role:'user'};S.cfg={lines:1};
               window.__mine=[{id:'l_m1',k:'d',fa:'الرشاد',to:'نفط الشمال',hf:'07:00',ht:'15:00',dy:[0,1,2,3,4],st:3,pr:50000,ph:'07711111111',sh:1,ok:1,pd:0,rj:0,rr:'',ex:F,ts:5},
                  {id:'l_m2',k:'d',fa:'عرفة',to:'التربية',hf:'07:30',ht:'',dy:[0,2],st:2,pr:0,ph:'07711111111',sh:1,ok:0,pd:1,rj:0,rr:'',ex:F,ts:4},
                  {id:'l_m3',k:'s',fa:'القلعة',to:'المصرف',hf:'08:00',ht:'',dy:[0,1,2,3,4],st:0,pr:0,ph:'07711111111',sh:0,ok:0,pd:0,rj:1,rr:'الوقت غير واضح',ex:F,ts:3},
@@ -103,8 +104,8 @@ async def main():
               sb={rpc:async(n,a)=>{__c.push([n,a]);await new Promise(r=>setTimeout(r,60));if(window.__fail)return {data:null,error:{message:window.__fail}};return {data:n==='ln_mine'?window.__mine:n==='ln_inbox'?window.__inb:(n==='ln_save'?a.p.id:null),error:null}}};tab='set';draw();0""")
             ck('الإعدادات: صف خطوطي', await ev("document.getElementById('app').innerText.includes('خطوطي')"))
             await ev("tab='lnm';draw()")
-            ck('خطوطي: الحالات الأربع', await ev("(()=>{const t=document.getElementById('app').innerText;return t.includes('معتمد وظاهر')&&t.includes('بانتظار الموافقة')&&t.includes('الوقت غير واضح')&&t.includes('منتهي')})()"))
-            ck('طلبات الأرقام: بطاقة السواق وزرا أوافق وارفض', await ev("(()=>{const h=document.getElementById('app').innerHTML;return h.includes('07700000055')&&h.includes(\"lnAnswer('q_1',true)\")&&h.includes(\"lnAnswer('q_1',false)\")})()"))
+            ck('خطوطي: الحالات الأربع', await ev("(()=>{const t=document.getElementById('app').innerText;return t.includes('منشور وظاهر')&&t.includes('تم إيقافه من الإدارة')&&t.includes('الوقت غير واضح')&&t.includes('منتهي')})()"))
+            ck('طلبات الأرقام: بطاقة الكابتن وزرا أوافق وارفض', await ev("(()=>{const h=document.getElementById('app').innerHTML;return h.includes('07700000055')&&h.includes(\"lnAnswer('q_1',true)\")&&h.includes(\"lnAnswer('q_1',false)\")})()"))
             await ev("__c.length=0;lnAnswer('q_1',true)");await u.wait_for_timeout(300)
             ck('أوافق: يستدعي ln_answer بالمعاملات', await ev("(()=>{const c=__c.find(x=>x[0]==='ln_answer');return !!c&&JSON.stringify(c[1])===JSON.stringify({p_req:'q_1',p_yes:true})})()"))
             await ev("__c.length=0;lnAnswer('q_1',false)");await u.wait_for_timeout(300)
@@ -126,10 +127,10 @@ async def main():
             await ev("lnPreset('c')")
             ck('اختار أنا: تظهر أزرار الأيام', await ev("document.getElementById('app').innerHTML.includes('lnDay(')"))
             await ev("lnPreset('w')")
-            ck('الباحث: لا مقاعد ولا سعر ولا إضافات للسواق', await ev("!document.getElementById('ln_st')&&!document.getElementById('ln_pr')"))
+            ck('الباحث: لا مقاعد ولا سعر ولا إضافات للكابتن', await ev("!document.getElementById('ln_st')&&!document.getElementById('ln_pr')"))
             await ev("lnNew('d')")
-            ck('نموذج السواق: مقاعد وسعر، وتنبيه ظهور الرقم', await ev("!!document.getElementById('ln_st')&&!!document.getElementById('ln_pr')&&document.getElementById('app').innerText.includes('07711111111')&&!document.getElementById('ln_sh')"))
-            ck('السواق: أزرار مقاعد 1-8 والسعر والعودة تحت إضافات', await ev("(()=>{const h=document.getElementById('app').innerHTML;const d=document.querySelector('#app details');return h.includes('lnSeat(8)')&&h.includes('lnSeat(1)')&&!!d&&d.innerText.includes('إضافات')&&d.contains(document.getElementById('ln_pr'))&&d.contains(document.getElementById('ln_ht'))})()"))
+            ck('نموذج الكابتن: مقاعد وسعر، وتنبيه ظهور الرقم', await ev("!!document.getElementById('ln_st')&&!!document.getElementById('ln_pr')&&document.getElementById('app').innerText.includes('الرقم اللي كتبته')&&!document.getElementById('ln_sh')"))
+            ck('الكابتن: أزرار مقاعد 1-8 والسعر والعودة تحت إضافات', await ev("(()=>{const h=document.getElementById('app').innerHTML;const d=document.querySelector('#app details');return h.includes('lnSeat(8)')&&h.includes('lnSeat(1)')&&!!d&&d.innerText.includes('إضافات')&&d.contains(document.getElementById('ln_pr'))&&d.contains(document.getElementById('ln_ht'))})()"))
             await ev("lnSeat(5)")
             ck('زر المقاعد: يحدّث القيمة', await ev("document.getElementById('ln_st').value==='5'&&LNR.st==5"))
             await ev("lnSeat(3)")
@@ -137,12 +138,12 @@ async def main():
             ck('بدون وجهة: يرفض', await ev("(document.querySelector('.tst')||{}).textContent.includes('لوين')&&!__c.some(c=>c[0]==='ln_save')"))
             await ev("document.getElementById('ln_to').value='نفط الشمال';LNR.dy=[];lnSave()")
             ck('بدون أيام: يرفض', await ev("(document.querySelector('.tst')||{}).textContent.includes('يوم')&&!__c.some(c=>c[0]==='ln_save')"))
-            await ev("LNR.dy=[0,1];document.getElementById('ln_st').value='9';lnSave()")
+            await ev("LNR.dy=[0,1];document.getElementById('ln_st').value='9';fillv2();lnSave()")
             ck('مقاعد خارج 1-8: يرفض', await ev("(document.querySelector('.tst')||{}).textContent.includes('مقاعد')&&!__c.some(c=>c[0]==='ln_save')"))
-            await ev("__c.length=0;document.getElementById('ln_st').value='3';document.getElementById('ln_pr').value='40000';window.__sends=Promise.all([lnSave(),lnSave()]);0");await u.wait_for_timeout(500)
+            await ev("__c.length=0;document.getElementById('ln_st').value='3';document.getElementById('ln_pr').value='40000';fillv2();window.__sends=Promise.all([lnSave(),lnSave()]);0");await u.wait_for_timeout(500)
             ck('إرسال صحيح: استدعاء واحد (ضغطة مزدوجة) بالمعاملات', await ev("(()=>{const c=__c.filter(x=>x[0]==='ln_save');const p=c[0]&&c[0][1].p;return c.length===1&&/^l_/.test(p.id)&&p.k==='d'&&p.fa==='الرشاد'&&p.to==='نفط الشمال'&&JSON.stringify(p.dy)==='[0,1]'&&p.st===3&&p.pr===40000&&p.hf==='07:00'})()"))
             ck('بعد الإرسال: يرجع لخطوطي', await ev("tab==='lnm'"))
-            await ev("lnNew('s');document.getElementById('ln_to').value='مصرف';document.getElementById('ln_fa').value='القلعة';__c.length=0;window.__fail='limit';lnSave()");await u.wait_for_timeout(300)
+            await ev("lnNew('s');document.getElementById('ln_to').value='مصرف';document.getElementById('ln_fa').value='القلعة';__c.length=0;window.__fail='limit';fillv2();lnSave()");await u.wait_for_timeout(300)
             ck('خطأ limit: رسالة عربية', await ev("(document.querySelector('.tst')||{}).textContent.includes('3')&&tab==='lnp'"))
             await ev("window.__fail=0;lnEdit('l_m1')")
             ck('تعديل: يحمّل قيم الإعلان', await ev("LNR.id==='l_m1'&&document.getElementById('ln_to').value==='نفط الشمال'&&document.getElementById('ln_st').value==='3'"))
@@ -172,6 +173,42 @@ async def main():
             ck('مفتاح القسم: يرجع يطفيه', await ev("!S.cfg.lines"))
             await ev("S.me.role='cs';lnFlag()")
             ck('غير الأدمن (cs) ما يقلب المفتاح ولا يشوف الزر', await ev("!S.cfg.lines&&!lnAdm().includes('تشغيل قسم الخطوط')"))
+            # --- Task 8: lines v2 (captain wording, typed number, pickup point and map, publish at once, notifications) ---
+            await ev("""window.__c=[];window.__fail=0;window.__saves=0;schedPush=()=>{window.__saves++};window.ask=()=>Promise.resolve(true);const F=Date.now()+1e7;
+              S.me={phone:'07711111111',name:'كابتن',role:'user'};S.cfg={lines:1};LNK='d';LNA='';LNM=0;S.lnp={};loc=[35.46,44.39];
+              S.ln=[{id:'l_c1',k:'d',fa:'الرشاد',to:'نفط الشمال',hf:'07:00',ht:'',dy:[0,1,2,3,4],st:3,pr:0,ph:'07700000099',sh:1,la:35.47,lo:44.41,ok:1,ex:F,ts:5},
+                    {id:'l_p1',k:'s',fa:'القلعة',to:'مصرف',hf:'08:00',ht:'',dy:[0,1,2,3,4],st:0,pr:0,ph:'',sh:0,la:35.45,lo:44.38,ok:1,ex:F,ts:6},
+                    {id:'l_p2',k:'s',fa:'عرفة',to:'جامعة',hf:'08:00',ht:'',dy:[0,1,2,3,4],st:0,pr:0,ph:'',sh:1,la:35.5,lo:44.5,ok:1,ex:F,ts:4}];
+              S.lnr=[];S.lnm=[];
+              sb={rpc:async(n,a)=>{__c.push([n,a]);await new Promise(r=>setTimeout(r,60));if(window.__fail)return {data:null,error:{message:window.__fail}};return {data:n==='ln_save'?a.p.id:(n==='ln_mine'?[]:(n==='ln_inbox'?[]:null)),error:null}}};tab='ln';draw();0""")
+            ck('الرئيسية: تبويبين بعداد وبدون شاشة اختيار، وكلمة كابتن بدل كابتن', await ev("(()=>{const t=document.getElementById('app').innerText;return t.includes('كباتن (1)')&&t.includes('ناس تدور على كابتن (2)')&&t.includes('كابتن')&&!t.includes('سو'+'اق')&&!!document.getElementById('lna')&&t.includes('نفط الشمال')})()"))
+            await ev("lnTab('s')")
+            ck('تبويب الناس: يعرض الطلبات مع زر المسار لموقعهم', await ev("(()=>{const h=document.getElementById('app').innerHTML;const t=document.getElementById('app').innerText;return t.includes('مصرف')&&t.includes('جامعة')&&[...document.querySelectorAll('#app a')].some(x=>x.href.includes('maps/dir/?api=1&destination=35.45,44.38&origin=35.46,44.39'))&&t.includes('المسار لموقعه')})()"))
+            ck('زر نشر خط الكابتن بتبويب الناس', await ev("document.getElementById('app').innerText.includes('انشر خطك (كابتن)')"))
+            await ev("lnMapToggle()")
+            ck('الخريطة: تظهر بدبابيس القائمة المعروضة', await ev("(()=>{const el=document.querySelector('#app .lmap');return !!el&&MAPS[el.id].pins.length===2&&MAPS[el.id].cb==='lnPin'})()"))
+            await ev("lnPin('l_p1')")
+            ck('ضغط الدبوس: يعرض بطاقة الشخص أعلى القائمة', await ev("document.querySelector('#app .lnc').innerText.includes('مصرف')"))
+            await ev("lnMapToggle();lnTab('d')")
+            # form
+            await ev("lnNew('d')")
+            ck('نموذج الكابتن: رقم التواصل فاضي (مو رقم الحساب) وخانة الموقع والمسار', await ev("(()=>{const p=document.getElementById('ln_ph');return !!p&&p.value===''&&!!document.getElementById('la')&&!!document.getElementById('lo')&&!!document.querySelector('#app .lmap')&&document.getElementById('app').innerText.includes('انشر الآن')&&!document.getElementById('app').innerText.includes('للمراجعة')})()"))
+            await ev("document.getElementById('ln_fa').value='الرشاد';document.getElementById('ln_to').value='نفط الشمال';document.getElementById('ln_ph').value='0770';lnSave()")
+            ck('رقم غير صحيح: يرفض', await ev("(document.querySelector('.tst')||{}).textContent.includes('رقم')&&!__c.some(c=>c[0]==='ln_save')"))
+            await ev("document.getElementById('ln_ph').value='07701112233';lnSave()")
+            ck('بدون موقع: يرفض', await ev("(document.querySelector('.tst')||{}).textContent.includes('موقع')&&!__c.some(c=>c[0]==='ln_save')"))
+            await ev("document.getElementById('la').value='35.46';document.getElementById('lo').value='44.39';__c.length=0;window.__sv=Promise.all([lnSave(),lnSave()]);0");await u.wait_for_timeout(500)
+            ck('النشر المباشر: استدعاء واحد بالرقم المكتوب والموقع', await ev("(()=>{const c=__c.filter(x=>x[0]==='ln_save');const p=c[0]&&c[0][1].p;return c.length===1&&p.ph==='07701112233'&&p.la===35.46&&p.lo===44.39&&p.k==='d'})()"))
+            ck('بعد النشر: توست تم النشر ورجوع لخطوطي', await ev("tab==='lnm'&&(document.querySelector('.tst')||{}).textContent.includes('تم النشر')"))
+            await ev("S.lnm=[{id:'l_m1',k:'d',fa:'الرشاد',to:'نفط الشمال',hf:'07:00',ht:'',dy:[0,1,2,3,4],st:3,pr:0,ph:'07701112233',sh:1,la:35.47,lo:44.41,ok:1,rj:0,rr:'',ex:Date.now()+1e7,ts:5},{id:'l_m2',k:'s',fa:'القلعة',to:'مصرف',hf:'08:00',ht:'',dy:[0],st:0,pr:0,ph:'07709998877',sh:0,la:35.45,lo:44.38,ok:0,rj:1,rr:'مخالف',ex:Date.now()+1e7,ts:4}];tab='lnm';draw()")
+            ck('خطوطي: منشور وموقوف من الإدارة بالسبب، وبدون بانتظار الموافقة', await ev("(()=>{const t=document.getElementById('app').innerText;return t.includes('منشور')&&t.includes('تم إيقافه من الإدارة')&&t.includes('مخالف')&&!t.includes('بانتظار الموافقة')})()"))
+            await ev("lnEdit('l_m1')")
+            ck('تعديل: يحمّل رقمه وموقعه', await ev("document.getElementById('ln_ph').value==='07701112233'&&document.getElementById('la').value==='35.47'"))
+            # notifications from the new services
+            await ev("""S.nt=[{id:'n1',k:'dlo',to:'07711111111',from:'support',pid:'o1',t:'4000',ts:Date.now()},{id:'n2',k:'dls',to:'07711111111',from:'support',pid:'o1',t:'acc',ts:Date.now()-1},
+              {id:'n3',k:'m24h',to:'07711111111',from:'support',pid:'m_1',ts:Date.now()-2},{id:'n4',k:'lnq',to:'07711111111',from:'support',pid:'q_1',ts:Date.now()-3},{id:'n5',k:'lna',to:'07711111111',from:'support',pid:'q_1',t:'y',ts:Date.now()-4}];tab='notif';draw();0""")
+            ck('الإشعارات: كل أنواع الخدمات الجديدة تظهر بالقائمة', await ev("(()=>{const t=document.getElementById('app').innerText;return t.includes('طلب توصيل جديد')&&t.includes('قبل المزود طلبك')&&t.includes('مكانك انخفى')&&t.includes('كابتن يطلب رقمك')&&t.includes('وافق على طلبك')})()"))
+            ck('الإشعارات: كل صف يفتح شاشته', await ev("(()=>{const h=document.getElementById('app').innerHTML;return h.includes(\"go('dlvp')\")&&h.includes(\"go('dlm')\")&&h.includes(\"go('m24r')\")&&h.includes(\"go('lnm')\")&&h.includes(\"go('ln')\")})()"))
         except Exception:
             ck('سيناريو الخطوط', False, traceback.format_exc()[-600:])
         ck('ما في أخطاء JS', not ERR, ERR[:3])
