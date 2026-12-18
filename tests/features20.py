@@ -58,7 +58,7 @@ async def main():
                      {id:'m_4',u:'07744444444',n:'بانتظار الموافقة',c:'ph',ph:'07707777777',la:35.46,lo:44.39,ok:0,hd:0,ts:9}];
               sb={rpc:async(n,a)=>{__c.push([n,a]);await new Promise(r=>setTimeout(r,60));return window.__fail?{data:null,error:{message:window.__fail}}:{data:1,error:null}}};0""")
             ck('m24Entry: يظهر مع المفتاح ويختفي بدونه', await ev("(()=>{const a=m24Entry();S.cfg={};const b=m24Entry();S.cfg={m24:1};return a.includes('24 ساعة')&&a.includes(\"go('m24')\")&&b===''})()"))
-            ck('الرئيسية: بطاقة 24 ساعة تظهر', await ev("(()=>{tab='home';detail=null;draw();return !!document.querySelector('#app [onclick*=\"go(\\'m24\\')\"]')})()"))
+            ck('الخدمات: بطاقة 24 ساعة تظهر', await ev("(()=>{tab='svc';detail=null;draw();return !!document.querySelector('#app [onclick*=\"go(\\'m24\\')\"]')})()"))
             await ev("tab='m24';draw()")
             ck('الشاشة: خريطة وقائمة بالمعتمد غير المخفي فقط', await ev("(()=>{const t=document.getElementById('app').innerText;return !!document.querySelector('#app .lmap')&&t.includes('صيدلية الشفاء')&&t.includes('مخبز النور')&&!t.includes('محطة مخفية')&&!t.includes('بانتظار الموافقة')})()"))
             ck('الدبابيس: بعدد الأماكن الظاهرة', await ev("(()=>{const el=document.querySelector('#app .lmap');return MAPS[el.id].pins.length===2})()"))

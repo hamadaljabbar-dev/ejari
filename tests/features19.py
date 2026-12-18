@@ -63,7 +63,7 @@ async def main():
                      {id:'07733333333',n:'ماء الحويجة',ks:['water'],ar:['الحويجة'],ok:1,on:1,h24:1,fee:0,pr:[{k:'water',n:'جالون',p:1000}]}];
               S.dlo=[];sb={rpc:async(n,a)=>{__c.push([n,a]);await new Promise(r=>setTimeout(r,60));return window.__fail?{data:null,error:{message:window.__fail}}:{data:'oid1',error:null}}};0""")
             ck('dlvEntry: يظهر مع المفتاح ويختفي بدونه', await ev("(()=>{const a=dlvEntry();S.cfg={};const b=dlvEntry();S.cfg={dlv:1};return a.includes('توصيل')&&a.includes(\"go('dlv')\")&&b===''})()"))
-            ck('الرئيسية: بطاقة التوصيل تظهر تحت الهيرو', await ev("(()=>{tab='home';detail=null;draw();return !!document.querySelector('#app [onclick*=\"go(\\'dlv\\')\"]')})()"))
+            ck('الخدمات: بطاقة التوصيل تظهر', await ev("(()=>{tab='svc';detail=null;draw();return !!document.querySelector('#app [onclick*=\"go(\\'dlv\\')\"]')})()"))
             await ev("tab='dlv';DLSH=0;draw()")
             ck('dlvHome: خيارات ماء/غاز والمنطقة', await ev("(()=>{const t=document.getElementById('app').innerText;return t.includes('ماء صافي (RO)')&&t.includes('غاز')&&!!document.getElementById('dla')})()"))
             await ev("dlvShow()")
