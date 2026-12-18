@@ -63,9 +63,9 @@ async def main():
                      {id:'07733333333',n:'ماء الحويجة',ks:['water'],ar:['الحويجة'],ok:1,on:1,h24:1,fee:0,pr:[{k:'water',n:'جالون',p:1000}]}];
               S.dlo=[];sb={rpc:async(n,a)=>{__c.push([n,a]);await new Promise(r=>setTimeout(r,60));return window.__fail?{data:null,error:{message:window.__fail}}:{data:'oid1',error:null}}};0""")
             ck('dlvEntry: يظهر مع المفتاح ويختفي بدونه', await ev("(()=>{const a=dlvEntry();S.cfg={};const b=dlvEntry();S.cfg={dlv:1};return a.includes('توصيل')&&a.includes(\"go('dlv')\")&&b===''})()"))
-            ck('الخدمات: بطاقة منزلي الواحدة تفتح صفحة منزلي', await ev("(()=>{tab='svc';detail=null;draw();const a=document.querySelectorAll('#app [onclick*=\"go(\\'hm\\')\"]').length===1,b=!document.querySelector('#app [onclick*=\"go(\\'dlv\\')\"]');return a&&b})()"))
+            ck('الخدمات: بدون بطاقة منزلي ولا توصيل', await ev("(()=>{tab='svc';detail=null;draw();const a=document.querySelectorAll('#app [onclick*=\"go(\\'hm\\')\"]').length===0,b=!document.querySelector('#app [onclick*=\"go(\\'dlv\\')\"]');return a&&b})()"))
             ck('منزلي: بلاطات نفط وغاز وتوصيل', await ev("(()=>{tab='hm';draw();const h=document.getElementById('app').innerHTML;return h.includes(\"hmGo('oil')\")&&h.includes(\"hmGo('gas')\")&&h.includes(\"hmGo('dlv')\")})()"))
-            ck('منزلي: النفط يفتح التوصيل ونفط مختار والرجوع يرجع لمنزلي', await ev("(()=>{const o=draw,k0=DLK,s0=DLSH,p0=DLP;draw=()=>{};hmGo('oil');const a=tab==='dlv'&&DLK==='oil';back();const b=tab==='hm';back();const c=tab==='svc';draw=o;DLK=k0;DLSH=s0;DLP=p0;return a&&b&&c})()"))
+            ck('منزلي: النفط يفتح التوصيل ونفط مختار والرجوع يرجع لمنزلي ثم الرئيسية', await ev("(()=>{const o=draw,k0=DLK,s0=DLSH,p0=DLP;draw=()=>{};hmGo('oil');const a=tab==='dlv'&&DLK==='oil';back();const b=tab==='hm';back();const c=tab==='home';draw=o;DLK=k0;DLSH=s0;DLP=p0;return a&&b&&c})()"))
             await ev("tab='dlv';DLSH=0;draw()")
             ck('dlvHome: خيارات ماء/غاز والمنطقة', await ev("(()=>{const t=document.getElementById('app').innerText;return t.includes('ماء صافي (RO)')&&t.includes('غاز')&&!!document.getElementById('dla')})()"))
             await ev("dlvShow()")
