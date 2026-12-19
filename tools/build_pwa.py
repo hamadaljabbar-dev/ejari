@@ -139,6 +139,7 @@ os.makedirs(OUT + '/vendor', exist_ok=True)
 for asset in ('mediabunny-1.66.8.js', 'mediabunny-LICENSE.txt', 'mediabunny-SOURCE.txt'):
     shutil.copy(os.path.join(os.path.dirname(__file__), 'vendor', asset), OUT + '/vendor/')
 shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vendor', 'supabase-2.45.4.js'), OUT + '/vendor/supabase.js')
+shutil.copy(os.path.join(os.path.dirname(os.path.abspath(SRC)), 'i18n.js'), OUT + '/i18n.js')  # translations, loaded only for non-Arabic
 
 # ---------- business contact (static, so Meta/Google reviewers and crawlers can read it without JavaScript)
 BIZ = dict(legal='MOK', name='اجرلي', name_en='AJERLI', addr='كركوك، شارع المحافظة، العراق', addr_en='Al-Muhafaza Street, Kirkuk, Iraq',
