@@ -26,7 +26,7 @@ async def main():
             ev=lambda js:u.evaluate(js)
             # --- Task 4: data layer and pure helpers ---
             await ev("S.cfg={};S.me={phone:'07700000001',role:'user'};0")
-            ck('dlvOn: مخفي افتراضياً', await ev("dlvOn()===false"))
+            ck('dlvOn: دائماً مفعّل', await ev("dlvOn()===true"))
             await ev("S.cfg.dlv=1;0")
             ck('dlvOn: يظهر لما المفتاح شغال', await ev("dlvOn()===true"))
             await ev("S.cfg={};S.me={phone:'07700000002',role:'admin'};0")
@@ -62,7 +62,7 @@ async def main():
                      {id:'07722222222',n:'غاز الأمل',ks:['gas'],ar:['القلعة'],ok:1,on:1,h24:1,fee:0,pr:[{k:'gas',n:'جيم غاز',p:7000,u:'جيم'}]},
                      {id:'07733333333',n:'ماء الحويجة',ks:['water'],ar:['الحويجة'],ok:1,on:1,h24:1,fee:0,pr:[{k:'water',n:'جالون',p:1000}]}];
               S.dlo=[];sb={rpc:async(n,a)=>{__c.push([n,a]);await new Promise(r=>setTimeout(r,60));return window.__fail?{data:null,error:{message:window.__fail}}:{data:'oid1',error:null}}};0""")
-            ck('dlvEntry: يظهر مع المفتاح ويختفي بدونه', await ev("(()=>{const a=dlvEntry();S.cfg={};const b=dlvEntry();S.cfg={dlv:1};return a.includes('توصيل')&&a.includes(\"go('dlv')\")&&b===''})()"))
+            ck('dlvEntry: يظهر حتى بدون مفتاح', await ev("(()=>{S.cfg={};const a=dlvEntry();S.cfg={dlv:1};return a.includes('توصيل')&&a.includes(\"go('dlv')\")})()"))
             ck('الخدمات: بدون بطاقة منزلي ولا توصيل', await ev("(()=>{tab='svc';detail=null;draw();const a=document.querySelectorAll('#app [onclick*=\"go(\\'hm\\')\"]').length===0,b=!document.querySelector('#app [onclick*=\"go(\\'dlv\\')\"]');return a&&b})()"))
             ck('منزلي: بلاطات نفط وغاز وتوصيل', await ev("(()=>{tab='hm';draw();const h=document.getElementById('app').innerHTML;return h.includes(\"hmGo('oil')\")&&h.includes(\"hmGo('gas')\")&&h.includes(\"hmGo('dlv')\")})()"))
             ck('منزلي: النفط يفتح التوصيل ونفط مختار والرجوع يرجع لمنزلي ثم الرئيسية', await ev("(()=>{const o=draw,k0=DLK,s0=DLSH,p0=DLP;draw=()=>{};hmGo('oil');const a=tab==='dlv'&&DLK==='oil';back();const b=tab==='hm';back();const c=tab==='home';draw=o;DLK=k0;DLSH=s0;DLP=p0;return a&&b&&c})()"))
@@ -143,7 +143,7 @@ async def main():
               S.dlp=[{id:'0771',n:'مياه الصفاء',ks:['water'],ar:['القلعة'],pr:[{k:'water',n:'جالون',p:1500}],ok:0,pd:1,rj:0,on:0,ts:5},
                      {id:'0772',n:'غاز الأمل',ks:['gas'],ar:['القلعة'],pr:[{k:'gas',n:'جيم',p:7000}],ok:1,pd:0,rj:0,on:1,ts:9},
                      {id:'0773',n:'فاضي',ks:['water'],ar:[],pr:[],ok:0,pd:1,rj:0,on:0,ts:7}];0""")
-            ck('الأدمن: يشوف قائمة المزودين والمعلّق أولاً وزر التشغيل', await ev("(()=>{const h=dlvAdm();const i1=h.indexOf('مياه الصفاء'),i2=h.indexOf('غاز الأمل');return i1>-1&&i2>i1&&h.includes('تشغيل قسم التوصيل')&&h.includes(\"dlvAdmSet('0771','ok')\")&&h.includes(\"dlvAdmSet('0772','sus')\")})()"))
+            ck('الأدمن: يشوف قائمة المزودين والمعلّق أولاً بدون زر تشغيل', await ev("(()=>{const h=dlvAdm();const i1=h.indexOf('مياه الصفاء'),i2=h.indexOf('غاز الأمل');return i1>-1&&i2>i1&&!h.includes('تشغيل قسم التوصيل')&&h.includes(\"dlvAdmSet('0771','ok')\")&&h.includes(\"dlvAdmSet('0772','sus')\")})()"))
             ck('مستخدم عادي: لا قائمة ولا زر', await ev("(()=>{const r=S.me.role;S.me.role='user';const h=dlvAdm();S.me.role=r;return h===''})()"))
             ck('خدمة العملاء (cs): يشوف القائمة بدون زر التشغيل', await ev("(()=>{const r=S.me.role;S.me.role='cs';const h=dlvAdm();S.me.role=r;return h.includes('مياه الصفاء')&&!h.includes('قسم التوصيل')})()"))
             ck('شريط الخدمات يحوي قسم التوصيل', await ev("svSeg().includes('توصيل')"))
