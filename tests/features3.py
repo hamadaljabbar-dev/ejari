@@ -108,6 +108,8 @@ async def main():
             ck('النتائج المقاربة تعرض بس القريب من الطلب، وخيار الصبغ، وزر الطلبات الأحمر', r[:5]==['wres',True,False,False,True], r)
             r = await u.evaluate("""(()=>{const old={id:1,t:'apt',ts:Date.now()-40*864e5};const fr={id:2,t:'apt',ts:Date.now()-5*864e5};const rn={id:3,t:'apt',ts:Date.now()-40*864e5,rn:Date.now()};const d11={id:4,t:'apt',ts:Date.now()-11*864e5};return [fresh(old),fresh(fr),fresh(rn),fresh(d11),daysLeft(fr)]})()""")
             ck('الإعلان ينتهي بعد 10 أيام ويتجدد', r==[False,True,True,False,5], r)
+            r = await u.evaluate("[wFresh({ts:Date.now()-11*864e5}),wFresh({ts:Date.now()-9*864e5}),wFresh({ts:Date.now()-40*864e5,rn:Date.now()})]")
+            ck('طلب السكن ينتهي بعد 10 أيام ويتجدد', r==[False,True,True], r)
             r = await u.evaluate("""(()=>{const a={t:'apt',pp:'sale',price:900000,gov:'كركوك',city:'عرفة'};return [ssMatch({ft:'rent'},a),ssMatch({ft:'sale',max:'100'},a),ssMatch({ft:'sale',max:'1000000'},a)]})()""")
             ck('مطابقة البحث', r==[0,0,1], r)
             r = await u.evaluate("""(()=>{S.users=[{phone:'07700000001',vf:1},{phone:'07700000002'}];return [vtag('07700000001').includes('موثّق'),vtag('07700000002')==='']})()""")
