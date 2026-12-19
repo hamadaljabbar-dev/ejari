@@ -27,7 +27,7 @@ async def main():
             await ev("""pull=async()=>0;window.__c=[];window.ask=()=>Promise.resolve(true);schedPush=()=>{};
               S.me={phone:'07788880002',name:'بائع',role:'user'};S.cfg={dlv:1};DLK='oil';DLA='القلعة';DLSH=1;DLRG=null;SNAP.dlv_providers=[];
               window.TD=dlvDate(new Date());0""")
-            ck('نفط: خيار وقوالب', await ev("!!DLKS.oil&&DLKS.oil[0]==='نفط أبيض'&&DLTP.oil.length===3&&DLTP.oil.every(t=>t.length>=2)"))
+            ck('نفط: خيار وقوالب', await ev("!!DLKS.oil&&DLKS.oil[0]==='نفط أبيض'&&DLTP.oil.length===1&&DLTP.oil[0][1]==='لتر'"))
             ck('dlvDate: صيغة YYYY-MM-DD محلية', await ev("dlvDate(new Date(2026,11,5))==='2026-12-05'"))
             ck('dlvToday: اليوم والمنطقة', await ev("(()=>{const p={sch:{d:TD,hf:'09:00',ht:'14:00',ar:['القلعة']}};const n=new Date();return !!dlvToday(p,'القلعة',n)&&!dlvToday(p,'عرفة',n)&&!dlvToday({sch:{d:'2001-01-01',hf:'09:00',ht:'14:00',ar:['القلعة']}},'القلعة',n)&&!dlvToday({},'القلعة',n)&&!!dlvToday(p,'',n)})()"))
             await ev("""S.dlp=[{id:'a',n:'محطة الأمل',ks:['oil'],ty:'st',ar:['القلعة'],ok:1,on:1,h24:1,fee:0,rt:{n:2,s:12},pr:[{k:'oil',n:'نفط',p:1500,u:'لتر'}],sch:null},
