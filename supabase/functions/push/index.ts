@@ -27,7 +27,7 @@ async function server() {
 }
 
 const TITLE: Record<string, string> = {
-  a: "✅ تمت الموافقة على إعلانك", x: "❌ إعلانك يحتاج تعديل", s: "💬 رد من خدمة العملاء", m: "💬 رسالة جديدة",
+  a: "✅ تمت الموافقة على إعلانك", x: "❌ إعلانك يحتاج تعديل", s: "💬 رد من خدمة العملاء", m: "💬 رسالة جديدة", lnc: "💬 رسالة جديدة عن خط",
   l: "❤️ أحد أعجبه إعلانك", f: "👤 متابع جديد", n: "🏠 إعلان جديد ممن تتابعهم",
   msg: "💬 رسالة دعم جديدة", pend: "🕒 إعلان ينتظر المراجعة", rep: "🚩 بلاغ جديد على إعلان", ann: "📣 اجرلي", ss: "🔔 إعلان جديد يطابق بحثك",
   wm: "🔎 مستأجر يدوّر على شي مثل عقارك", wa: "✅ نشرنا طلب السكن مالتك", wx: "❌ طلب السكن يحتاج تعديل", wpend: "🕒 طلب سكن ينتظر المراجعة", wc: "💬 رسالة على طلب السكن", wr: "🏠 اكو نتائج مقاربة لطلبك", pd: "💳 وصلت دفعتك، إعلانك بالمراجعة", wpd: "💳 وصلت دفعة طلب السكن", wt: "💰 تم شحن رصيدك", rn: "🔄 تم تجديد إعلانك", bp: "🚀 تم تفعيل ترويج إعلانك", xd: "⚠️ إعلانك راح ينحذف قريباً", pn: "📌 تم تثبيت إعلانك", ca: "🚗 سيارة جديدة تطابق طلبك", ja: "💼 متقدم جديد على وظيفتك",
@@ -96,6 +96,7 @@ Deno.serve(async (req) => {
     if (k === "dlo") body = (Number(p.t) > 0 ? "بقيمة " + Number(p.t).toLocaleString("en") + " د.ع. " : "") + "افتح التطبيق وأقبل الطلب";
     if (k === "dls") body = ({ acc: "المزود قبل طلبك", way: "طلبك بالطريق إلك", done: "وصل طلبك، تكدر تقيّم المزود", rej: "المزود اعتذر عن طلبك", cx: "الزبون ألغى الطلب" } as Record<string, string>)[String(p.t)] || "تغيّرت حالة طلبك";
     if (k === "m24h") body = "وصلت بلاغات إن مكانك مسكّر. الإدارة راح تراجعه، وتكدر تتواصل معهم";
+    if (k === "lnc") body = (p.t ? "🚌 " + p.t + " · " : "") + "افتح الرسائل حتى تشوفها";
     if (k === "lnq") body = "كابتن يطلب رقمك لإعلانك. افتح التطبيق ووافق أو ارفض";
     if (k === "lna") body = p.t === "y" ? "وافق على طلبك، افتح الإعلان وشوف الرقم" : "اعتذر عن طلبك";
     if (REVIEWED.includes(k)) body = p.t === "y" ? "✅ تمت الموافقة، صار منشور ويشوفه الكل" : "❌ انرفض" + (p.t && p.t !== "n" ? ": " + p.t : "") + ". عدّله وأرسله مرة ثانية";
@@ -108,7 +109,7 @@ Deno.serve(async (req) => {
     let sent = 0;
     await Promise.all(list.map(async (r) => {
       const base = p.staff ? (r.sub?.app || "cs/") : (k === "svo" || k === "svmt" || k === "tkr" ? "tech/" : "");
-      const url = base + (k === "s" ? "?a=chat" : k === "m" || k === "wc" ? "?a=inbox" : k === "msg" ? "?a=chat" : k === "ap" || k === "as" ? "?a=apps" : k === "sv" || k === "svt" || k === "svd" ? "?a=svc" : k === "svm" ? "?a=inbox" : k === "svmt" ? "?a=msgs" : k === "svo" ? "?a=offers" : k === "dlo" || k === "dpr" ? "?a=dlvp" : k === "dls" ? "?a=dlv" : k === "m24h" || k === "m2r" ? "?a=m24r" : k === "lnq" || k === "lnr" ? "?a=lnm" : k === "lna" ? "?a=ln" : k === "svn" ? "?a=svq" : k === "pend" || k === "rep" || k === "wpend" ? "?a=rev" : k === "wm" ? "?a=wants" : k === "wr" ? "?a=wres&w=" + p.pid : k === "wa" || k === "wx" || k === "wpd" ? "?a=wmine" : k === "pd" ? "?a=mine" : k === "wt" ? "?a=wal" : k === "ca" ? "?a=car" : k === "ja" || k === "jh" ? "?a=jobs" : k === "tkr" ? "" : k === "rn" || k === "bp" || k === "xd" || k === "pn" ? "?a=mine" : p.pid ? "?p=" + p.pid : "");
+      const url = base + (k === "s" ? "?a=chat" : k === "m" || k === "wc" || k === "lnc" ? "?a=inbox" : k === "msg" ? "?a=chat" : k === "ap" || k === "as" ? "?a=apps" : k === "sv" || k === "svt" || k === "svd" ? "?a=svc" : k === "svm" ? "?a=inbox" : k === "svmt" ? "?a=msgs" : k === "svo" ? "?a=offers" : k === "dlo" || k === "dpr" ? "?a=dlvp" : k === "dls" ? "?a=dlv" : k === "m24h" || k === "m2r" ? "?a=m24r" : k === "lnq" || k === "lnr" ? "?a=lnm" : k === "lna" ? "?a=ln" : k === "svn" ? "?a=svq" : k === "pend" || k === "rep" || k === "wpend" ? "?a=rev" : k === "wm" ? "?a=wants" : k === "wr" ? "?a=wres&w=" + p.pid : k === "wa" || k === "wx" || k === "wpd" ? "?a=wmine" : k === "pd" ? "?a=mine" : k === "wt" ? "?a=wal" : k === "ca" ? "?a=car" : k === "ja" || k === "jh" ? "?a=jobs" : k === "tkr" ? "" : k === "rn" || k === "bp" || k === "xd" || k === "pn" ? "?a=mine" : p.pid ? "?p=" + p.pid : "");
       const msg = JSON.stringify({ title, body: body.slice(0, 180), url, tag: k + (p.pid || p.th || "") });
       try {
         await s.subscribe({ endpoint: r.sub.endpoint, keys: r.sub.keys }).pushTextMessage(msg, { ttl: 86400 } as any);
