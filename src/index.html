@@ -678,7 +678,7 @@ html body .hx .hxsv .hxv button.s{height:92px;gap:8px;padding:8px 4px;font-size:
 .jobPalette button.s{flex:1;min-width:0;padding:10px 2px;font-size:13px;border:2px solid transparent}
 .jobPalette button[aria-pressed=true]{border-color:var(--ja);background:var(--jb);color:#fff}
 </style>
-<style id="ds">:root{--fs-xs:11px;--fs-sm:13px;--fs-md:15px;--fs-lg:17px;--fs-xl:20px;--fs-2xl:24px;--fs-3xl:30px;--fw-r:400;--fw-m:500;--fw-b:700;--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--r-sm:8px;--r-md:12px;--r-lg:16px;--r-full:999px;--t-fast:120ms;--t-base:220ms;--t-slow:350ms;--ease:cubic-bezier(.2,.8,.2,1);--brand:#F2CC00;--ok:#16A34A;--warn:#D97706;--err:#DC2626;--info:#2563EB}
+<style id="ds">.emk{display:inline-flex;vertical-align:-.2em;color:inherit;opacity:.9}:root{--fs-xs:11px;--fs-sm:13px;--fs-md:15px;--fs-lg:17px;--fs-xl:20px;--fs-2xl:24px;--fs-3xl:30px;--fw-r:400;--fw-m:500;--fw-b:700;--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--r-sm:8px;--r-md:12px;--r-lg:16px;--r-full:999px;--t-fast:120ms;--t-base:220ms;--t-slow:350ms;--ease:cubic-bezier(.2,.8,.2,1);--brand:#F2CC00;--ok:#16A34A;--warn:#D97706;--err:#DC2626;--info:#2563EB}
 @media (prefers-reduced-motion:reduce){:root{--t-fast:0ms;--t-base:0ms;--t-slow:0ms}}
 svg[aria-hidden]{flex:none;vertical-align:-.15em}
 .cxk svg,.cxz svg,.cxn svg,.dkp svg,.dsl svg,.ch.u svg{margin-inline-end:2px;opacity:.85}
@@ -849,7 +849,9 @@ function a11y(){const D=document,S_=(f)=>{try{f()}catch(_){}};
  S_(()=>D.querySelectorAll('img:not([alt])').forEach(i=>i.setAttribute('alt',i.classList.contains('gi')?tr('صورة العقار'):'')));
  S_(()=>{const sh=D.getElementById('sht');if(sh&&!sh.hasAttribute('role')){sh.setAttribute('role','dialog');sh.setAttribute('aria-modal','true')}});
  S_(()=>{const t=D.querySelector('.tst:not([role])');if(t){t.setAttribute('role','status');t.setAttribute('aria-live','polite')}})}
-{let T=0;new MutationObserver(()=>{if(!T)T=setTimeout(()=>{T=0;a11y();if(document.getElementById('fpb')&&typeof fpUpd==='function')fpUpd()},150)}).observe(document.documentElement,{childList:true,subtree:true});setTimeout(a11y,300)}
+const EMI={'📍':'pin','📌':'pin','📞':'phone','💬':'chat','📷':'cam','📸':'cam','👤':'user','🔔':'bell','🔒':'lock','🗺️':'map','🧭':'compass','🔎':'search','🔍':'search','📋':'doc','📜':'doc','🛠️':'gear','⚙️':'gear','🏢':'layers','❤️':'heart','🚩':'flag','🚚':'truck','🖼️':'img','🎬':'vid','👁':'eye','👁️':'eye','💧':'drop','⚡':'bolt','🏷️':'tag','🗑️':'trash','✏️':'edit','🌐':'globe'},EMR=new RegExp('^\\s*('+Object.keys(EMI).join('|')+')\\s');
+function emIc(r){if(!r)return;const w=document.createTreeWalker(r,4),a=[];let n;while(n=w.nextNode()){const p=n.parentElement;if(p&&!p.closest('option,select,textarea,script,style,[contenteditable],.emk')&&EMR.test(n.nodeValue))a.push(n)}for(const n of a){const m=n.nodeValue.match(EMR),k=EMI[m[1]];if(!I[k])continue;const sp=document.createElement('span');sp.className='emk';sp.innerHTML=ic(k,16);n.nodeValue=n.nodeValue.slice(m[0].length);n.parentNode.insertBefore(sp,n);n.parentNode.insertBefore(document.createTextNode(' '),n)}}
+{let T=0;new MutationObserver(()=>{if(!T)T=setTimeout(()=>{T=0;emIc(document.body);a11y();if(document.getElementById('fpb')&&typeof fpUpd==='function')fpUpd()},150)}).observe(document.documentElement,{childList:true,subtree:true});setTimeout(a11y,300)}
 document.addEventListener('keydown',e=>{const t=e.target;if((e.key==='Enter'||e.key===' ')&&t&&t.matches&&t.matches('[role=button][onclick]')){e.preventDefault();t.click()}else if(e.key==='Escape'){const s=document.getElementById('sht');if(s&&!s.dataset.c)closeSheet()}});
 /* system back button: one history guard entry only while the app is "deep" (page, sheet, panel...); at home there is no guard so Android back exits normally */
 let HARM=0,HSIL=0;try{history.scrollRestoration='manual'}catch(_){}
