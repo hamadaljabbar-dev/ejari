@@ -29,7 +29,7 @@ async def main():
         await ctx.route('**/fonts.g*/**', lambda r: r.abort()); await ctx.route('**/unpkg.com/**', lambda r: r.abort())
         u = await ctx.new_page(); u.on('pageerror', lambda e: ERR.append(str(e)[:200]))
         await u.goto(B); await u.wait_for_timeout(700)
-        await u.evaluate("(()=>{localStorage.setItem('ejari_ob','1');localStorage.setItem('ejari_tour2','1')})()"); await u.reload(); await u.wait_for_timeout(900)
+        await u.evaluate("(()=>{localStorage.setItem('ejari_ob','1');localStorage.setItem('ejari_tour2','1');localStorage.setItem('ejari5_pref',JSON.stringify({lang:'tr'}))})()"); await u.reload(); await u.wait_for_timeout(900)
         await u.evaluate(SETUP)
         bad = await u.evaluate("Object.entries(D).filter(([k,v])=>{const p=v.split('|');return p.length!==3||p.some(x=>!x.trim())||p[2].trim()===k.trim()}).map(([k])=>k.slice(0,40))")
         ck('i18n: كل مفاتيح القاموس لها 3 ترجمات (کوردی|Türkçe|English) غير فارغة', not bad, bad[:5])

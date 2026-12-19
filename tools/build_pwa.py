@@ -139,6 +139,7 @@ os.makedirs(OUT + '/vendor', exist_ok=True)
 for asset in ('mediabunny-1.66.8.js', 'mediabunny-LICENSE.txt', 'mediabunny-SOURCE.txt'):
     shutil.copy(os.path.join(os.path.dirname(__file__), 'vendor', asset), OUT + '/vendor/')
 shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vendor', 'supabase-2.45.4.js'), OUT + '/vendor/supabase.js')
+shutil.copy(os.path.join(os.path.dirname(os.path.abspath(SRC)), 'i18n.js'), OUT + '/i18n.js')  # translations, loaded only for non-Arabic
 
 # ---------- business contact (static, so Meta/Google reviewers and crawlers can read it without JavaScript)
 BIZ = dict(legal='MOK', name='اجرلي', name_en='AJERLI', addr='كركوك، شارع المحافظة، العراق', addr_en='Al-Muhafaza Street, Kirkuk, Iraq',
@@ -223,7 +224,7 @@ self.addEventListener('notificationclick',e=>{e.notification.close();const scope
  e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>{const c=cs.find(c=>c.url.split('?')[0]===base);if(c)return c.navigate(u).then(w=>(w||c).focus()).catch(()=>c.focus());return self.clients.openWindow(u)}))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&k!=='ejari-prefs'&&k!==IMGC).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);
- if(r.destination==='image'&&u.protocol==='https:'&&/\\.supabase\\.co$/.test(u.hostname)&&u.pathname.startsWith('/storage/v1/object/public/')){e.respondWith(imgSwr(r,e));return}
+ if(r.destination==='image'&&u.protocol==='https:'&&((/\\.supabase\\.co$/.test(u.hostname)&&u.pathname.startsWith('/storage/v1/object/public/'))||u.hostname==='media.ejari.site')){e.respondWith(imgSwr(r,e));return}
  const fonts=/fonts\\.(googleapis|gstatic)\\.com$/.test(u.hostname)||u.hostname==='cdn.jsdelivr.net';if(u.origin!==location.origin&&!fonts)return;
  if(r.mode==='navigate'){e.respondWith(fetch(r).then(res=>{const c=res.clone();caches.open(V).then(x=>x.put(r,c));return res}).catch(()=>caches.match(r,{ignoreSearch:true}).then(m=>m||caches.match(self.registration.scope+'index.html'))));return}
  e.respondWith(caches.match(r).then(m=>{const net=fetch(r).then(res=>{if(res.ok||res.type==='opaque'){const c=res.clone();caches.open(V).then(x=>x.put(r,c))}return res}).catch(()=>m);return m||net}))});
