@@ -26,7 +26,7 @@ async def main():
             ev=lambda js:u.evaluate(js)
             # --- Task 3: data layer and pure helpers ---
             await ev("S.cfg={};S.me={phone:'07700000001',role:'user'};0")
-            ck('m24On: مخفي افتراضياً', await ev("m24On()===false"))
+            ck('m24On: دائماً مفعّل', await ev("m24On()===true"))
             await ev("S.cfg.m24=1;0")
             ck('m24On: يظهر لما المفتاح شغال', await ev("m24On()===true"))
             await ev("S.cfg={};S.me={phone:'07700000002',role:'admin'};0")
@@ -57,7 +57,7 @@ async def main():
                      {id:'m_3',u:'07733333333',n:'محطة مخفية',c:'fu',ph:'07708888888',la:35.46,lo:44.39,ok:1,hd:1,ts:9},
                      {id:'m_4',u:'07744444444',n:'بانتظار الموافقة',c:'ph',ph:'07707777777',la:35.46,lo:44.39,ok:0,hd:0,ts:9}];
               sb={rpc:async(n,a)=>{__c.push([n,a]);await new Promise(r=>setTimeout(r,60));return window.__fail?{data:null,error:{message:window.__fail}}:{data:1,error:null}}};0""")
-            ck('m24Entry: يظهر مع المفتاح ويختفي بدونه', await ev("(()=>{const a=m24Entry();S.cfg={};const b=m24Entry();S.cfg={m24:1};return a.includes('24 ساعة')&&a.includes(\"go('m24')\")&&b===''})()"))
+            ck('m24Entry: يظهر حتى بدون مفتاح', await ev("(()=>{S.cfg={};const a=m24Entry();S.cfg={m24:1};return a.includes('24 ساعة')&&a.includes(\"go('m24')\")})()"))
             ck('منزلي: بلاطة 24 ساعة تفتح القسم', await ev("(()=>{tab='hm';draw();const a=document.getElementById('app').innerHTML.includes(\"hmGo('m24')\");hmGo('m24');return a&&tab==='m24'})()"))
             await ev("tab='m24';draw()")
             ck('الشاشة: خريطة وقائمة بالمعتمد غير المخفي فقط', await ev("(()=>{const t=document.getElementById('app').innerText;return !!document.querySelector('#app .lmap')&&t.includes('صيدلية الشفاء')&&t.includes('مخبز النور')&&!t.includes('محطة مخفية')&&!t.includes('بانتظار الموافقة')})()"))
@@ -83,7 +83,7 @@ async def main():
             await ev("__c.length=0;window.__fail='own_place';m24Report('m_1')");await u.wait_for_timeout(300)
             ck('خطأ السيرفر: رسالة عربية', await ev("(document.querySelector('.tst')||{}).textContent.includes('مكانك')"))
             await ev("window.__fail=0;S.cfg={};S.me={phone:'07755555555',role:'user'};tab='m24';draw()")
-            ck('القسم مخفي: رسالة غير متوفر', await ev("document.getElementById('app').innerText.includes('القسم غير متوفر')"))
+            ck('بدون مفتاح: القسم يفتح', await ev("!document.getElementById('app').innerText.includes('القسم غير متوفر')"))
             # --- Task 5: owner screens ---
             await ev("""window.__saves=0;schedPush=()=>{window.__saves++};window.ask=()=>Promise.resolve(true);window.__c.length=0;
               S.me={phone:'07711111111',name:'صاحب',role:'user'};S.cfg={m24:1};S.m24=[
@@ -124,7 +124,7 @@ async def main():
                      {id:'m_ok',u:'07711111115',n:'معتمد عادي',c:'cr',ph:'07709990000',la:35.47,lo:44.41,ok:1,pd:0,hd:0,rc:0,rj:0,rr:'',ts:1}];
               sb={rpc:async(n,a)=>{__c.push([n,a]);return window.__fail?{data:null,error:{message:window.__fail}}:{data:null,error:null}}};0""")
             ck('شريط الخدمات: قسم 24 ساعة مع عدّاد المعلّق والمخفي', await ev("(()=>{const h=svSeg();return h.includes('24 ساعة')&&h.includes('(4)')})()"))
-            ck('اللوحة: الأدمن يرى زر التشغيل وكل الأقسام', await ev("(()=>{const h=m24Adm();return h.includes('تشغيل قسم 24 ساعة')&&h.includes('جديد كامل')&&h.includes('مخفي ببلاغات')&&h.includes('3 بلاغات')})()"))
+            ck('اللوحة: الأدمن يرى كل الأقسام بدون زر تشغيل', await ev("(()=>{const h=m24Adm();return !h.includes('تشغيل قسم 24 ساعة')&&h.includes('جديد كامل')&&h.includes('مخفي ببلاغات')&&h.includes('3 بلاغات')})()"))
             await ev("m24AdmSet('m_p','ok')")
             ck('اعتماد: ok=1, pd=0 ويحفظ', await ev("(()=>{const p=S.m24[0];return p.ok===1&&p.pd===0&&p.rj===0&&__saves>=1})()"))
             await ev("m24AdmSet('m_np','ok')")

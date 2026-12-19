@@ -27,7 +27,7 @@ async def main():
             await ev("window.fillv2=()=>{const a=document.getElementById('ln_ph');if(a)a.value='07701112233';const l=document.getElementById('la');if(l){l.value='35.46';document.getElementById('lo').value='44.39'}};0")
             # --- Task 3: pure helpers and registration ---
             await ev("S.cfg={};S.me={phone:'07700000001',role:'user'};0")
-            ck('lnOn: مخفي افتراضياً', await ev("lnOn()===false"))
+            ck('lnOn: دائماً مفعّل', await ev("lnOn()===true"))
             await ev("S.cfg.lines=1;0")
             ck('okRow: منشور خط بوجهة عربية يقبل (ln_posts)', await ev("okRow({id:'l_x1',data:{k:'s',fa:'رحيم آوا',to:'واسطي',ph:'07701112233',la:35.4,lo:44.3}},'ln_posts')===true"))
             ck('okRow: بقية الجداول لسا تمنع to غير آمن', await ev("okRow({id:'n_1',data:{to:'<b>x</b>'}},'notifs')===false"))
@@ -63,9 +63,13 @@ async def main():
                     {id:'l_s3',k:'s',fa:'تسعين',to:'مستشفى آزادي',hf:'08:00',ht:'',dy:[0,1,2,3,4],st:0,pr:0,ph:'',sh:0,ok:1,ex:F,ts:2}];
               S.lnr=[{id:'q_1',post:'l_s3',dpost:'l_d1',st:'y',ts:1,role:'out',d:S.ln[5]}];window.__inb0=S.lnr.slice();
               sb={rpc:async(n,a)=>{__c.push([n,a]);await new Promise(r=>setTimeout(r,60));if(window.__fail)return {data:null,error:{message:window.__fail}};return {data:n==='ln_phone'?'07766667777':(n==='ln_ask'?'q_new':(n==='ln_inbox'?window.__inb0:null)),error:null}}};0""")
-            ck('lnEntry: يظهر مع المفتاح ويختفي بدونه', await ev("(()=>{const a=lnEntry();S.cfg={};const b=lnEntry();S.cfg={lines:1};return a.includes('خطوط')&&a.includes(\"go('ln')\")&&b===''})()"))
-            ck('منزلي: بلاطة الخطوط تفتح القسم، وبدون مفاتيح تختفي بطاقة منزلي', await ev("(()=>{tab='hm';draw();const a=document.getElementById('app').innerHTML.includes(\"hmGo('ln')\");hmGo('ln');const c=S.cfg;S.cfg={};S.me.role='user';const b=hmEntry()==='';S.cfg=c;return a&&tab==='ln'&&b})()"))
-            ck('منزلي: بلاطة بشبكة خدمات اجرلي بالرئيسية تفتح الصفحة، وتختفي بدون مفاتيح', await ev("(()=>{const c=S.cfg;S.cfg=Object.assign({},c,{lines:1,dlv:0,m24:0});tab='home';draw();const q=()=>[...document.querySelectorAll('.hxsv .hxv button')].filter(b=>(b.getAttribute('onclick')||'').includes(\"go('hm')\"));const a=q().length===1;S.cfg=Object.assign({},c,{lines:0,dlv:0,m24:0});if(S.me)S.me.role='user';draw();const b=q().length===0;S.cfg=c;return a&&b})()"))
+            ck('lnEntry: يظهر حتى بدون مفتاح', await ev("(()=>{S.cfg={};const a=lnEntry();S.cfg={lines:1};return a.includes('خطوط')&&a.includes(\"go('ln')\")})()"))
+            ck('واتساب: زر لرقم موبايل فقط', await ev("waB('07712345678').includes('wa.me/9647712345678')&&waB('123')===''&&waB('07712345678','w s').includes('w s')"))
+            ck('واتساب: إعلان الكابتن فيه اتصال وواتساب', await ev("lnAct({k:'d',ph:'07712345678'}).includes('wa.me/9647712345678')"))
+            ck('راسل: زر يظهر لغيري ويختفي لصاحبه ولرقم غلط', await ev("(()=>{const me=S.me.phone;return xBtn('d','07711111111','مياه','07711111111').includes(\"xChat('d'\")&&xBtn('j','j1','وظيفة',me)===''&&xBtn('h','h1','مكان','123')===''})()"))
+            ck('راسل: تفتح دردشة بعنوان القسم وتطلع بالرسائل تحت قسمها', await ev("(()=>{const sv=[tab,dmk];xChat('d','07711111111','مياه الصفاء','07711111111');const k=dmk,c=dmCtx(k),ok1=tab==='dm'&&/^\\d+\\|\\d{11}$/.test(k)&&c&&c.title.startsWith('🛵')&&c.A==='07711111111';S.dm[k]=[{f:S.me.phone,t:'هلا',ts:Date.now(),k,a:'07711111111',b:S.me.phone,it:DMI[k]}];tab='inbox';draw();const h=document.getElementById('app').innerHTML;delete S.dm[k];[tab,dmk]=sv;return ok1&&h.includes('رسائل التوصيل')||(ok1&&Object.keys(S.dm).length===0&&h.includes('مياه الصفاء'))})()"))
+            ck('منزلي: بلاطة الخطوط تفتح القسم، وبطاقة منزلي تظهر بدون مفاتيح', await ev("(()=>{tab='hm';draw();const a=document.getElementById('app').innerHTML.includes(\"hmGo('ln')\");hmGo('ln');const c=S.cfg;S.cfg={};S.me.role='user';const b=hmEntry()!=='';S.cfg=c;return a&&tab==='ln'&&b})()"))
+            ck('منزلي: بلاطة بشبكة خدمات اجرلي بالرئيسية تفتح الصفحة، وتظهر بدون مفاتيح', await ev("(()=>{const c=S.cfg;S.cfg=Object.assign({},c,{lines:1,dlv:0,m24:0});tab='home';draw();const q=()=>[...document.querySelectorAll('.hxsv .hxv button')].filter(b=>(b.getAttribute('onclick')||'').includes(\"go('hm')\"));const a=q().length===1;S.cfg=Object.assign({},c,{lines:0,dlv:0,m24:0});if(S.me)S.me.role='user';draw();const b=q().length===1;S.cfg=c;return a&&b})()"))
             ck('الإشعارات الجديدة: مراجعة الخط/التوصيل/24 ساعة/الفني، إخفاء الوظيفة، والتقييم', await ev("(()=>{const a=NEWK.lnr({t:'y'}),b=NEWK.lnr({t:'صور غير واضحة'}),c=NEWK.dpr({t:'n'}),d=NEWK.m2r({t:'y'}),f=NEWK.jh({t:'محاسب'}),g=NEWK.rt({t:'4★ · بيت'});return a[2]==='lnm'&&a[0].includes('وافقنا')&&b[1]==='صور غير واضحة'&&b[0].includes('انرفض')&&c[2]==='dlvp'&&c[1].includes('عدّله')&&d[2]==='m24r'&&f[2]==='jobs'&&f[1]==='محاسب'&&g[2]==='mine'&&!!NEWK.tkr})()"))
             await ev("tab='ln';draw()")
             ck('تبويب الكابتن: المعتمد الحي فقط', await ev("(()=>{const t=document.getElementById('app').innerText;return t.includes('نفط الشمال')&&t.includes('مديرية التربية')&&!t.includes('مكان قديم')&&!t.includes('مصرف الرافدين')})()"))
@@ -95,7 +99,7 @@ async def main():
             await ev("window.__fail=0;S.me={guest:1,phone:'g1',name:'زائر'};window.__ask=0;window.ask=(m)=>{__ask++;return Promise.resolve(false)};window.__c.length=0;lnAsk('l_s1')");await u.wait_for_timeout(200)
             ck('الزائر: طلب الرقم يفتح شاشة الدخول', await ev("__ask>=1&&!__c.some(c=>c[0]==='ln_ask')"))
             await ev("S.cfg={};S.me={phone:'07755555555',role:'user'};tab='ln';draw()")
-            ck('القسم مخفي: رسالة غير متوفر', await ev("document.getElementById('app').innerText.includes('القسم غير متوفر')"))
+            ck('بدون مفتاح: القسم يفتح', await ev("!document.getElementById('app').innerText.includes('القسم غير متوفر')"))
             # --- Task 5: publish, my posts, incoming requests ---
             await ev("""window.__c=[];window.__fail=0;window.ask=()=>Promise.resolve(true);const F=Date.now()+1e7;
               S.me={phone:'07711111111',name:'كابتن',role:'user'};S.cfg={lines:1};
@@ -161,7 +165,7 @@ async def main():
                      {id:'l_a3',k:'s',fa:'عرفة',to:'جامعة',hf:'08:00',ht:'',dy:[0],st:0,pr:0,ph:'07733333333',u:'07733333333',sh:1,ok:1,pd:0,rj:0,rr:'',ex:F,ts:3}];
               sb={rpc:async(n,a)=>{__c.push([n,a]);if(window.__fail)return {data:null,error:{message:window.__fail}};return {data:n==='ln_admin'?S.lna:null,error:null}}};0""")
             ck('شريط الخدمات: قسم خطوط مع عدّاد المعلّق', await ev("(()=>{const h=svSeg();return h.includes('خطوط')&&h.includes('(2)')})()"))
-            ck('اللوحة: زر التشغيل والإعلانات بأرقامها للإدارة', await ev("(()=>{const h=lnAdm();return h.includes('تشغيل قسم الخطوط')&&h.includes('نفط الشمال')&&h.includes('07722222222')})()"))
+            ck('اللوحة: الإعلانات بأرقامها للإدارة بدون زر تشغيل', await ev("(()=>{const h=lnAdm();return !h.includes('تشغيل قسم الخطوط')&&h.includes('نفط الشمال')&&h.includes('07722222222')})()"))
             await ev("window.prompt=()=>'';lnAdmSet('l_a1','rj')")
             ck('رفض بلا سبب: لا يستدعي', await ev("!__c.some(c=>c[0]==='ln_review')&&S.lna[0].pd===1"))
             await ev("window.__fail='forbidden';lnAdmSet('l_a1','ok')");await u.wait_for_timeout(200)
