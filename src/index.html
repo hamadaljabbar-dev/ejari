@@ -1933,7 +1933,7 @@ const SAFE=/^[\w.|:@\-]*$/,SKF=['id','pid','from','to','k','th','aid','u','lo','
 SKL=['id','k','u','by','owner','user'],
 okU=v=>v==null||v===''||(typeof v=='string'&&(/^https:\/\/[^\s"'<>()`\\]+$/i.test(v)||/^(?:blob:|data:image\/(?:png|jpe?g|webp|gif);base64,)[^\s"'<>()`\\]+$/i.test(v))),cu=v=>okU(v)?(v||''):'';
 function okRow(r,t){try{if(!SAFE.test(String(r.id)))return false;const d=r.data||{};for(const k of (t==='ln_posts'?SKL:SKF)){const v=d[k];if(v!=null&&typeof v!='object'&&!SAFE.test(String(v)))return false}return true}catch(_){return false}}
-async function pull(t,full){let rows;const uid=ME_ID,D=!!DELTA[t],w=D&&!full&&DW[t]&&DW[t].w&&DW[t].uid===uid&&(Date.now()-(DW[t].f||0))<18e5&&(t!=='profiles'||(uid?ID2PH[uid]:Object.keys(ID2PH).length))&&(S[t==='profiles'?'users':t==='ratings'?'rt':'props']||[]).length?DW[t].w:null;
+async function pull(t,full){let rows;/* send local changes still waiting first, or this refresh would overwrite them (a new delivery provider was lost this way) */if(PUSHT&&WR[t]){clearTimeout(PUSHT);PUSHT=null;PUSHING=push().finally(()=>PUSHING=null)}if(PUSHING&&WR[t])try{await PUSHING}catch(_){}const uid=ME_ID,D=!!DELTA[t],w=D&&!full&&DW[t]&&DW[t].w&&DW[t].uid===uid&&(Date.now()-(DW[t].f||0))<18e5&&(t!=='profiles'||(uid?ID2PH[uid]:Object.keys(ID2PH).length))&&(S[t==='profiles'?'users':t==='ratings'?'rt':'props']||[]).length?DW[t].w:null;
  const got=(await fetchAll(t,w)).filter(r=>okRow(r,t));
  if(uid!==ME_ID)return false; // An earlier visitor or account request finished after the session changed.
  if(D){const mx=got.reduce((m,r)=>r.updated_at&&r.updated_at>m?r.updated_at:m,w||'');DW[t]={w:mx,f:w?(DW[t].f||Date.now()):Date.now(),uid};dwSave()}

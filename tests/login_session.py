@@ -145,6 +145,13 @@ async def run():
         }""")
         assert await page.evaluate(signed_in)
         print("PASS a secondary error does not race profile loading")
+        r = await page.evaluate("""async()=>{
+          await pull('dlv_providers');S.dlp=S.dlp||[];
+          S.dlp.push({id:S.me.phone,u:S.me.phone,n:'مياه الاختبار',ks:['water'],ar:['القلعة'],pr:[{k:'water',n:'جالون',p:1500,u:'جالون'}],fee:0,h24:1,on:0,ok:0,pd:1,rj:0,rr:'',rt:{n:0,s:0},jobs:0});
+          save();await pull('dlv_providers');
+          return S.dlp.some(x=>x.id===S.me.phone)}""")
+        assert r, r
+        print("PASS a refresh right after saving does not drop the unsent delivery signup")
         await page.evaluate("logout()")
         assert await page.evaluate("""!ME_ID && G() && !localStorage.getItem('ejari-auth-user')
             && !S.users.length && !Object.keys(ID2PH).length""")
@@ -161,7 +168,7 @@ async def run():
         assert r == [200, 1, "Bearer OLD", "Bearer NEW", 401, 3], r
         print("PASS expired login token is refreshed once and the write retried")
         await browser.close()
-        print("10/10")
+        print("11/11")
 
 
 asyncio.run(run())
