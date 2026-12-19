@@ -117,6 +117,8 @@ async def main():
             ck('رابط المعلن يفتح صفحته وبيها زر مشاركة', r==['prof','07755555555',True,0], r)
             r = await pq.evaluate("profUrl('kirkuk_office')")
             ck('رابط صفحة المعلن', r=='https://ejari.site/?u=kirkuk_office', r)
+            r = await pq.evaluate("""(async()=>{let n=0;window.sb=window.sb||sb;const o=sb.rpc;sb.rpc=async(f,a)=>{if(f==='ln_chat_list'){n++;return {data:n>1?[{th:'t1',post:'p1',fa:'a',to:'b',t:'هلو',ts:Date.now()}]:[]}}if(f==='ln_chat_get'){n+=100;return {data:[]}}return o.call(sb,f,a)};S.me=S.me&&!S.me.guest?S.me:{phone:'07700000009',name:'x'};LNTH=null;await lnThLoad();const a=(LNTH||[]).length;LNTT=0;await lnThLoad();const b=(LNTH||[]).length;LNCT={th:'t1',post:'p1',ttl:''};tab='lnch';const before=n;lnTick();await new Promise(r=>setTimeout(r,50));sb.rpc=o;return [a,b,n-before>=100]})()""")
+            ck('رسائل الخطوط: القائمة تتحدث والمحادثة المفتوحة تتحدث', r==[0,1,True], r)
             await pq.close()
             r = await u.evaluate("""(()=>{const a={t:'apt',pp:'sale',price:900000,gov:'كركوك',city:'عرفة'};return [ssMatch({ft:'rent'},a),ssMatch({ft:'sale',max:'100'},a),ssMatch({ft:'sale',max:'1000000'},a)]})()""")
             ck('مطابقة البحث', r==[0,0,1], r)
