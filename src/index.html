@@ -695,7 +695,7 @@ tOf=p=>(LEG[p.t]||[p.t])[0],ppOf=p=>p.pp||(LEG[p.t]||[0,'rent'])[1],isRent=p=>pp
 isPin=p=>+p.pin===1&&(!p.pe||p.pe>Date.now()),pinCmp=(a,b)=>{const x=isPin(a),y=isPin(b);return x&&y?(a.po||0)-(b.po||0):y-x||(isBs(b)-isBs(a))},pinPrice=()=>+(S.cfg&&S.cfg.pinPrice)||25000,pinDays=()=>S.cfg&&S.cfg.pinDays!==undefined&&S.cfg.pinDays!==''?+S.cfg.pinDays:7,wPrice=()=>STORE?0:S.cfg&&S.cfg.wantPrice!==undefined&&S.cfg.wantPrice!==''&&!isNaN(+S.cfg.wantPrice)?+S.cfg.wantPrice:1000,
 fresh=p=>{const t=p.rn||propTs(p);return !t||Date.now()-t<25*864e5},daysLeft=p=>{const t=p.rn||propTs(p);return t?Math.max(0,Math.ceil((25*864e5-(Date.now()-t))/864e5)):25},vtag=ph=>{const u=S.users.find(x=>x.phone===ph);return u&&+u.vf?'<span class="tag vf">✔ موثّق</span>':''},
 SEC={'':'الكل',rent:'للإيجار',sale:'للبيع',apt:'شقق',annex:'مشتملات',house:'بيوت',farm:'مزارع',shop:'محلات',store:'مخازن',land:'أراضي',mall:'مجمعات تجارية',complex:'مجمعات سكنية'},ST={a:'متاح',r:'مؤجر',s:'مباع',u:'غير متاح'},PRICE0=5000,LOC={ar:'ar-IQ',ku:'ckb-IQ',tr:'tr-TR',en:'en-US'};
-const D=self.D18||{},IDX={ku:0,tr:1,en:2},RE=!Object.keys(D).length?/(?!)/g:new RegExp(Object.keys(D).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g'),
+const D=self.D18||{},IDX={ku:0,tr:1,en:2},RE=!Object.keys(D).length?/(?!)/g:new RegExp(Object.keys(D).sort((a,b)=>b.length-a.length).map(k=>(/^[\p{L}\p{M}]/u.test(k)?'(?<![\\p{L}\\p{M}])':'')+k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+(/[\p{L}\p{M}]$/u.test(k)?'(?![\\p{L}\\p{M}])':'')).join('|'),'gu'),
 tr=s=>(S&&S.lang&&S.lang!=='ar')?s.replace(RE,m=>D[m].split('|')[IDX[S.lang]]):s;
 alert=m=>toast(tr(m));
 const bset=()=>new Set(S.users.filter(u=>Number(u.ban)===1).map(u=>u.phone)),
