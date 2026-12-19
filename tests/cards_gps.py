@@ -39,7 +39,7 @@ async def run(base):
             return shareP(1)
         }""")
         assert await page.evaluate("""()=>{
-            const c=$('poster');return c.width===1080&&c.height===1080&&!$('posterSave').disabled&&
+            const c=$('poster');return c.width===1080&&c.height===1350&&!$('posterSave').disabled&&
               c.getContext('2d').getImageData(300,350,1,1).data[2]>100
         }""")
         async with page.expect_download() as d:
