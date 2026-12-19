@@ -2085,36 +2085,38 @@ function posterPhoto(src){
  })
 }
 async function paintPoster(canvas,p){
- const x=canvas.getContext('2d'),W=1080,H=1350,gold='#F2CC00',ink='#16181A',mute='#6B6F73',bg='#FAFAF7';
+ const x=canvas.getContext('2d'),W=1080,H=1350,M=64,gold='#F2CC00',ink='#16181A',mute='#6B6F73',line='#E7E7E1';
  const pic=await posterPhoto(p.photo);try{await document.fonts.ready}catch(_){}
- const FF='"IBM Plex Sans Arabic","Noto Sans Arabic",Tahoma,Arial,sans-serif';
- const rect=(a,b,w,h,c,r=0)=>{x.fillStyle=c;x.beginPath();if(r&&x.roundRect)x.roundRect(a,b,w,h,r);else x.rect(a,b,w,h);x.fill()};
- const fit=(t,size,weight,width)=>{t=String(t||'').replace(/[\r\n]+/g,' ').trim().slice(0,128);const f=()=>x.font=weight+' '+size+'px '+FF;f();while(size>28&&x.measureText(t).width>width){size-=2;f()}if(x.measureText(t).width>width){while(t.length&&x.measureText(t+'…').width>width)t=t.slice(0,-1);t+='…'}return t};
- const txt=(t,X,y,size,color,weight=700,align='right',width=980)=>{x.direction='rtl';x.textAlign=align;x.fillStyle=color;x.fillText(fit(t,size,weight,width),X,y)};
- rect(0,0,W,H,bg);
- /* top: brand + purpose */
- rect(W-250,52,200,72,gold,36);txt('اجرلي',W-150,101,38,ink,700,'center',170);
- const pur=isRent(p)?'للإيجار':'للبيع';x.font='700 34px '+FF;const pw=x.measureText(pur).width+56;
- rect(50,52,pw,72,'#fff',36);x.strokeStyle='#E6E6E0';x.lineWidth=2;x.beginPath();x.roundRect?x.roundRect(50,52,pw,72,36):x.rect(50,52,pw,72);x.stroke();txt(pur,50+pw/2,100,34,ink,700,'center',pw);
- /* photo */
- const PX=50,PY=160,PW=980,PH=660;
- x.save();x.beginPath();x.roundRect?x.roundRect(PX,PY,PW,PH,36):x.rect(PX,PY,PW,PH);x.clip();
- if(pic){const k=Math.max(PW/pic.width,PH/pic.height);x.drawImage(pic,PX+(PW-pic.width*k)/2,PY+(PH-pic.height*k)/2,pic.width*k,pic.height*k)}
- else{rect(PX,PY,PW,PH,'#EFEFEA');x.strokeStyle=gold;x.lineWidth=16;x.lineJoin='round';x.beginPath();for(const [a,b] of [[385,520],[540,390],[695,520],[695,670],[580,670],[580,565],[500,565],[500,670],[385,670],[385,520]])x.lineTo(a,b);x.stroke()}
+ const FF='"IBM Plex Sans Arabic","Noto Sans Arabic",Tahoma,Arial,sans-serif',font=(s,w)=>x.font=w+' '+s+'px '+FF;
+ const rr=(a,b,w,h,r)=>{x.beginPath();if(x.roundRect)x.roundRect(a,b,w,h,r);else x.rect(a,b,w,h)};
+ const box=(a,b,w,h,c,r=0)=>{x.fillStyle=c;rr(a,b,w,h,r);x.fill()};
+ const fit=(t,size,weight,width)=>{t=String(t||'').replace(/[\r\n]+/g,' ').trim().slice(0,120);font(size,weight);while(size>30&&x.measureText(t).width>width){size-=2;font(size,weight)}if(x.measureText(t).width>width){while(t.length&&x.measureText(t+'…').width>width)t=t.slice(0,-1);t+='…'}return t};
+ /* draws one piece of text; returns its width. dir ltr for numbers so digits never flip */
+ const put=(t,X,y,size,color,weight,align='right',width=W-2*M,dir='rtl')=>{t=fit(t,size,weight,width);x.direction=dir;x.textAlign=align;x.fillStyle=color;x.fillText(t,X,y);return x.measureText(t).width};
+ const num=v=>Number(v||0).toLocaleString('en-US');
+ box(0,0,W,H,'#fff');
+ /* 1. photo */
+ const PY=M,PH=720;x.save();rr(M,PY,W-2*M,PH,40);x.clip();
+ if(pic){const k=Math.max((W-2*M)/pic.width,PH/pic.height);x.drawImage(pic,M+(W-2*M-pic.width*k)/2,PY+(PH-pic.height*k)/2,pic.width*k,pic.height*k)}
+ else{box(M,PY,W-2*M,PH,'#F3F3EE');x.strokeStyle=gold;x.lineWidth=16;x.lineJoin='round';x.beginPath();for(const [a,b] of [[385,350],[540,220],[695,350],[695,500],[580,500],[580,395],[500,395],[500,500],[385,500],[385,350]])x.lineTo(a,b+80);x.stroke()}
  x.restore();
- /* price */
- const rent=isRent(p)&&p.pp!=='daily',pr=iqd(p.price);
- txt(pr,W-50,935,84,ink,700,'right',rent?700:980);
- if(rent){x.font='700 84px '+FF;const w=Math.min(700,x.measureText(fit(pr,84,700,700)).width);txt('/ شهرياً',W-50-w-20,935,40,mute,500,'right',240)}
- rect(W-50-150,955,150,10,gold,5);
- /* title + place */
- txt(p.title||tl(p),W-50,1035,52,ink,700);
- txt([p.city,p.gov].filter(Boolean).join('، ')+(p.neg?'  ·  قابل للتفاوض':''),W-50,1095,38,mute,500);
- /* specs */
- const sp=[+p.size>0?p.size+' م²':'',+p.rm>0?p.rm+' غرف':'',+p.ba>0?p.ba+' حمام':''].filter(Boolean);let X=W-50;
- for(const t of sp){x.font='700 36px '+FF;const w=x.measureText(t).width+60;rect(X-w,1135,w,76,'#F0F0EA',38);txt(t,X-w/2,1185,36,ink,700,'center',w);X-=w+16}
- /* footer */
- rect(0,H-90,W,90,gold);txt('شوف الإعلان كامل على',W-50,H-32,34,ink,500,'right',600);txt('ejari.site',50,H-32,38,ink,700,'left',300);
+ /* purpose tag on the photo */
+ const pur=isRent(p)?'للإيجار':'للبيع';font(32,700);const tw=x.measureText(pur).width+56;
+ box(W-M-24-tw,PY+24,tw,64,gold,32);put(pur,W-M-24-tw/2,PY+67,32,ink,700,'center',tw);
+ /* 2. title + place */
+ let y=PY+PH+92;put(p.title||tl(p),W-M,y,54,ink,700);
+ y+=60;put([p.city,p.gov].filter(Boolean).join('، '),W-M,y,34,mute,500);
+ /* 3. price: number (ltr) + unit, right aligned as one group */
+ y+=110;const rent=isRent(p)&&p.pp!=='daily',unit=rent?'د.ع / شهرياً':'د.ع';
+ const nw=put(num(p.price),W-M,y,80,ink,700,'right',640,'ltr');put(unit,W-M-nw-18,y-4,36,mute,500,'right',300);
+ /* 4. specs: one line, each value+label, separated by dots */
+ y+=86;const sp=[+p.size>0?[num(p.size),'م²']:null,+p.rm>0?[p.rm,'غرف']:null,+p.ba>0?[p.ba,'حمام']:null].filter(Boolean);let X=W-M;
+ sp.forEach(([v,l],k)=>{const a=put(String(v),X,y,38,ink,700,'right',200,'ltr');const b=put(l,X-a-10,y,34,mute,500,'right',200);X-=a+10+b;if(k<sp.length-1){x.fillStyle=line;x.beginPath();x.arc(X-26,y-12,5,0,7);x.fill();X-=52}});
+ if(p.neg)put('قابل للتفاوض',M,y,32,mute,500,'left',300);
+ /* 5. footer */
+ box(M,H-120,W-2*M,2,line);
+ box(W-M-150,H-92,150,58,gold,29);put('اجرلي',W-M-75,H-51,32,ink,700,'center',140);
+ put('ejari.site',M,H-50,34,ink,700,'left',400,'ltr');
  return !!pic
 }
 async function shareP(id){
