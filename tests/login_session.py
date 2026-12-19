@@ -145,13 +145,30 @@ async def run():
         }""")
         assert await page.evaluate(signed_in)
         print("PASS a secondary error does not race profile loading")
+        r = await page.evaluate("""async()=>{
+          await pull('dlv_providers');S.dlp=S.dlp||[];
+          S.dlp.push({id:S.me.phone,u:S.me.phone,n:'مياه الاختبار',ks:['water'],ar:['القلعة'],pr:[{k:'water',n:'جالون',p:1500,u:'جالون'}],fee:0,h24:1,on:0,ok:0,pd:1,rj:0,rr:'',rt:{n:0,s:0},jobs:0});
+          save();await pull('dlv_providers');
+          return S.dlp.some(x=>x.id===S.me.phone)}""")
+        assert r, r
+        print("PASS a refresh right after saving does not drop the unsent delivery signup")
         await page.evaluate("logout()")
         assert await page.evaluate("""!ME_ID && G() && !localStorage.getItem('ejari-auth-user')
             && !S.users.length && !Object.keys(ID2PH).length""")
         assert not errors, errors
         print("PASS explicit logout")
+        r = await page.evaluate("""async()=>{
+          const of=window.fetch,calls=[];let n=0,rf=0;const orf=sb.auth.refreshSession;
+          window.fetch=async(u,o)=>{calls.push(new Headers(o.headers).get('Authorization'));return new Response('{}',{status:n++===0?401:200})};
+          sb.auth.refreshSession=async()=>{rf++;return {data:{session:{access_token:'NEW'}}}};
+          const a=await authFetch('https://x.supabase.co/rest/v1/props',{method:'POST',headers:{Authorization:'Bearer OLD'},body:'{}'});
+          n=0;const b=await authFetch('https://x.supabase.co/rest/v1/props',{method:'GET',headers:{Authorization:'Bearer '+SB_KEY}});
+          window.fetch=of;sb.auth.refreshSession=orf;
+          return [a.status,rf,calls[0],calls[1],b.status,calls.length]}""")
+        assert r == [200, 1, "Bearer OLD", "Bearer NEW", 401, 3], r
+        print("PASS expired login token is refreshed once and the write retried")
         await browser.close()
-        print("9/9")
+        print("11/11")
 
 
 asyncio.run(run())
