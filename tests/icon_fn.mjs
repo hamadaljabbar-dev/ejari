@@ -101,6 +101,8 @@ import fs from 'node:fs'; import vm from 'node:vm';
   e = ev(IM + '9', 'script'); ck('sw: non-image supabase request is not intercepted', e.p === null);
   e = ev('https://evil.example/storage/v1/object/public/media/a.png'); ck('sw: other hosts are not intercepted', e.p === null);
   e = ev('https://evil.supabase.co.attacker.io/storage/v1/object/public/media/a.png'); ck('sw: look-alike host is not intercepted', e.p === null);
+  e = ev('https://media.ejari.site/p/a.webp'); rr = await e.p; ck('sw: R2 media photo (media.ejari.site) is cached too', e.p && (await rr.text()) === 'IMG');
+  e = ev('https://media.ejari.site.evil.io/p/a.webp'); ck('sw: media look-alike host is not intercepted', e.p === null);
   await handlers.activate({ waitUntil: p => p });
   ck('sw: activate keeps the image cache across versions', store.has('ejari-img'));
 }
