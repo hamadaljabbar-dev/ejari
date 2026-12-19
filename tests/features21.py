@@ -64,7 +64,7 @@ async def main():
               S.lnr=[{id:'q_1',post:'l_s3',dpost:'l_d1',st:'y',ts:1,role:'out',d:S.ln[5]}];window.__inb0=S.lnr.slice();
               sb={rpc:async(n,a)=>{__c.push([n,a]);await new Promise(r=>setTimeout(r,60));if(window.__fail)return {data:null,error:{message:window.__fail}};return {data:n==='ln_phone'?'07766667777':(n==='ln_ask'?'q_new':(n==='ln_inbox'?window.__inb0:null)),error:null}}};0""")
             ck('lnEntry: يظهر حتى بدون مفتاح', await ev("(()=>{S.cfg={};const a=lnEntry();S.cfg={lines:1};return a.includes('خطوط')&&a.includes(\"go('ln')\")})()"))
-            ck('خطوط/دردشة: زر راسل على إعلان كابتن، ومخفي على إعلاني وعلى طلب راكب لغير الكابتن', await ev("(()=>{const sv=S.lnm;S.lnm=[{id:'my1',k:'s',ok:1}];const a=lnChatB({id:'d9',k:'d',fa:'كركوك',to:'أربيل'}).includes('lnChatOpen'),b=lnChatB({id:'my1',k:'s'})==='',c=lnChatB({id:'s9',k:'s'})==='';S.lnm=[{id:'dd',k:'d',ok:1}];const d=lnChatB({id:'s9',k:'s'}).includes('lnChatOpen');S.lnm=sv;return a&&b&&c&&d})()"))
+            ck('خطوط: ماكو زر راسل على أي بوست (التواصل اتصال وواتساب مباشر)', await ev("(()=>lnChatB({id:'d9',k:'d',fa:'كركوك',to:'أربيل'})===''&&lnChatB({id:'s9',k:'s'})==='')()"))
             ck('خطوط/دردشة: الإرسال يمر بالسيرفر بدون رقم ويطلع بالشاشة', await ev("(async()=>{const o=sb.rpc,C=[];sb.rpc=async(f,a)=>{C.push([f,a]);return f==='ln_chat_send'?{data:'th1',error:null}:{data:[],error:null}};lnChatOpen('d9','كركوك ← أربيل');await new Promise(r=>setTimeout(r,50));document.getElementById('lnci').value='بيه مكان؟';await lnChatSend();const h=document.getElementById('app').innerHTML;sb.rpc=o;const s=C.find(c=>c[0]==='ln_chat_send');return tab==='lnch'&&s&&s[1].p_post==='d9'&&s[1].p_t==='بيه مكان؟'&&!JSON.stringify(s[1]).match(/07\\d{9}/)&&h.includes('بيه مكان؟')&&LNCT.th==='th1'})()"))
             ck('خطوط/دردشة: الرسائل تطلع بقسم رسائل الخطوط والرجوع للرسائل', await ev("(()=>{LNTH=[{th:'th1',post:'d9',mine:false,t:'هلا',ts:Date.now(),fa:'كركوك',to:'أربيل'}];tab='inbox';draw();const h=document.getElementById('app').innerHTML,a=h.includes('رسائل الخطوط')&&h.includes(\"lnChatTh('th1'\");tab='lnch';back();const b=tab==='inbox';LNTH=null;return a&&b})()"))
             ck('خطوط/دردشة: إشعار lnc يفتح الرسائل', await ev("NEWK.lnc({t:'كركوك ← أربيل'})[2]==='inbox'"))
@@ -83,13 +83,13 @@ async def main():
             await ev("lnTab('')")
             ck('أول شاشة بدون زرّين اختيار: القائمة مباشرة', await ev("(()=>{lnTab('d');const t=document.getElementById('app').innerText;return !t.includes('شنو تريد')&&!!document.getElementById('lna')})()"))
             await ev("lnTab('s')")
-            ck('كرت الباحث: زر أريد أتواصل ويّاه مع سطر شرح', await ev("(()=>{const t=document.getElementById('app').innerText;return t.includes('أريد أتواصل ويّاه')&&t.includes('راح يوصله تنبيه')&&!t.includes('اطلب الرقم')})()"))
+            ck('كرت الزبون: اتصل وواتساب مباشرة بدون طلب أو موافقة', await ev("(()=>{const t=document.getElementById('app').innerText;return t.includes('اتصل')&&t.includes('واتساب')&&!t.includes('أريد أتواصل ويّاه')&&!t.includes('راح يوصله تنبيه')})()"))
             ck('تبويب الباحثين: زر نشر خط الكابتن', await ev("document.getElementById('app').innerHTML.includes(\"lnNew('d')\")"))
             await ev("lnTab('d')")
             await ev("lnTab('s')")
             ck('تبويب الباحثين: يعرض الباحثين فقط', await ev("(()=>{const t=document.getElementById('app').innerText;return t.includes('مصرف الرافدين')&&t.includes('جامعة كركوك')&&!t.includes('نفط الشمال')})()"))
             ck('رقم الباحث المخفي غير موجود بالصفحة', await ev("!document.getElementById('app').innerHTML.includes('0775555')&&!/tel:07/.test(document.getElementById('app').innerHTML)"))
-            ck('أزرار الباحث: اطلب الرقم، اظهر الرقم، اظهر الرقم بعد الموافقة', await ev("(()=>{const h=document.getElementById('app').innerHTML;return h.includes(\"lnAsk('l_s1')\")&&h.includes(\"lnPhone('l_s2')\")&&h.includes(\"lnPhone('l_s3')\")&&!h.includes(\"lnAsk('l_s3')\")})()"))
+            ck('أزرار الزبون: اتصل/واتساب تجيب الرقم مباشرة لكل بوست', await ev("(()=>{const h=document.getElementById('app').innerHTML;return h.includes(\"lnCall('l_s1','t')\")&&h.includes(\"lnCall('l_s1','w')\")&&!h.includes('lnAsk(')})()"))
             await ev("lnArea('القلعة')")
             ck('فلتر المنطقة', await ev("(()=>{const t=document.getElementById('app').innerText;return t.includes('مصرف الرافدين')&&!t.includes('جامعة كركوك')})()"))
             await ev("lnArea('');window.__c.length=0;lnPhone('l_s2')");await u.wait_for_timeout(300)
@@ -193,7 +193,7 @@ async def main():
                     {id:'l_p2',k:'s',fa:'عرفة',to:'جامعة',hf:'08:00',ht:'',dy:[0,1,2,3,4],st:0,pr:0,ph:'',sh:1,la:35.5,lo:44.5,ok:1,ex:F,ts:4}];
               S.lnr=[];S.lnm=[];
               sb={rpc:async(n,a)=>{__c.push([n,a]);await new Promise(r=>setTimeout(r,60));if(window.__fail)return {data:null,error:{message:window.__fail}};return {data:n==='ln_save'?a.p.id:(n==='ln_mine'?[]:(n==='ln_inbox'?[]:null)),error:null}}};tab='ln';draw();0""")
-            ck('الرئيسية: تبويبين بعداد وبدون شاشة اختيار، وكلمة كابتن بدل كابتن', await ev("(()=>{const t=document.getElementById('app').innerText;return t.includes('كباتن (1)')&&t.includes('ناس تدور على كابتن (2)')&&t.includes('كابتن')&&!t.includes('سو'+'اق')&&!!document.getElementById('lna')&&t.includes('نفط الشمال')})()"))
+            ck('الرئيسية: تبويبات بعداد (كباتن، زبائن) وبدون شاشة اختيار، وكلمة كابتن بدل كابتن', await ev("(()=>{const t=document.getElementById('app').innerText;return t.includes('كباتن (1)')&&t.includes('زبائن (2)')&&t.includes('كابتن')&&!t.includes('سو'+'اق')&&!!document.getElementById('lna')&&t.includes('نفط الشمال')})()"))
             await ev("lnTab('s')")
             ck('تبويب الناس: يعرض الطلبات مع زر المسار لموقعهم', await ev("(()=>{const h=document.getElementById('app').innerHTML;const t=document.getElementById('app').innerText;return t.includes('مصرف')&&t.includes('جامعة')&&[...document.querySelectorAll('#app a')].some(x=>x.href.includes('maps/dir/?api=1&destination=35.45,44.38&origin=35.46,44.39'))&&t.includes('المسار لموقعه')})()"))
             ck('تبويب الكل افتراضي ويعرض كباتن وناس معاً', await ev("(()=>{LNK='a';LNA='';draw();const A=lnRank(S.ln,{area:''});return A.some(p=>p.k==='d')&&A.some(p=>p.k==='s')&&document.getElementById('app').innerText.includes('الكل (')})()"))
