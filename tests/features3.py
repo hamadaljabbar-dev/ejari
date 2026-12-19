@@ -123,6 +123,8 @@ async def main():
             ck('الخطوط: كل بوست بيه اتصل وواتساب مباشرة، بلا رسائل ولا موافقة', r==[True,True,True,True,False,True,False], r)
             r = await pq.evaluate("""(async()=>{const o=sb.rpc;window.sb=window.sb||sb;let got='';sb.rpc=async(f,a)=>f==='ln_phone'?{data:'07711112222'}:o.call(sb,f,a);window.__nav='';const oo=window.lnGo;window.lnGo=u=>{window.__nav=u};await lnCall('s1','w');const a=window.__nav;await lnCall('s1','t');const b=window.__nav;sb.rpc=o;window.lnGo=oo;return [a,b]})()""")
             ck('الخطوط: زر اتصل/واتساب يجيب الرقم ويفتحه', r==['https://wa.me/9647711112222','tel:07711112222'], r)
+            r = await pq.evaluate("""(async()=>{document.body.insertAdjacentHTML('beforeend','<input id=arx value="">');areaPick('arx',()=>{});await new Promise(r=>setTimeout(r,400));const w=[...document.querySelectorAll('#arl .arr')].slice(0,8).map(x=>Math.round(x.getBoundingClientRect().width)),p=Math.round(document.getElementById('arl').getBoundingClientRect().width);closeSheet&&closeSheet(1);return [new Set(w).size,w[0]>=p-2]})()""")
+            ck('قائمة المناطق: كل الأزرار بعرض القائمة كامل', r==[1,True], r)
             await pq.close()
             r = await u.evaluate("""(()=>{const a={t:'apt',pp:'sale',price:900000,gov:'كركوك',city:'عرفة'};return [ssMatch({ft:'rent'},a),ssMatch({ft:'sale',max:'100'},a),ssMatch({ft:'sale',max:'1000000'},a)]})()""")
             ck('مطابقة البحث', r==[0,0,1], r)
