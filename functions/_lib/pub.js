@@ -30,11 +30,17 @@ export async function servePub(ctx, anonKey) {
   }
   q += '&limit=1000&offset=' + Number(off);
   const k = anonKey || KEY;
+  // Explicit edge cache (Cache API): the fetch() cache hints alone did not stop requests reaching Supabase
+  const cache = globalThis.caches && globalThis.caches.default;
+  const ck = new Request('https://pub-cache.ejari.site/' + t + '?since=' + encodeURIComponent(since) + '&off=' + Number(off));
+  if (cache) { try { const hit = await cache.match(ck); if (hit) return hit; } catch (_) {} }
   try {
     const r = await fetch(q, { headers: { apikey: k, Authorization: 'Bearer ' + k }, cf: { cacheTtlByStatus: { 200: TTL, "201-599": -1 }, cacheEverything: true } });
     if (!r.ok) return json('{"error":"upstream"}', 502);
     const body = await r.text();
     if (!Array.isArray(JSON.parse(body))) return json('{"error":"upstream"}', 502);
-    return json(body, 200, { 'Cache-Control': 'public, max-age=10, s-maxage=' + TTL });
+    const res = json(body, 200, { 'Cache-Control': 'public, max-age=10, s-maxage=' + TTL });
+    if (cache) { const put = cache.put(ck, res.clone()).catch(() => {}); if (ctx.waitUntil) ctx.waitUntil(put); else await put; }
+    return res;
   } catch (_) { return json('{"error":"net"}', 502); }
 }

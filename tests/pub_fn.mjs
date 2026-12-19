@@ -39,5 +39,21 @@ ck('upstream error -> 502 (client falls back)', r.status === 502);
 mock(200, '[]', true);
 r = await call('t=props');
 ck('network error -> 502', r.status === 502);
+// edge cache: the second identical read within the TTL must not reach Supabase (load test showed every request passing through)
+{
+  const store = new Map(), waits = [];
+  globalThis.caches = { default: { match: async (k) => { const v = store.get(k.url); return v ? v.clone() : undefined; }, put: async (k, v) => { store.set(k.url, v); } } };
+  const ctx = (qs) => ({ request: new Request('https://ejari.site/api/pub?' + qs), waitUntil: (p) => waits.push(p) });
+  mock(200, '[{"id":"9","data":{}}]');
+  const a = await servePub(ctx('t=settings')); await Promise.all(waits);
+  const b = await servePub(ctx('t=settings'));
+  ck('edge cache: repeat read served from cache, Supabase hit once', seen.length === 1 && a.status === 200 && b.status === 200 && (await b.text()).includes('"9"'), seen.length);
+  await servePub(ctx('t=settings&off=1000')); await Promise.all(waits);
+  ck('edge cache: different query is a different entry', seen.length === 2);
+  mock(500); store.clear();
+  await servePub(ctx('t=props')); await Promise.all(waits);
+  ck('edge cache: errors are not stored', store.size === 0);
+  delete globalThis.caches;
+}
 console.log(`${pass}/${pass + fail}`);
 process.exit(fail ? 1 : 0);
