@@ -2085,41 +2085,42 @@ function posterPhoto(src){
  })
 }
 async function paintPoster(canvas,p){
- const x=canvas.getContext('2d'),gold='#F2CC00',ink='#151617';
- const pic=await posterPhoto(p.photo);
+ const x=canvas.getContext('2d'),W=1080,H=1350,gold='#F2CC00',ink='#16181A',mute='#6B6F73',bg='#FAFAF7';
+ const pic=await posterPhoto(p.photo);try{await document.fonts.ready}catch(_){}
+ const FF='"IBM Plex Sans Arabic","Noto Sans Arabic",Tahoma,Arial,sans-serif';
  const rect=(a,b,w,h,c,r=0)=>{x.fillStyle=c;x.beginPath();if(r&&x.roundRect)x.roundRect(a,b,w,h,r);else x.rect(a,b,w,h);x.fill()};
- function line(value,y,size,color,weight=700,right=1020,width=960){
-  let t=String(value||'').replace(/[\r\n]+/g,' ').trim().slice(0,128);
-  x.direction='rtl';x.textAlign='right';x.fillStyle=color;
-  const font=()=>{x.font=weight+' '+size+'px Tahoma, Arial, sans-serif'};
-  font();while(size>32&&x.measureText(t).width>width){size-=2;font()}
-  if(x.measureText(t).width>width){while(t.length&&x.measureText(t+'…').width>width)t=t.slice(0,-1);t+='…'}
-  x.fillText(t,right,y)
- }
- rect(0,0,1080,1080,ink);
- if(pic){
-  const k=Math.max(1080/pic.width,620/pic.height);
-  x.save();x.beginPath();x.rect(0,0,1080,620);x.clip();
-  x.drawImage(pic,(1080-pic.width*k)/2,(620-pic.height*k)/2,pic.width*k,pic.height*k);x.restore()
- }else{
-  const g=x.createLinearGradient(0,0,1080,620);g.addColorStop(0,'#343839');g.addColorStop(1,'#202224');rect(0,0,1080,620,g);
-  x.strokeStyle=gold;x.lineWidth=14;x.lineJoin='round';
-  x.beginPath();for(const [a,b] of [[385,326],[540,196],[695,326],[695,475],[580,475],[580,370],[500,370],[500,475],[385,475],[385,326]])x.lineTo(a,b);x.stroke()
- }
- rect(50,46,305,78,ink,39);line('اجرلي  |  AJERLI',99,33,gold,800,328,250);
- rect(0,615,1080,8,gold);
- line(p.title,715,62,'#fff');
- line([tl(p),p.gov,p.city].filter(Boolean).join('   ·   '),789,39,'#e5e5e5',500);
- line(iqd(p.price)+(isRent(p)&&p.pp!=='daily'?' / شهرياً':''),893,65,gold,800,1020,910);
- line([+p.size>0?p.size+' م²':'',+p.rm>0?p.rm+' غرف':'',+p.ba>0?p.ba+' حمامات':'',p.neg?'قابل للتفاوض':''].filter(Boolean).join('    •    '),955,36,'#eee',500);
- rect(60,989,960,2,'#494949');line('© اجرلي   ·   جميع الحقوق محفوظة',1045,29,'#ddd',500,1020,650);
- line('ejari.site',1045,32,gold,700,210,160);
+ const fit=(t,size,weight,width)=>{t=String(t||'').replace(/[\r\n]+/g,' ').trim().slice(0,128);const f=()=>x.font=weight+' '+size+'px '+FF;f();while(size>28&&x.measureText(t).width>width){size-=2;f()}if(x.measureText(t).width>width){while(t.length&&x.measureText(t+'…').width>width)t=t.slice(0,-1);t+='…'}return t};
+ const txt=(t,X,y,size,color,weight=700,align='right',width=980)=>{x.direction='rtl';x.textAlign=align;x.fillStyle=color;x.fillText(fit(t,size,weight,width),X,y)};
+ rect(0,0,W,H,bg);
+ /* top: brand + purpose */
+ rect(W-250,52,200,72,gold,36);txt('اجرلي',W-150,101,38,ink,700,'center',170);
+ const pur=isRent(p)?'للإيجار':'للبيع';x.font='700 34px '+FF;const pw=x.measureText(pur).width+56;
+ rect(50,52,pw,72,'#fff',36);x.strokeStyle='#E6E6E0';x.lineWidth=2;x.beginPath();x.roundRect?x.roundRect(50,52,pw,72,36):x.rect(50,52,pw,72);x.stroke();txt(pur,50+pw/2,100,34,ink,700,'center',pw);
+ /* photo */
+ const PX=50,PY=160,PW=980,PH=660;
+ x.save();x.beginPath();x.roundRect?x.roundRect(PX,PY,PW,PH,36):x.rect(PX,PY,PW,PH);x.clip();
+ if(pic){const k=Math.max(PW/pic.width,PH/pic.height);x.drawImage(pic,PX+(PW-pic.width*k)/2,PY+(PH-pic.height*k)/2,pic.width*k,pic.height*k)}
+ else{rect(PX,PY,PW,PH,'#EFEFEA');x.strokeStyle=gold;x.lineWidth=16;x.lineJoin='round';x.beginPath();for(const [a,b] of [[385,520],[540,390],[695,520],[695,670],[580,670],[580,565],[500,565],[500,670],[385,670],[385,520]])x.lineTo(a,b);x.stroke()}
+ x.restore();
+ /* price */
+ const rent=isRent(p)&&p.pp!=='daily',pr=iqd(p.price);
+ txt(pr,W-50,935,84,ink,700,'right',rent?700:980);
+ if(rent){x.font='700 84px '+FF;const w=Math.min(700,x.measureText(fit(pr,84,700,700)).width);txt('/ شهرياً',W-50-w-20,935,40,mute,500,'right',240)}
+ rect(W-50-150,955,150,10,gold,5);
+ /* title + place */
+ txt(p.title||tl(p),W-50,1035,52,ink,700);
+ txt([p.city,p.gov].filter(Boolean).join('، ')+(p.neg?'  ·  قابل للتفاوض':''),W-50,1095,38,mute,500);
+ /* specs */
+ const sp=[+p.size>0?p.size+' م²':'',+p.rm>0?p.rm+' غرف':'',+p.ba>0?p.ba+' حمام':''].filter(Boolean);let X=W-50;
+ for(const t of sp){x.font='700 36px '+FF;const w=x.measureText(t).width+60;rect(X-w,1135,w,76,'#F0F0EA',38);txt(t,X-w/2,1185,36,ink,700,'center',w);X-=w+16}
+ /* footer */
+ rect(0,H-90,W,90,gold);txt('شوف الإعلان كامل على',W-50,H-32,34,ink,500,'right',600);txt('ejari.site',50,H-32,38,ink,700,'left',300);
  return !!pic
 }
 async function shareP(id){
  const p=S.props.find(x=>x.id===id);if(!p)return;
  const url='https://ejari.site/p/'+encodeURIComponent(id),title=p.title||tl(p),text=[title,tl(p),iqd(p.price)].join(' — ');
- sheetOpen('بطاقة العقار',`<canvas id="poster" width="1080" height="1080" aria-label="بطاقة العقار" style="display:block;width:100%;max-width:420px;margin:auto;border-radius:16px"></canvas>
+ sheetOpen('بطاقة العقار',`<canvas id="poster" width="1080" height="1350" aria-label="بطاقة العقار" style="display:block;width:100%;max-width:420px;margin:auto;border-radius:16px"></canvas>
  <small id="posterStatus" class="m" role="status">جاري تجهيز البطاقة…</small>
  <div class="row"><button id="posterSend" disabled>مشاركة الصورة</button><button class="s" id="posterSave" disabled>حفظ الصورة</button></div>
  <button class="s w" id="posterLink">مشاركة رابط الإعلان</button>`);
@@ -2140,7 +2141,7 @@ async function shareP(id){
    send.disabled=false;
    send.onclick=async()=>{try{await navigator.share({files:[file],title,text:text+'\n'+url});trk(id,'s')}catch(err){if(err.name!=='AbortError')toast('احفظ البطاقة وشاركها من المعرض')}}
   }else send.remove();
-  msg.textContent=(loaded?'':'الصورة غير متاحة، استخدمنا رسم العقار. ')+(can?'1080 × 1080':'احفظ البطاقة وشاركها من المعرض')
+  msg.textContent=(loaded?'':'الصورة غير متاحة، استخدمنا رسم العقار. ')+(can?'':'احفظ البطاقة وشاركها من المعرض')
  }catch(_){msg.textContent='تعذّر تجهيز الصورة، تكدر تشارك الرابط'}
 }
 
