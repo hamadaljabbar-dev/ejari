@@ -329,7 +329,7 @@ async def main():
               sb.rpc=async(n,a)=>{window.__rpc.push([n,a]);if(n==='market_list')return{data:a.p_cat?window.__mk.filter(x=>x.c===a.p_cat):window.__mk};if(n==='market_add')return{data:{ok:1,id:'m9'}};return{data:{ok:1}}};
               window.media=async x=>im;
               S.me={phone:'07733333333',name:'زبون',role:'user'};LG=false;tab='home';detail=null;draw()})()""");await mk.wait_for_timeout(500)
-            ck('السوق: خمس بطاقات خدمات بالترتيب (طلبات سكن، سوق الجمعة، صيانة ونقل)', await mk.evaluate("(()=>{const b=[...document.querySelectorAll('.hxv button')].map(x=>x.getAttribute('onclick'));return b.length===5&&b[0].includes('wants')&&b[1].includes('mkt')&&b[4].includes('svOpen')})()"))
+            ck('السوق: ست بطاقات خدمات بالترتيب (طلبات سكن، سوق الجمعة، صيانة ونقل، منزلي)', await mk.evaluate("(()=>{const b=[...document.querySelectorAll('.hxv button')].map(x=>x.getAttribute('onclick'));return b.length===6&&b[0].includes('wants')&&b[1].includes('mkt')&&b[4].includes('svOpen')&&b[5].includes('hm')})()"))
             await mk.evaluate("go('mkt')");await mk.wait_for_timeout(700)
             ck('السوق: الصفحة تعرض الإعلانات والفئات', await mk.evaluate("document.querySelectorAll('#mkl .cx').length===2&&document.querySelectorAll('.mkc button').length>=7&&__rpc.some(r=>r[0]==='market_list')"))
             await mk.evaluate("mkCat('furn')");await mk.wait_for_timeout(500)
@@ -358,7 +358,7 @@ async def main():
               sb.rpc=async(n,a)=>{window.__rpc.push([n,a]);if(n==='cars_list')return{data:a.p_mk?window.__cr.filter(x=>x.mk===a.p_mk):window.__cr};if(n==='cars_add')return{data:{ok:1,id:'c9'}};return{data:{ok:1}}};
               window.media=async x=>im;
               S.me={phone:'07733333333',name:'زبون',role:'user'};LG=false;tab='home';detail=null;draw()})()""");await cr.wait_for_timeout(500)
-            ck('السيارات: خمس بطاقات خدمات بالترتيب (سكن، سوق الجمعة، سيارات، صيانة)', await cr.evaluate("(()=>{const b=[...document.querySelectorAll('.hxv button')].map(x=>x.getAttribute('onclick'));return b.length===5&&b[1].includes('mkt')&&b[2].includes('car')&&b[3].includes('jobs')&&b[4].includes('svOpen')})()"))
+            ck('السيارات: ست بطاقات خدمات بالترتيب (سكن، سوق الجمعة، سيارات، صيانة، منزلي)', await cr.evaluate("(()=>{const b=[...document.querySelectorAll('.hxv button')].map(x=>x.getAttribute('onclick'));return b.length===6&&b[1].includes('mkt')&&b[2].includes('car')&&b[3].includes('jobs')&&b[4].includes('svOpen')&&b[5].includes('hm')})()"))
             await cr.evaluate("go('car')");await cr.wait_for_timeout(700)
             ck('السيارات: الصفحة تعرض الإعلانات والفلاتر', await cr.evaluate("document.querySelectorAll('#crl .cx').length===2&&document.querySelectorAll('.mkc button').length>=10&&__rpc.some(r=>r[0]==='cars_list')"))
             await cr.evaluate("crSet('mk','كيا')");await cr.wait_for_timeout(500)
@@ -381,7 +381,7 @@ async def main():
               sb.rpc=async(n,a)=>{window.__rpc.push([n,a]);if(n==='story_can')return{data:true};if(n==='story_feed')return{data:[]};if(n==='market_list')return{data:[{id:'m1',u:'07705020400',t:'ثلاجة',p:1000,c:'elec',cd:'g',ar:'عرفة',ph:[im],vd:'https://x.supabase.co/storage/v1/object/public/media/a/1.mp4',ts:now,ex:now+2e9,st:'a'},{id:'m2',u:'07705020401',t:'كنب',p:500,c:'furn',cd:'g',ar:'',ph:[im],vd:'',ts:now,ex:now+2e9,st:'a'}]};if(n==='cars_list')return{data:[{id:'c1',u:'07705020400',mk:'تويوتا',md:'كورولا',yr:2018,km:1,fu:'b',gb:'a',cd:'f',g:'كركوك',ar:'',p:1,ph:[im],vd:'https://x.supabase.co/storage/v1/object/public/media/a/2.mp4',ts:now,ex:now+2e9,st:'a'},{id:'c2',u:'07705020401',mk:'كيا',md:'سيراتو',yr:2016,km:1,fu:'d',gb:'m',cd:'i',g:'كركوك',ar:'',p:1,ph:[im],vd:'',ts:now,ex:now+2e9,st:'a'}]};return{data:{ok:1}}};
               S.props=[];S.me={phone:'07744444444',name:'زبون',role:'user'};LG=false;tab='home';detail=null;draw();stLoad(1)})()""");await sx.wait_for_timeout(900)
             ck('الستوري: أي مستخدم عنده إعلان (سيرفر story_can) يشوف زر قصتك', await sx.evaluate("STOK===1&&!!document.querySelector('#stwr .sti.add')"))
-            ck('بطاقة الخدمات المميزة موجودة بخمس بطاقات', await sx.evaluate("!!document.querySelector('.hxsv')&&document.querySelectorAll('.hxsv .hxv button').length===5"))
+            ck('بطاقة الخدمات المميزة موجودة بست بطاقات', await sx.evaluate("!!document.querySelector('.hxsv')&&document.querySelectorAll('.hxsv .hxv button').length===6"))
             await sx.evaluate("(()=>{const im='https://x.supabase.co/storage/v1/object/public/media/a/1.jpg';STL=[{id:'a1',u:'07705020400',m:im,k:'i',c:'',ts:1000,ex:Date.now()+1e8,sn:0},{id:'b1',u:'07705020401',m:im,k:'i',c:'',ts:2000,ex:Date.now()+1e8,sn:0}];stOpen('07705020401');return 1})()");await sx.wait_for_timeout(300)
             await sx.evaluate("(()=>{stNext();return 1})()");await sx.wait_for_timeout(300)
             ck('الستوري: لما تخلص قصص المستخدم تنفتح قصة المستخدم اللي بعده', await sx.evaluate("!!SV&&SV.u==='07705020400'"))
