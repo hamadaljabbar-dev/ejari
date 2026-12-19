@@ -150,8 +150,18 @@ async def run():
             && !S.users.length && !Object.keys(ID2PH).length""")
         assert not errors, errors
         print("PASS explicit logout")
+        r = await page.evaluate("""async()=>{
+          const of=window.fetch,calls=[];let n=0,rf=0;const orf=sb.auth.refreshSession;
+          window.fetch=async(u,o)=>{calls.push(new Headers(o.headers).get('Authorization'));return new Response('{}',{status:n++===0?401:200})};
+          sb.auth.refreshSession=async()=>{rf++;return {data:{session:{access_token:'NEW'}}}};
+          const a=await authFetch('https://x.supabase.co/rest/v1/props',{method:'POST',headers:{Authorization:'Bearer OLD'},body:'{}'});
+          n=0;const b=await authFetch('https://x.supabase.co/rest/v1/props',{method:'GET',headers:{Authorization:'Bearer '+SB_KEY}});
+          window.fetch=of;sb.auth.refreshSession=orf;
+          return [a.status,rf,calls[0],calls[1],b.status,calls.length]}""")
+        assert r == [200, 1, "Bearer OLD", "Bearer NEW", 401, 3], r
+        print("PASS expired login token is refreshed once and the write retried")
         await browser.close()
-        print("9/9")
+        print("10/10")
 
 
 asyncio.run(run())
