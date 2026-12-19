@@ -118,10 +118,7 @@ async def main():
         try:
             await u.evaluate("localStorage.removeItem('ejari_ob');OBS=1;OBI=0;draw()"); await W(u, 300)
             await u.evaluate("obDone()"); await W(u, 500)
-            ck('الجولة التعريفية المتحركة تظهر (3 شرائح)', await u.evaluate("!!document.querySelector('.obp')&&document.querySelectorAll('.obd i').length===3&&OBN===0"))
-            await u.evaluate("obNext()"); await W(u, 400)
-            ck('التالي ينقل للشريحة الثانية', await u.evaluate("OBN===1&&document.querySelector('.obd i:nth-child(2)').classList.contains('on')"))
-            await u.evaluate("obNext();obNext()"); await W(u, 500)
+            ck('بعد اختيار اللغة ما تطلع شرائح تعريفية', await u.evaluate("!document.querySelector('.obp')"))
             ck('الجولة تنتهي وتفتح التطبيق', await u.evaluate("!document.querySelector('.obp')&&!!document.querySelector('#nav button')"))
             await u.evaluate("localStorage.ejari_bio='AAAA';BIOLOCK=1;draw()"); await W(u, 300)
             ck('قفل البصمة يظهر ويخفي التطبيق', 'فتح' in await u.evaluate("document.body.innerText") and not await u.query_selector('#nav button'))
