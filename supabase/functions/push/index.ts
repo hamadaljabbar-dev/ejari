@@ -71,7 +71,7 @@ Deno.serve(async (req) => {
     if (subscriptionError) throw subscriptionError;
     if (!subs?.length) return json({ sent: 0 });
     // technician offers go only to the technicians app; customer updates only to the main app
-    const list = (subs as any[]).filter((r) => k === "svo" || k === "svmt" || k === "tkr" ? r.sub?.app === "tech/" : (k === "svm" || k === "svt" || k === "svd" || k === "dr" || k === "wk" || k === "dlo" || k === "dls" || k === "m24h" || k === "lnq" || k === "lna" || k === "lnr" || k === "dpr" || k === "m2r" || k === "jh" || k === "rt") ? !r.sub?.app : true);
+    const list = (subs as any[]).filter((r) => k === "svo" || k === "svmt" || k === "tkr" ? r.sub?.app === "tech/" : (k === "svm" || k === "svt" || k === "svd" || k === "dr" || k === "wk" || k === "dlo" || k === "dls" || k === "m24h" || k === "lnq" || k === "lna" || k === "lnr" || k === "dpr" || k === "m2r" || k === "jh" || k === "rt" || k === "lnc") ? !r.sub?.app : true);
     if (!list.length) return json({ sent: 0 });
     let body = String((k === "as" || k === "sv") ? "" : (p.t || BODY[k] || "افتح التطبيق للتفاصيل"));
     if (k === "ap") body = "افتح طلبات العائلة الخاصة حتى تشوف المتقدم";
