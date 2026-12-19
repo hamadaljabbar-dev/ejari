@@ -222,7 +222,8 @@ async def main():
             await fb.evaluate("S.me={phone:'07799999999',name:'a',role:'user'};tab='home';detail=null;draw()");await fb.wait_for_timeout(400)
             fa=await fb.evaluate("(()=>{const f=document.querySelector('.fab');return f?[getComputedStyle(f).animationName,f.className]:null})()");ck('زر الرسالة العائم ينبض', fa and fa[0]=='ring', fa)
             await fb.evaluate("togFab()");await fb.wait_for_timeout(300)
-            ck('القائمة السريعة بدون واتساب', await fb.evaluate("!document.querySelector('.fabm').innerText.includes('واتساب')&&document.querySelectorAll('.fabm button').length===3"))
+            ck('الزر العائم يفتح خدمة العملاء مباشرة بدون قائمة', await fb.evaluate("tab==='chat'&&!document.querySelector('.fabm')"))
+            await fb.evaluate("tab='home';draw()");await fb.wait_for_timeout(200)
             ck('النيون ثابت وما في زر تشغيل', await fb.evaluate("document.documentElement.classList.contains('nx')&&!document.querySelector('.nxb')&&typeof togFx==='undefined'"))
         except Exception:
             ck('سيناريو الزر العائم والنيون', False, traceback.format_exc()[-600:])
