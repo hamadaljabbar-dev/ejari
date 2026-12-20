@@ -151,7 +151,7 @@ async def main():
         try:
             await u.evaluate("S.cfg.hero='/icons/app-512.png';S.cfg.heroH='m';S.hv=1;detail=null;NP=0;tab='home';draw()"); await u.wait_for_timeout(500)
             r = await u.evaluate("(()=>{const h=document.querySelector('.hero'),b=document.querySelector('.hero .ib');if(!h||!b)return null;const H=h.getBoundingClientRect(),B=b.getBoundingClientRect(),c=getComputedStyle(b);return [c.position,Math.round(B.top-H.top),parseFloat(c.borderTopLeftRadius)>=10]})()")
-            ck('زر «حول اجرلي» بزاوية البانر العلوية (مو أسفله ولا مربع)', r is not None and r[0] == 'absolute' and r[1] <= 20 and r[2], r)
+            ck('زر «حول أجرلي» بزاوية البانر العلوية (مو أسفله ولا مربع)', r is not None and r[0] == 'absolute' and r[1] <= 20 and r[2], r)
         except Exception: traceback.print_exc(); ck('hero button exception', False)
         try:
             r = await u.evaluate("""(async()=>{const c=document.createElement('canvas');c.width=600;c.height=400;const x=c.getContext('2d');x.fillStyle='#2a7';x.fillRect(0,0,600,400);const f=await new Promise(r=>c.toBlob(r,'image/png'));const got=[];const old=window.media;window.media=async(s,fo,b)=>{const bm=await createImageBitmap(b);got.push([bm.width,bm.height,b.type,fo]);return 'https://ekwbasxspwqynfelyhkr.supabase.co/storage/v1/object/public/media/site/t'+got.length+'.png'};S.cfg.icons=null;let al='';const oa=window.alert;window.alert=m=>{al=m};await upIcon({files:[f]});window.media=old;window.alert=oa;const ic=S.cfg.icons;const ui=document.body.innerHTML.includes('upIcon');return {got,keys:ic&&Object.keys(ic).sort().join(','),al}})()""")
@@ -165,7 +165,7 @@ async def main():
                 await u.evaluate(f"S.me={{phone:'07799999999',name:'أحمد',un:'ahmad',role:'user',nr:0}};S.nt=[{{k:'l',to:'07799999999',from:'07711111111',pid:2,ts:Date.now()-6e4}}];S.hv=0;S.theme='light';NP={np_};tab='home';detail=null;draw()"); await u.wait_for_timeout(500)
                 res.append(await u.evaluate("""(()=>{const g=s=>{const e=document.querySelector(s);if(!e)return null;const c=getComputedStyle(e),r=e.getBoundingClientRect();return [Math.round(r.width),c.backgroundColor,e.getAttribute('aria-label')||'']};return {nxb:g('.nxb'),thm:g('.thm'),bell:g('.bell'),badge:!!document.querySelector('.bell i'),nx:document.documentElement.classList.contains('nx')}})()"""))
             await u.evaluate("NP=0;draw()")
-            yel = 'rgb(242, 204, 0)'
+            yel = 'rgb(245, 184, 0)'
             ok = all(r['nxb'] is None and r['nx'] for r in res) and all(r['thm'][0] in (32, 36, 38) and r['bell'][0] in (32, 36, 38) for r in res) and res[1]['bell'][1] == yel and res[0]['bell'][1] != yel and res[0]['badge'] and res[0]['thm'][2] and res[0]['bell'][2]
             ck('أزرار الشريط العلوي: ما في زر نيون، النيون ثابت، والإشعارات يصفرّ عند التفعيل، وفيها aria-label', ok, res)
         except Exception: traceback.print_exc(); ck('topbar buttons exception', False)
