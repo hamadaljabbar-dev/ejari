@@ -48,7 +48,7 @@ def icon(kind, size, mode):
     gd = ImageDraw.Draw(bg)
     for y in range(S):
         t = y / S
-        if bg_gold: c = (18, 18, 18)
+        if bg_gold: c = (255, 255, 255) if size <= 48 else (245, 184, 0)
         else: c = tuple(int(NAVY[i] * (1 - t) + (29, 53, 107)[i] * t) for i in range(3))
         gd.line([(0, y), (S, y)], fill=c + (255,))
     mask = Image.new('L', (S, S), 0); md = ImageDraw.Draw(mask)
@@ -59,7 +59,7 @@ def icon(kind, size, mode):
     u = S * scale / 22
     col = NAVY + (255,) if bg_gold else GOLD + (255,)
     if kind == 'app':      # official brand lock-up (assets/brand/Ajarli.png: yellow frame + wordmark, transparent)
-        lg = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'brand', 'Ajarli-logo.png')).convert('RGBA')
+        lg = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'brand', 'Ajarli-logo-light.png' if size <= 48 else 'Ajarli-logo-reverse.png')).convert('RGBA')
         lg = lg.crop(lg.getbbox())
         w = int(S * (.72 if mode != 'maskable' else .56)); h = int(lg.height * w / lg.width)
         lg = lg.resize((w, h), Image.LANCZOS); im.alpha_composite(lg, ((S - w) // 2, (S - h) // 2))
