@@ -10,7 +10,7 @@ os.makedirs(OUT + '/icons'); os.makedirs(OUT + '/admin'); os.makedirs(OUT + '/cs
 
 NAVY, GOLD, GOLD2 = (11, 20, 42), (255, 210, 31), (255, 179, 0)
 APPS = {
-    'app':   dict(dir='',       APP='user',  T='أجرلي',          title='أجرلي | AJARLI',          full='أجرلي - عقارات كركوك', desc='عقارات · سيارات · خدمات · وظائف: بيوت وشقق ومحلات ومخازن ومزارع وأراضٍ للإيجار والبيع.'),
+    'app':   dict(dir='',       APP='user',  T='أجرلي',          title='أجرلي | AJARLI',          full='أجرلي - عقارات · سيارات · خدمات · وظائف', desc='عقارات · سيارات · خدمات · وظائف: بيوت وشقق ومحلات ومخازن ومزارع وأراضٍ للإيجار والبيع.'),
     'admin': dict(dir='admin/', APP='admin', T='إدارة أجرلي',    title='أجرلي | الإدارة',        full='أجرلي - الإدارة',      desc='لوحة إدارة تطبيق أجرلي.'),
     'tech':  dict(dir='tech/',  APP='tech',  T='أجرلي للفنيين', title='أجرلي | الفنيون',      full='أجرلي - للفنيين',       desc='تطبيق الفنيين: استلم طلبات الصيانة (كهرباء، صبغ، إنترنت...) الأقرب لك.'),
     'cs':    dict(dir='cs/',    APP='cs',    T='دعم أجرلي',      title='أجرلي | خدمة العملاء',   full='أجرلي - خدمة العملاء', desc='تطبيق موظفي خدمة العملاء في أجرلي.'),
@@ -145,7 +145,7 @@ _ld = json.dumps({'@context': 'https://schema.org', '@type': 'Organization', 'na
                   'address': {'@type': 'PostalAddress', 'streetAddress': 'Al-Muhafaza Street', 'addressLocality': 'Kirkuk', 'addressCountry': 'IQ'}},
                  ensure_ascii=False)
 open(f'{OUT}/about.html', 'w', encoding='utf-8').write('''<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>من نحن واتصل بنا | أجرلي</title><link rel="icon" href="icons/app-32.png">
-<meta name="description" content="أجرلي (AJARLI): منصة عقارات كركوك، تملكها وتشغّلها شركة MOK. العنوان: كركوك، شارع المحافظة. الهاتف: 0772 341 9060. البريد: support@ejari.site">
+<meta name="description" content="أجرلي (AJARLI): منصة عقارات وسيارات وخدمات ووظائف بكركوك، تملكها وتشغّلها شركة MOK. العنوان: كركوك، شارع المحافظة. الهاتف: 0772 341 9060. البريد: support@ejari.site">
 <script type="application/ld+json">''' + _ld + '''</script>
 <style>body{margin:0;background:#F5F5F2;color:#111;font-family:Tahoma,system-ui,sans-serif;line-height:1.9}main{max-width:720px;margin:auto;padding:20px}h1{background:#F5B800;color:#111;display:inline-block;padding:2px 12px;border-radius:8px}h2{color:#111;font-size:18px;margin-top:26px;border-right:5px solid #F5B800;padding-right:10px}a{color:#111;font-weight:700}.m{color:#666;font-size:13px}.en{direction:ltr;text-align:left;background:#fff;border-radius:10px;padding:4px 14px;margin-top:28px}</style></head><body><main>
 <h1>من نحن</h1>
