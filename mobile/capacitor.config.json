@@ -1,10 +1,10 @@
 {
   "appId": "iq.ejari.app",
-  "appName": "اجرلي",
+  "appName": "أجرلي",
   "webDir": "../dist",
   "ios": { "contentInset": "always", "scheme": "ejari" },
   "plugins": {
     "SplashScreen": { "launchShowDuration": 800, "backgroundColor": "#F5F5F2", "showSpinner": false },
-    "StatusBar": { "style": "DARK", "backgroundColor": "#F2CC00" }
+    "StatusBar": { "style": "DARK", "backgroundColor": "#F5B800" }
   }
 }

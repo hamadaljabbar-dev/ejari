@@ -12,7 +12,7 @@ s = re.sub(r'(<meta (?:name|property)="(?:description|og:description|twitter:des
 s = re.sub(r'(<meta (?:property|name)="(?:og:title|twitter:title|og:site_name)" content=")[^"]*', lambda m: m.group(1) + NAME, s)
 s = re.sub(r'<script type="application/ld\+json">.*?</script>', '', s, flags=re.S)
 s = re.sub(r'<noscript><h1>.*?</noscript>', f'<noscript><h1>{NAME}</h1><p>{DESC}</p></noscript>', s, count=1, flags=re.S)
-s = s.replace('اجرلي', NAME).replace('AJERLI', '').replace('Ajerli', '')
+s = s.replace('أجرلي', NAME).replace('AJARLI', '').replace('Ajarli', '')
 open(p, 'w', encoding='utf-8').write(s)
 m = os.path.join(out, 'manifest.json')
 j = json.load(open(m, encoding='utf-8'))

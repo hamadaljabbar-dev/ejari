@@ -13,7 +13,7 @@ export const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '
 export const isBot = ua => /bot|crawl|spider|slurp|facebookexternalhit|whatsapp|telegram|twitter|slack|discord|linkedin|pinterest|embedly|preview|google|bing|yandex|duckduck|baidu/i.test(String(ua || ''));
 
 export function card(p, id, origin, bot) {
-  let body = '', ld = '', title = 'اجرلي — عقارات العراق', desc = 'تصفّح البيوت والشقق والمحلات للإيجار والبيع بكل المحافظات.', img = origin + '/icons/app-512.png';
+  let body = '', ld = '', title = 'أجرلي — عقارات العراق', desc = 'تصفّح البيوت والشقق والمحلات للإيجار والبيع بكل المحافظات.', img = origin + '/icons/app-512.png';
   if (p && typeof p === 'object') {
     const leg = LEG[p.t] || [p.t, 'rent'], kind = TYPE[leg[0]] || '', pp = p.pp || leg[1];
     const price = +p.price > 0 ? Number(p.price).toLocaleString('en') + ' د.ع' : '';
@@ -35,10 +35,10 @@ export function card(p, id, origin, bot) {
   const url = origin + '/p/' + id, go = '/?p=' + id;
   return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${esc(title)}</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">${bot && p ? `<link rel="canonical" href="${esc(url)}">` : '<meta name="robots" content="noindex">'}
-<meta property="og:type" content="website"><meta property="og:site_name" content="اجرلي"><meta property="og:title" content="${esc(title)}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="أجرلي"><meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${esc(img)}"><meta property="og:url" content="${esc(url)}">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:image" content="${esc(img)}">
-${bot ? '' : `<meta http-equiv="refresh" content="0;url=${go}">`}${ld}</head><body>${body}${bot ? '' : `<script>location.replace(${JSON.stringify(go)})</script>`}<a href="${go}">${bot ? 'افتح الإعلان في تطبيق اجرلي' : esc(title)}</a></body></html>`;
+${bot ? '' : `<meta http-equiv="refresh" content="0;url=${go}">`}${ld}</head><body>${body}${bot ? '' : `<script>location.replace(${JSON.stringify(go)})</script>`}<a href="${go}">${bot ? 'افتح الإعلان في تطبيق أجرلي' : esc(title)}</a></body></html>`;
 }
 
 export async function onRequestGet(ctx) {

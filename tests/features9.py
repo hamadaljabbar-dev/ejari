@@ -151,7 +151,7 @@ async def main():
         try:
             await u.evaluate("S.cfg.hero='/icons/app-512.png';S.cfg.heroH='m';S.hv=1;detail=null;NP=0;tab='home';draw()"); await u.wait_for_timeout(500)
             r = await u.evaluate("(()=>{const h=document.querySelector('.hero'),b=document.querySelector('.hero .ib');if(!h||!b)return null;const H=h.getBoundingClientRect(),B=b.getBoundingClientRect(),c=getComputedStyle(b);return [c.position,Math.round(B.top-H.top),parseFloat(c.borderTopLeftRadius)>=10]})()")
-            ck('زر «حول اجرلي» بزاوية البانر العلوية (مو أسفله ولا مربع)', r is not None and r[0] == 'absolute' and r[1] <= 20 and r[2], r)
+            ck('زر «حول أجرلي» بزاوية البانر العلوية (مو أسفله ولا مربع)', r is not None and r[0] == 'absolute' and r[1] <= 20 and r[2], r)
         except Exception: traceback.print_exc(); ck('hero button exception', False)
         try:
             r = await u.evaluate("""(async()=>{const c=document.createElement('canvas');c.width=600;c.height=400;const x=c.getContext('2d');x.fillStyle='#2a7';x.fillRect(0,0,600,400);const f=await new Promise(r=>c.toBlob(r,'image/png'));const got=[];const old=window.media;window.media=async(s,fo,b)=>{const bm=await createImageBitmap(b);got.push([bm.width,bm.height,b.type,fo]);return 'https://ekwbasxspwqynfelyhkr.supabase.co/storage/v1/object/public/media/site/t'+got.length+'.png'};S.cfg.icons=null;let al='';const oa=window.alert;window.alert=m=>{al=m};await upIcon({files:[f]});window.media=old;window.alert=oa;const ic=S.cfg.icons;const ui=document.body.innerHTML.includes('upIcon');return {got,keys:ic&&Object.keys(ic).sort().join(','),al}})()""")
