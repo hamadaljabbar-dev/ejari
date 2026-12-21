@@ -171,9 +171,9 @@ async def main():
         except Exception: traceback.print_exc(); ck('topbar buttons exception', False)
         try:
             await u.evaluate("S.adv=['data:video/mp4;base64,AAAA'];EA={i:0};detail=null;NP=0;tab='earn';draw()"); await u.wait_for_timeout(500)
-            r = await u.evaluate("""(()=>{const v=document.getElementById('av');if(!v)return null;const b=v.getBoundingClientRect(),p=document.querySelector('.avp'),m=document.getElementById('avm');const c=v.closest('.card').getBoundingClientRect();const before=v.muted;m&&m.click();return {ratio:+(b.height/b.width).toFixed(2),inside:b.right<=c.right+1&&b.left>=c.left-1,bar:!!p,before,after:v.muted}})()""")
+            r = await u.evaluate("""(()=>{const v=document.getElementById('av');if(!v)return null;const b=v.getBoundingClientRect(),p=document.querySelector('.avp'),m=document.getElementById('avm');const c=v.closest('.avfs,.card').getBoundingClientRect();const before=v.muted;m&&m.click();return {ratio:+(b.height/b.width).toFixed(2),inside:b.right<=c.right+1&&b.left>=c.left-1,bar:!!p,before,after:v.muted}})()""")
             await u.evaluate("S.adv=[];EA={i:0};tab='home';draw()")
-            ck('فيديو البرومو: طولي 9:16 داخل البطاقة، شريط تقدّم، وزر الصوت يشتغل', r is not None and abs(r['ratio'] - 16 / 9) < 0.06 and r['inside'] and r['bar'] and r['before'] is True and r['after'] is False, r)
+            ck('فيديو البرومو: يملأ الشاشة طولياً، شريط تقدّم، وزر الصوت يشتغل', r is not None and r['ratio'] > 1.5 and r['inside'] and r['bar'] and r['before'] is True and r['after'] is False, r)
         except Exception: traceback.print_exc(); ck('promo video exception', False)
         try:
             await u.set_viewport_size({'width': 360, 'height': 740})
