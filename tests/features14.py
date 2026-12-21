@@ -540,6 +540,8 @@ async def main():
             ck('ستوري الفيديو: إعلان بفيديو فقط (بلا صورة) ينفع ويطلع فيديو بدون خيارات', await sv.evaluate("!document.getElementById('stmd')&&!!document.querySelector('#stpvw video')&&STF.v===1"))
             await sv.evaluate("closeSheet(1);stShareOpen('p',6603)");await sv.wait_for_timeout(300)
             ck('ستوري الفيديو: إعلان بدون فيديو يبقى صورة بدون أزرار اختيار', await sv.evaluate("!document.getElementById('stmd')&&!!document.querySelector('#stpvw img')&&STF.v===0"))
+            await sv.evaluate("closeSheet(1);S.props.push({id:6604,t:'house',st:'a',title:'بيت R2',gov:'كركوك',city:'عرفة',price:300000,owner:'07744444444',ok:1,pd:0,photo:'https://media.ejari.site/a/r2.jpg',photos:['https://media.ejari.site/a/r2.jpg'],ts:Date.now()});stShareOpen('p',6604)");await sv.wait_for_timeout(300)
+            ck('ستوري: صورة على media.ejari.site تنقبل للمشاركة', await sv.evaluate("!!document.querySelector('#stpvw img')&&STF.url==='https://media.ejari.site/a/r2.jpg'"))
         except Exception:
             ck('سيناريو ستوري الفيديو', False, traceback.format_exc()[-700:])
         nt2=await page('')
