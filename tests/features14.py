@@ -439,6 +439,8 @@ async def main():
             ck('الترويج: الإعلان المروّج يظهر بشارة مميز', await nw.evaluate("(()=>{const o={p:1,bs:Date.now()+864e5,ph:['x'],st:'a',id:'z',t:'س',cd:'g',c:'furn'};return mkCards([o]).includes('مميز')&&!mkCards([Object.assign({},o,{bs:1})]).includes('مميز')})()"))
             await nw.evaluate("(()=>{CRF2=crBlank();CRF2.cu='u';tab='carf';detail=null;draw()})()");await nw.wait_for_timeout(300)
             ck('السيارات: خيار العملة دولار/دينار بالنموذج', await nw.evaluate("document.body.innerText.includes('السعر (دولار)')&&document.body.innerText.includes('دينار')&&crM({p:5000,cu:'u'})==='$5,000'&&crM({p:5000}).includes('د.ع')"))
+            await nw.evaluate("(()=>{CRF2=crBlank();CRF2.pt=1;tab='carf';detail=null;draw();$('cfpt').value='للبيع اوبترا موديل2004 خليجي\\nماشية 140 ألف\\nمحرك 1600كير .عادي\\nالسعر 50 ورقة وبيه مجال\\nعرفة كركوك';crPaste()})()");await nw.wait_for_timeout(300)
+            ck('السيارات: لصق البوست يعبّي الماركة والموديل والسنة والممشى والكير والسعر', await nw.evaluate("(()=>{const f=CRF2;return f.mk==='شفروليه'&&f.md==='اوبترا'&&f.yr==='2004'&&f.km==='140000'&&f.gb==='m'&&f.p==='5000'&&f.cu==='u'&&f.neg===1&&f.ar==='عرفة'&&!document.getElementById('cfpt')&&f.d.includes('خليجي')})()"))
             await nw.evaluate("(()=>{S.nt.push({k:'xd',to:S.me.phone,from:'support',pid:'m7',t:'ثلاجة',ts:Date.now()});tab='notif';detail=null;draw()})()");await nw.wait_for_timeout(300)
             ck('الإشعارات: تنبيه قرب الحذف يظهر', await nw.evaluate("document.body.innerText.includes('راح ينحذف')"))
             await nw.evaluate("(()=>{const me=S.me.phone;S.props=[{id:1796513436923,owner:me,phone:me,ok:1,pd:0,rj:0,st:'a',t:'house',pp:'rent',title:'بيت تجربة',city:'القلعة',gov:'كركوك',price:500000,size:100,photo:'',photos:[],desc:'x',lat:35.4,lng:44.3}];tab='home';detail=1796513436923;draw()})()");await nw.wait_for_timeout(400)
@@ -540,6 +542,8 @@ async def main():
             ck('ستوري الفيديو: إعلان بفيديو فقط (بلا صورة) ينفع ويطلع فيديو بدون خيارات', await sv.evaluate("!document.getElementById('stmd')&&!!document.querySelector('#stpvw video')&&STF.v===1"))
             await sv.evaluate("closeSheet(1);stShareOpen('p',6603)");await sv.wait_for_timeout(300)
             ck('ستوري الفيديو: إعلان بدون فيديو يبقى صورة بدون أزرار اختيار', await sv.evaluate("!document.getElementById('stmd')&&!!document.querySelector('#stpvw img')&&STF.v===0"))
+            await sv.evaluate("closeSheet(1);S.props.push({id:6604,t:'house',st:'a',title:'بيت R2',gov:'كركوك',city:'عرفة',price:300000,owner:'07744444444',ok:1,pd:0,photo:'https://media.ejari.site/a/r2.jpg',photos:['https://media.ejari.site/a/r2.jpg'],ts:Date.now()});stShareOpen('p',6604)");await sv.wait_for_timeout(300)
+            ck('ستوري: صورة على media.ejari.site تنقبل للمشاركة', await sv.evaluate("!!document.querySelector('#stpvw img')&&STF.url==='https://media.ejari.site/a/r2.jpg'"))
         except Exception:
             ck('سيناريو ستوري الفيديو', False, traceback.format_exc()[-700:])
         nt2=await page('')
