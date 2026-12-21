@@ -61,7 +61,7 @@ def icon(kind, size, mode):
     if kind == 'app':      # official brand lock-up (assets/brand/Ajarli.png: yellow frame + wordmark, transparent)
         lg = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'brand', 'Ajarli-logo-light.png' if size <= 48 else 'Ajarli-logo-reverse.png')).convert('RGBA')
         lg = lg.crop(lg.getbbox())
-        w = int(S * (.72 if mode != 'maskable' else .56)); h = int(lg.height * w / lg.width)
+        w = int(S * (.58 if mode != 'maskable' else .42)); h = int(lg.height * w / lg.width)
         lg = lg.resize((w, h), Image.LANCZOS); im.alpha_composite(lg, ((S - w) // 2, (S - h) // 2))
     else: glyph(dr, kind, S / 2, S / 2, u, col, max(2, int(u * 2.1)))
     if not bg_gold and mode != 'maskable':
