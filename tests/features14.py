@@ -394,6 +394,7 @@ async def main():
             await sx.evaluate("(()=>{stClose();const im='https://media.ejari.site/a/1.jpg';STL=[{id:'l1',u:'07705020409',m:im,k:'i',c:'كامري 2020',lk:'c:abc-1',ts:3000,ex:Date.now()+1e8,sn:0}];window.GI=[];window.stGoItem=x=>GI.push(x);stOpen('07705020409');return 1})()");await sx.wait_for_timeout(300)
             await sx.evaluate("document.querySelector('.stzc').click();document.querySelector('.stf p.stlk').click()")
             ck('الستوري: الضغط على وسط القصة أو وصفها يفتح الإعلان الأصلي', await sx.evaluate("GI.length===2&&GI.every(x=>x==='c:abc-1')"))
+            ck('الستوري المربوط بإعلان: زر شوف الإعلان بس، بدون شوف إعلاناته', await sx.evaluate("(()=>{const b=[...document.querySelectorAll('.stbt button')].map(x=>x.textContent);return b.includes('شوف الإعلان')&&!b.includes('شوف إعلاناته')})()"))
             await sx.evaluate("(()=>{stClose();S.adv=['/x.mp4'];EA.code='';EA.i=0;tab='earn';detail=null;draw();return 1})()");await sx.wait_for_timeout(300)
             await sx.screenshot(path='/tmp/claude-0/s/685641338631/scratchpad/av.png')
             ck('تخفيض بالفيديو: الفيديو يملأ الشاشة كاملة', await sx.evaluate("(()=>{const c=document.querySelector('.avfs');if(!c)return false;const r=c.getBoundingClientRect(),v=document.querySelector('.avfs .avv').getBoundingClientRect();return r.top===0&&Math.abs(r.height-innerHeight)<2&&v.height>innerHeight*.6&&!!document.querySelector('.avx')})()"))
