@@ -73,6 +73,14 @@ def icon(kind, size, mode):
 for k in APPS:
     for sz, mode, name in [(32, 'any', f'{k}-32'), (192, 'any', f'{k}-192'), (512, 'any', f'{k}-512'), (512, 'maskable', f'{k}-maskable-512'), (180, 'apple', f'{k}-180')]:
         icon(k, sz, mode).save(f'{OUT}/icons/{name}.png')
+    if k == 'app':  # monochrome notification badge: white wordmark on transparent (Android tints it)
+        _lg = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'brand', 'Ajarli-logo-light.png')).convert('RGBA')
+        _lg = _lg.crop(_lg.getbbox()); _a = _lg.split()[3]
+        for _sz in (96, 512):
+            _w = int(_sz * .86); _h = int(_lg.height * _w / _lg.width)
+            _m = _a.resize((_w, _h), Image.LANCZOS); _b = Image.new('RGBA', (_sz, _sz), (255, 255, 255, 0))
+            _b.paste(Image.new('RGBA', (_w, _h), (255, 255, 255, 255)), ((_sz - _w) // 2, (_sz - _h) // 2), _m)
+            _b.save(f'{OUT}/icons/app-badge-{_sz}.png')
 
 # ---------- brand art: social preview (1200x630) and the river illustration used on the first screen
 _BR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'brand')
@@ -117,7 +125,8 @@ for k, a in APPS.items():
              background_color='#121212', theme_color='#F5B800', categories=['lifestyle', 'business'] if k == 'app' else ['business', 'productivity'],
              icons=[{'src': f'{P}icons/{k}-192.png', 'sizes': '192x192', 'type': 'image/png', 'purpose': 'any'},
                     {'src': f'{P}icons/{k}-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any'},
-                    {'src': f'{P}icons/{k}-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}])
+                    {'src': f'{P}icons/{k}-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]
+                   + ([{'src': f'{P}icons/app-badge-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'monochrome'}] if k == 'app' else []))
     if k == 'app':
         m['shortcuts'] = [{'name': 'أضف عقار', 'url': './?a=add', 'icons': [{'src': 'icons/app-192.png', 'sizes': '192x192'}]},
                           {'name': 'الخريطة', 'url': './?a=map', 'icons': [{'src': 'icons/app-192.png', 'sizes': '192x192'}]},
@@ -206,7 +215,7 @@ function imgSwr(r,e){return caches.open(IMGC).then(async c=>{const m=await c.mat
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>Promise.all(CORE.map(u=>c.add(u).catch(()=>{})))))});\nself.addEventListener('message',e=>{if(e.data&&e.data.type==='SKIP_WAITING')self.skipWaiting();if(e.data&&e.data.type==='PREFS')e.waitUntil(caches.open('ejari-prefs').then(c=>c.put('p',new Response(JSON.stringify({s:e.data.s,v:e.data.v})))))});
 self.addEventListener('push',e=>{let d={};try{d=e.data?e.data.json():{}}catch(_){d={body:e.data&&e.data.text()}}
  const scope=new URL('./',self.location.href).href,adm=/^(admin|cs)\\//.test(d.url||''),ic=scope+'icons/'+(adm?(d.url||'').split('/')[0]:/^svo|^svmt/.test(d.tag||'')?'tech':'app')+'-192.png';
- e.waitUntil((async()=>{const o={body:d.body||'',icon:ic,badge:scope+'icons/app-192.png',tag:d.tag||undefined,renotify:!!d.tag,dir:'rtl',lang:'ar',data:{url:d.url||''}};
+ e.waitUntil((async()=>{const o={body:d.body||'',icon:ic,badge:scope+'icons/app-badge-96.png',tag:d.tag||undefined,renotify:!!d.tag,dir:'rtl',lang:'ar',data:{url:d.url||''}};
   if(/^svo/.test(d.tag||'')){let p={s:1,v:1};try{const r=await caches.open('ejari-prefs').then(c=>c.match('p'));if(r)p=await r.json()}catch(_){}o.requireInteraction=true;
    // The web platform has no independent sound control for vibration-only alerts.
    if(!p.s&&!p.v)o.silent=true;
