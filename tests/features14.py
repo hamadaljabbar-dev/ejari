@@ -368,6 +368,7 @@ async def main():
             ck('السيارات: فلتر الماركة يرسل p_mk', await cr.evaluate("__rpc.some(r=>r[0]==='cars_list'&&r[1].p_mk==='كيا')&&document.querySelectorAll('#crl .cx').length===1"))
             await cr.evaluate("crSet('mk','')");await cr.wait_for_timeout(500);await cr.evaluate("window.__cr[0].d='#'+'جراند_شيروكي_2011_'.repeat(12);crOpen('c1')");await cr.wait_for_timeout(400)
             ck('السيارات: وصف بهاشتاكات طويلة بدون فراغات ما يوسّع الصفحة', await cr.evaluate("document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('#app p')].every(p=>p.scrollWidth<=p.clientWidth+1)"))
+            ck('السيارات: أزرار التواصل والتقييم ما تنضغط لأعمدة ضيقة', await cr.evaluate("[...document.querySelectorAll('.cc button')].every(b=>b.getBoundingClientRect().width>=90)"))
             ck('السيارات: التفاصيل فيها المواصفات واتصال وواتساب وإبلاغ', await cr.evaluate("document.querySelectorAll('.crs').length>=6&&!!document.querySelector('a[href^=\"tel:\"]')&&!!document.querySelector('a.wa')&&[...document.querySelectorAll('button')].some(b=>b.textContent.includes('إبلاغ'))"))
             await cr.evaluate("crOpen('c2')");await cr.wait_for_timeout(300)
             ck('السيارات: إعلاني فيه تم البيع وتجديد وحذف', await cr.evaluate("(()=>{const t=document.getElementById('app').textContent;return t.includes('تم البيع')&&t.includes('جدّد 10')&&t.includes('روّج إعلانك')&&t.includes('حذف')&&!document.querySelector('a.wa')})()"))
