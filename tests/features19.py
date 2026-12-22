@@ -79,6 +79,7 @@ async def main():
             ck('السلة: قطعتين من 1500 + توصيل 500 = 3500', await ev("JSON.stringify(DLC)===JSON.stringify([{i:0,q:2}])&&dlvTotal(S.dlp[0],DLC).tot===3500&&document.getElementById('app').innerText.replace(/\\D/g,'').includes('3500')|| document.getElementById('dlvb').innerText.includes(iqd(3500))"))
             await ev("for(let k=0;k<30;k++)dlvQ(0,1);0")
             ck('السلة: الكمية ما تتعدى 20', await ev("DLC[0].q===20"))
+            ck('اللتر: يبدي 5 ويزيد 5 لحد 100، والكتابة باليد محدودة بـ100', await ev("(()=>{const pv=S.dlp[0];pv.pr.push({k:'water',n:'نفط أبيض',p:450,u:'لتر'});const i=pv.pr.length-1;DLC=[];dlvQ(i,1);const a=DLC[0].q===5;dlvQ(i,1);const b=DLC[0].q===10;for(let k=0;k<40;k++)dlvQ(i,1);const c=DLC[0].q===100;dlvSetQ(i,'37');const d=DLC[0].q===37&&!!document.querySelector('input.dlq');dlvSetQ(i,'500');const f=DLC[0].q===100;dlvSetQ(i,'0');const g=DLC.length===0;pv.pr.pop();DLC=[];draw();return a&&b&&c&&d&&f&&g})()"))
             await ev("DLC=[{i:0,q:2}];DLN='';document.getElementById('dln')&&0;draw();0")
             await ev("DLCT={n:'سعد',p:'07701112222',p2:'',la:35.46,lo:44.39};0")
             await ev("window.__sends=Promise.all([dlvSend(),dlvSend()]);0");await u.wait_for_timeout(400)
