@@ -36,7 +36,7 @@ async function fcmSend(token: string, m: { title: string; body: string; url: str
     body: JSON.stringify({ message: { token, notification: { title: m.title, body: m.body }, data: { url: m.url }, android: { ttl: "86400s", collapse_key: m.tag.slice(0, 60), notification: { tag: m.tag.slice(0, 60), color: "#F5B800" } } } }),
   });
   if (r.ok) return true;
-  return r.status === 404 || r.status === 400 ? false : null;
+  return r.status === 404 ? false : null;
 }
 
 let SERVER: webpush.ApplicationServer | null = null, PUB = "";
