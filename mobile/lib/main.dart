@@ -1,6 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:app_links/app_links.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -64,6 +65,9 @@ class _ShellState extends State<Shell> {
         },
       ))
       ..loadRequest(Uri.parse(kHome));
+    final links = AppLinks();
+    links.getInitialLink().then((u) { if (u != null) _open(u); });
+    links.uriLinkStream.listen(_open);
     final p = _c.platform;
     if (p is AndroidWebViewController) {
       p.setMediaPlaybackRequiresUserGesture(false);
@@ -109,6 +113,12 @@ class _ShellState extends State<Shell> {
     }
     final f = await FilePicker.pickFile(type: type);
     return f == null ? [] : [f.uri.toString()];
+  }
+
+  void _open(Uri u) {
+    if (u.host != kHost) return;
+    final q = Map<String, String>.from(u.queryParameters)..['src'] = 'play';
+    _c.loadRequest(u.replace(queryParameters: q));
   }
 
   Future<void> _back(bool didPop, Object? _) async {
