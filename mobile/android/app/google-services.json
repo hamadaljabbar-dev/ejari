@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "982148208492",
+    "project_id": "ejari-9d737",
+    "storage_bucket": "ejari-9d737.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:982148208492:android:4ff6287566b977e10c0549",
+        "android_client_info": {
+          "package_name": "iq.ejari.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBgqe3g6vTPG9jfrLbvTu7Wey1tIkeTtwA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
