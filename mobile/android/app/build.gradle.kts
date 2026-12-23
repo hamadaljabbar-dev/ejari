@@ -6,6 +6,9 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Push notifications need android/app/google-services.json from the Firebase console.
+if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google-services")
+
 val keyProps = Properties().apply {
     val f = rootProject.file("key.properties")
     if (f.exists()) f.inputStream().use { load(it) }

@@ -6,6 +6,39 @@ const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SE
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type, authorization, apikey, x-client-info" };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
 
+// Flutter app tokens are saved as endpoint FCM_EP + token; they go through FCM HTTP v1 with the
+// service account JSON in the FCM_SA secret. Without the secret those rows are skipped.
+const FCM_EP = "https://fcm.googleapis.com/v1/token/";
+let FCM: { tok: string; exp: number; pid: string } | null = null;
+const b64u = (b: ArrayBuffer | string) => btoa(typeof b === "string" ? b : String.fromCharCode(...new Uint8Array(b))).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
+async function fcmAuth() {
+  if (FCM && FCM.exp > Date.now() + 60000) return FCM;
+  const raw = Deno.env.get("FCM_SA");
+  if (!raw) return null;
+  const sa = JSON.parse(raw), now = Math.floor(Date.now() / 1000);
+  const head = b64u(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+  const claim = b64u(JSON.stringify({ iss: sa.client_email, scope: "https://www.googleapis.com/auth/firebase.messaging", aud: "https://oauth2.googleapis.com/token", iat: now, exp: now + 3600 }));
+  const der = Uint8Array.from(atob(String(sa.private_key).replace(/-----[^-]+-----|\s/g, "")), (c) => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey("pkcs8", der, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
+  const sig = b64u(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(head + "." + claim)));
+  const r = await fetch("https://oauth2.googleapis.com/token", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: "grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=" + head + "." + claim + "." + sig });
+  const j = await r.json();
+  if (!j.access_token) throw new Error("fcm auth");
+  FCM = { tok: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000, pid: sa.project_id };
+  return FCM;
+}
+// true: sent; false: token gone (row should be dropped); null: not sent.
+async function fcmSend(token: string, m: { title: string; body: string; url: string; tag: string }) {
+  const a = await fcmAuth();
+  if (!a) return null;
+  const r = await fetch(`https://fcm.googleapis.com/v1/projects/${a.pid}/messages:send`, {
+    method: "POST", headers: { authorization: "Bearer " + a.tok, "content-type": "application/json" },
+    body: JSON.stringify({ message: { token, notification: { title: m.title, body: m.body }, data: { url: m.url }, android: { ttl: "86400s", collapse_key: m.tag.slice(0, 60), notification: { tag: m.tag.slice(0, 60), color: "#F5B800" } } } }),
+  });
+  if (r.ok) return true;
+  return r.status === 404 || r.status === 400 ? false : null;
+}
+
 let SERVER: webpush.ApplicationServer | null = null, PUB = "";
 async function server() {
   if (SERVER) return SERVER;
@@ -111,6 +144,14 @@ Deno.serve(async (req) => {
       const base = p.staff ? (r.sub?.app || "cs/") : (k === "svo" || k === "svmt" || k === "tkr" ? "tech/" : "");
       const url = base + (k === "s" ? "?a=chat" : k === "m" || k === "wc" || k === "lnc" ? "?a=inbox" : k === "msg" ? "?a=chat" : k === "ap" || k === "as" ? "?a=apps" : k === "sv" || k === "svt" || k === "svd" ? "?a=svc" : k === "svm" ? "?a=inbox" : k === "svmt" ? "?a=msgs" : k === "svo" ? "?a=offers" : k === "dlo" || k === "dpr" ? "?a=dlvp" : k === "dls" ? "?a=dlv" : k === "m24h" || k === "m2r" ? "?a=m24r" : k === "lnq" || k === "lnr" ? "?a=lnm" : k === "lna" ? "?a=ln" : k === "svn" ? "?a=svq" : k === "pend" || k === "rep" || k === "wpend" ? "?a=rev" : k === "wm" ? "?a=wants" : k === "wr" ? "?a=wres&w=" + p.pid : k === "wa" || k === "wx" || k === "wpd" ? "?a=wmine" : k === "pd" ? "?a=mine" : k === "wt" ? "?a=wal" : k === "ca" ? "?a=car" : k === "ja" || k === "jh" ? "?a=jobs" : k === "tkr" ? "" : k === "rn" || k === "bp" || k === "xd" || k === "pn" ? "?a=mine" : p.pid ? "?p=" + p.pid : "");
       const msg = JSON.stringify({ title, body: body.slice(0, 180), url, tag: k + (p.pid || p.th || "") });
+      if (String(r.sub?.endpoint || "").startsWith(FCM_EP)) {
+        try {
+          const ok = await fcmSend(r.sub.endpoint.slice(FCM_EP.length), { title, body: body.slice(0, 180), url, tag: k + (p.pid || p.th || "") });
+          if (ok) sent++;
+          else if (ok === false) await db.from("push_subs").delete().eq("id", r.id);
+        } catch { console.error("fcm delivery failed"); }
+        return;
+      }
       try {
         await s.subscribe({ endpoint: r.sub.endpoint, keys: r.sub.keys }).pushTextMessage(msg, { ttl: 86400 } as any);
         sent++;

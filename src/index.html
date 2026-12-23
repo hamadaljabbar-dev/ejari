@@ -1439,7 +1439,11 @@ const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notific
 pushNeed=()=>!!(S.me&&!S.me.guest)&&((pushOK()&&Notification.permission==='default')||(!pushOK()&&isIOS()&&!isSA())),
 u8=b=>{b=b.replace(/-/g,'+').replace(/_/g,'/');b+='='.repeat((4-b.length%4)%4);return Uint8Array.from(atob(b),c=>c.charCodeAt(0))};
 function pushCard(){if(!pushNeed()||sessionStorage.ejari_pc)return '';const ios=!pushOK();return `<div class="card" style="display:flex;gap:10px;align-items:center"><span style="font-size:26px">🔔</span><div style="flex:1"><b>فعّل إشعارات الموبايل</b><div class="m" style="font-size:12px">${ios?'على الآيفون: ثبّت أجرلي على الشاشة الرئيسية (مشاركة ← إضافة إلى الشاشة الرئيسية) وافتحه من الأيقونة، بعدها فعّل الإشعارات من هنا':ADMINAPP?'حتى توصلك الإعلانات الجديدة والبلاغات ورسائل الدعم حتى لو التطبيق مسكّر':'حتى توصلك الموافقات والردود والرسائل حتى لو التطبيق مسكّر'}</div></div>${ios?'':`<button class="w" onclick="pushSub(1)">تفعيل</button>`}<button class="s w" style="padding:6px 10px" onclick="sessionStorage.ejari_pc=1;draw()">${ic('x',14)}</button></div>`}
-async function pushSub(ask){if(!pushOK()||!S.me||S.me.guest||!sb)return false;
+// Flutter app: native push token instead of web push (set by mobile/lib/main.dart).
+window.ejariFcm=async()=>{const t=window.__fcm;if(!t||!S.me||S.me.guest||!sb)return false;const k=S.me.phone+'|'+t;if(localStorage.ejari_fcms===k)return true;
+ const {data,error}=await sb.rpc('push_save',{p_sub:{endpoint:'https://fcm.googleapis.com/v1/token/'+t,keys:{p256dh:'fcm',auth:'fcm'},app:APP==='user'?'':APP+'/'}});
+ if(!error&&data===true){localStorage.ejari_fcms=k;return true}return false};
+async function pushSub(ask){if(window.__fcm)return window.ejariFcm();if(!pushOK()||!S.me||S.me.guest||!sb)return false;
  if(ask){let p;try{p=await Notification.requestPermission()}catch(_){p='denied'}
   if(p!=='granted'){toast(p==='denied'?'الإشعارات مقفولة من إعدادات المتصفح للموقع، فعّلها من هناك':'ما تفعّلت الإشعارات');draw();return false}}
  else if(Notification.permission!=='granted')return false;

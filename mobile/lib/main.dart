@@ -2,6 +2,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:app_links/app_links.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -55,6 +57,7 @@ class _ShellState extends State<Shell> {
         onNavigationRequest: _onNav,
         onPageFinished: (_) {
           FlutterNativeSplash.remove();
+          _sendToken();
           setState(() => _loading = false);
         },
         onWebResourceError: (e) {
@@ -68,6 +71,7 @@ class _ShellState extends State<Shell> {
     final links = AppLinks();
     links.getInitialLink().then((u) { if (u != null) _open(u); });
     links.uriLinkStream.listen(_open);
+    _push();
     final p = _c.platform;
     if (p is AndroidWebViewController) {
       p.setMediaPlaybackRequiresUserGesture(false);
@@ -113,6 +117,35 @@ class _ShellState extends State<Shell> {
     }
     final f = await FilePicker.pickFile(type: type);
     return f == null ? [] : [f.uri.toString()];
+  }
+
+  String? _token;
+
+  // Push works only when the build has google-services.json; without it this does nothing.
+  Future<void> _push() async {
+    try {
+      await Firebase.initializeApp();
+      final m = FirebaseMessaging.instance;
+      await m.requestPermission();
+      _token = await m.getToken();
+      m.onTokenRefresh.listen((t) { _token = t; _sendToken(); });
+      _sendToken();
+      final first = await m.getInitialMessage();
+      if (first != null) _openPush(first);
+      FirebaseMessaging.onMessageOpenedApp.listen(_openPush);
+    } catch (_) {}
+  }
+
+  // The site saves the token for the signed-in account (window.ejariFcm in index.html).
+  void _sendToken() {
+    final t = _token;
+    if (t == null) return;
+    _c.runJavaScript("window.__fcm='${t.replaceAll("'", "")}';window.ejariFcm&&window.ejariFcm()");
+  }
+
+  void _openPush(RemoteMessage m) {
+    final u = m.data['url'];
+    if (u is String && u.isNotEmpty) _open(Uri.parse('https://$kHost/').resolve(u));
   }
 
   void _open(Uri u) {
