@@ -1,6 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -11,7 +12,8 @@ const kHost = 'ejari.site';
 const kYellow = Color(0xFFF5B800);
 
 void main() {
-  WidgetsFlutterBinding.ensureInitialized();
+  final b = WidgetsFlutterBinding.ensureInitialized();
+  FlutterNativeSplash.preserve(widgetsBinding: b);
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     systemNavigationBarColor: kYellow,
@@ -50,9 +52,15 @@ class _ShellState extends State<Shell> {
       ..setUserAgent(null)
       ..setNavigationDelegate(NavigationDelegate(
         onNavigationRequest: _onNav,
-        onPageFinished: (_) => setState(() => _loading = false),
+        onPageFinished: (_) {
+          FlutterNativeSplash.remove();
+          setState(() => _loading = false);
+        },
         onWebResourceError: (e) {
-          if (e.isForMainFrame ?? true) setState(() => _offline = true);
+          if (e.isForMainFrame ?? true) {
+            FlutterNativeSplash.remove();
+            setState(() => _offline = true);
+          }
         },
       ))
       ..loadRequest(Uri.parse(kHome));
