@@ -94,12 +94,13 @@ class _ShellState extends State<Shell> {
     final types = p.acceptTypes.join(',');
     final video = types.contains('video');
     final image = types.contains('image');
-    final r = await FilePicker.platform.pickFiles(
-      allowMultiple: p.mode == FileSelectorMode.openMultiple,
-      type: video && !image ? FileType.video : image && !video ? FileType.image : (video && image ? FileType.media : FileType.any),
-    );
-    if (r == null) return [];
-    return r.files.where((f) => f.path != null).map((f) => Uri.file(f.path!).toString()).toList();
+    final type = video && !image ? FileType.video : image && !video ? FileType.image : (video && image ? FileType.media : FileType.any);
+    if (p.mode == FileSelectorMode.openMultiple) {
+      final r = await FilePicker.pickFiles(type: type);
+      return r.map((f) => f.uri.toString()).toList();
+    }
+    final f = await FilePicker.pickFile(type: type);
+    return f == null ? [] : [f.uri.toString()];
   }
 
   Future<void> _back(bool didPop, Object? _) async {
