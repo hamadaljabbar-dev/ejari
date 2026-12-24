@@ -29,6 +29,19 @@ class _SavedSearchesScreenState extends State<SavedSearchesScreen> {
     }
   }
 
+  Future<void> _toggle(Map r) async {
+    final d = Map<String, dynamic>.from(r['data'] as Map);
+    if (d['off'] == 1) {
+      d.remove('off');
+    } else {
+      d['off'] = 1;
+    }
+    try {
+      await sb.from('searches').update({'data': d}).eq('id', '${r['id']}');
+    } catch (_) {}
+    _load();
+  }
+
   Future<void> _del(String id) async {
     try {
       await sb.from('searches').delete().eq('id', id);
@@ -55,10 +68,29 @@ class _SavedSearchesScreenState extends State<SavedSearchesScreen> {
           ] else
             for (final r in _l!)
               Card(
-                child: ListTile(
-                  leading: const CircleAvatar(backgroundColor: kYellow, child: Icon(Icons.notifications_active_outlined, color: kBlack)),
-                  title: Text('${(r['data'] as Map)['name'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                  trailing: IconButton(icon: const Icon(Icons.delete_outline, color: Colors.redAccent), onPressed: () => _del('${r['id']}')),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Text('${(r['data'] as Map)['name'] ?? ''}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                    if ((r['data'] as Map)['off'] == 1) Text('التنبيه موقوف'.tr, style: TextStyle(color: Theme.of(context).hintColor)),
+                    const SizedBox(height: 10),
+                    Row(children: [
+                      Expanded(
+                        child: FilledButton.tonal(
+                          onPressed: () => _toggle(r),
+                          child: Text(((r['data'] as Map)['off'] == 1 ? 'شغّل التنبيه' : 'إيقاف التنبيه').tr),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: FilledButton.tonal(
+                          style: FilledButton.styleFrom(foregroundColor: Colors.redAccent),
+                          onPressed: () => _del('${r['id']}'),
+                          child: Text('حذف'.tr),
+                        ),
+                      ),
+                    ]),
+                  ]),
                 ),
               ),
         ]),

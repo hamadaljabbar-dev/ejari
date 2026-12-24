@@ -122,6 +122,7 @@ class _HomeScreenState extends State<HomeScreen> {
         if (_pt.isNotEmpty && p.raw['pt'] != _pt) return false;
         if (_fWa.isNotEmpty && p.raw['wa'] != _fWa) return false;
         if (_fEl.isNotEmpty && p.raw['el'] != _fEl) return false;
+        if (_sd.isNotEmpty && p.raw['sd'] != _sd) return false;
         return true;
       }).toList()..sort(
         (a, b) => switch (_sort) {
@@ -131,7 +132,7 @@ class _HomeScreenState extends State<HomeScreen> {
         },
       );
 
-  String _pt = '', _fWa = '', _fEl = '';
+  String _pt = '', _fWa = '', _fEl = '', _sd = '';
   int _minSz = 0;
 
   Future<void> _saveSearch() async {
@@ -152,7 +153,7 @@ class _HomeScreenState extends State<HomeScreen> {
         'data': {
           'id': id, 'u': me, 'ts': DateTime.now().millisecondsSinceEpoch, 'name': name,
           'ft': _type, 'g': _gov, 'c': _city, 'max': _maxP > 0 ? '$_maxP' : '', 'min': _minP > 0 ? '$_minP' : '',
-          'sz': _minSz > 0 ? '$_minSz' : '', 'pt': _pt, 'wa': _fWa, 'el': _fEl, 'sd': '',
+          'sz': _minSz > 0 ? '$_minSz' : '', 'pt': _pt, 'wa': _fWa, 'el': _fEl, 'sd': _sd,
         },
       });
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تم الحفظ، راح ننبهك لما ينزل إعلان يطابق'.tr)));
@@ -163,10 +164,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _filters() async {
     final mn = TextEditingController(text: _minP > 0 ? '$_minP' : ''), mx = TextEditingController(text: _maxP > 0 ? '$_maxP' : '');
-    var purpose = _purpose, type = _type, sz = _minSz, pt = _pt, wa = _fWa, el = _fEl;
+    var purpose = _purpose, type = _type, sz = _minSz, pt = _pt, wa = _fWa, el = _fEl, sd = _sd, city = _city;
     final dark = Theme.of(context).brightness == Brightness.dark;
     int count() => Listings.instance.all.where((p) {
-          if (!p.visible || p.purpose != purpose || !_place(p)) return false;
+          if (!p.visible || p.purpose != purpose || (city.isEmpty && !_place(p))) return false;
           if (type.isNotEmpty && p.type != type) return false;
           final mi = int.tryParse(mn.text.trim()) ?? 0, ma = int.tryParse(mx.text.trim()) ?? 0;
           if (mi > 0 && p.price < mi) return false;
@@ -175,6 +176,8 @@ class _HomeScreenState extends State<HomeScreen> {
           if (pt.isNotEmpty && p.raw['pt'] != pt) return false;
           if (wa.isNotEmpty && p.raw['wa'] != wa) return false;
           if (el.isNotEmpty && p.raw['el'] != el) return false;
+          if (sd.isNotEmpty && p.raw['sd'] != sd) return false;
+          if (city.isNotEmpty && p.city != city) return false;
           return true;
         }).length;
     Widget label(String t) => Padding(padding: const EdgeInsets.only(top: 18, bottom: 8), child: Text(t.tr, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)));
@@ -267,7 +270,16 @@ class _HomeScreenState extends State<HomeScreen> {
                   const Padding(padding: EdgeInsets.symmetric(horizontal: 10), child: Text('—')),
                   Expanded(child: TextField(controller: mx, keyboardType: TextInputType.number, onChanged: (_) => set(() {}), decoration: InputDecoration(hintText: 'أعلى سعر'.tr))),
                 ]),
-                const SizedBox(height: 10),
+                Builder(builder: (_) {
+                  final top = purpose == 'rent' ? 2000000.0 : 1000000000.0;
+                  final cur = ((int.tryParse(mx.text.trim()) ?? 0).toDouble()).clamp(0.0, top);
+                  return Slider(
+                    value: cur == 0 ? top : cur,
+                    max: top,
+                    divisions: 100,
+                    onChanged: (x) => set(() => mx.text = x >= top ? '' : '${(x / 10000).round() * 10000}'),
+                  );
+                }),
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   for (final e in (purpose == 'rent'
                           ? const {100000: 'أقصى 100 ألف', 200000: 'أقصى 200 ألف', 300000: 'أقصى 300 ألف', 500000: 'أقصى 500 ألف', 1000000: 'أقصى 1 مليون'}
@@ -283,10 +295,28 @@ class _HomeScreenState extends State<HomeScreen> {
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   for (final e in {'': 'الكل', ...kPublisher}.entries) pill(e.value, pt == e.key, () => set(() => pt = e.key)),
                 ]),
+                if (purpose == 'sale') ...[
+                  label('نوع السند'),
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    for (final e in {'': 'الكل', ...kDeed}.entries) pill(e.value, sd == e.key, () => set(() => sd = e.key)),
+                  ]),
+                ],
                 label('فاتورة الماء'),
                 seg({'': 'الكل', ...kUtil}, wa, (v) => set(() => wa = v)),
                 label('فاتورة الكهرباء'),
                 seg({'': 'الكل', ...kUtil}, el, (v) => set(() => el = v)),
+                label('المنطقة'),
+                InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () async {
+                    final v = await pickArea(c, city, purpose: purpose);
+                    if (v != null) set(() => city = v);
+                  },
+                  child: InputDecorator(
+                    decoration: const InputDecoration(prefixIcon: Icon(Icons.location_on_outlined), suffixIcon: Icon(Icons.keyboard_arrow_down)),
+                    child: Text(city.isEmpty ? 'كل المناطق'.tr : city, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                  ),
+                ),
               ]),
             ),
             SafeArea(
@@ -305,7 +335,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           set(() {
                             type = '';
                             sz = 0;
-                            pt = wa = el = '';
+                            pt = wa = el = sd = city = '';
                           });
                         },
                         child: Text('مسح الكل'.tr, style: const TextStyle(fontSize: 17)),
@@ -340,6 +370,8 @@ class _HomeScreenState extends State<HomeScreen> {
       _pt = pt;
       _fWa = wa;
       _fEl = el;
+      _sd = sd;
+      _city = city;
     });
   }
 
@@ -366,16 +398,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _pickArea() async {
-    final v = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      builder: (c) => ListView(
-        children: [
-          ListTile(title: Text('كل المناطق'.tr), onTap: () => Navigator.pop(c, '')),
-          for (final a in kAreas) ListTile(title: Text(a[0] as String), selected: a[0] == _city, onTap: () => Navigator.pop(c, a[0] as String)),
-        ],
-      ),
-    );
+    final v = await pickArea(context, _city, purpose: _purpose);
     if (v != null) setState(() => _city = v);
   }
 
@@ -1147,4 +1170,99 @@ class _HousePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_) => false;
+}
+
+
+/// The area picker like the site's: a search box, Kirkuk city / districts tabs and a two-column grid with listing counts.
+Future<String?> pickArea(BuildContext context, String cur, {String purpose = ''}) {
+  var tab = kQada.values.any((l) => l.contains(cur)) ? 1 : 0;
+  var q = '';
+  final counts = <String, int>{};
+  for (final p in Listings.instance.all) {
+    if (p.visible && (purpose.isEmpty || p.purpose == purpose)) counts[p.city] = (counts[p.city] ?? 0) + 1;
+  }
+  return showModalBottomSheet<String>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (c) => StatefulBuilder(builder: (c, set) {
+      final dark = Theme.of(c).brightness == Brightness.dark;
+      Widget cell(String n, {bool all = false}) {
+        final on = all ? cur.isEmpty : cur == n;
+        final k = counts[n] ?? 0;
+        return InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => Navigator.pop(c, all ? '' : n),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            decoration: BoxDecoration(
+              color: on ? kYellow.withValues(alpha: .15) : (dark ? const Color(0xFF1C1C1C) : Colors.white),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: on ? kYellow : (dark ? const Color(0xFF2C2C2C) : const Color(0xFFE4E2DA)), width: on ? 2 : 1),
+            ),
+            child: Row(children: [
+              Expanded(child: Text(all ? 'كل المناطق'.tr : n, style: const TextStyle(fontWeight: FontWeight.w700))),
+              if (on) const Icon(Icons.check_circle, color: kYellow, size: 20) else if (k > 0)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(color: Theme.of(c).dividerColor.withValues(alpha: .3), borderRadius: BorderRadius.circular(99)),
+                  child: Text('$k', style: const TextStyle(fontSize: 12)),
+                ),
+            ]),
+          ),
+        );
+      }
+
+      Widget grid(List<String> l) => GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
+            childAspectRatio: 3.4,
+            children: [for (final n in l) if (q.isEmpty || n.contains(q)) cell(n)],
+          );
+      final city = [for (final a in kAreas) a[0] as String];
+      return SizedBox(
+        height: MediaQuery.of(c).size.height * .85,
+        child: Column(children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(children: [
+              Expanded(child: Text('المنطقة'.tr, style: GoogleFonts.notoKufiArabic(fontSize: 22, fontWeight: FontWeight.w800))),
+              IconButton.filledTonal(onPressed: () => Navigator.pop(c), icon: const Icon(Icons.close)),
+            ]),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: TextField(onChanged: (v) => set(() => q = v.trim()), decoration: InputDecoration(hintText: 'ابحث...'.tr, prefixIcon: const Icon(Icons.search))),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: SegmentedButton<int>(
+              showSelectedIcon: false,
+              style: SegmentedButton.styleFrom(selectedBackgroundColor: kYellow, selectedForegroundColor: kBlack),
+              segments: [ButtonSegment(value: 0, label: Text('مدينة كركوك'.tr)), ButtonSegment(value: 1, label: Text('الأقضية والنواحي'.tr))],
+              selected: {tab},
+              onSelectionChanged: (x) => set(() => tab = x.first),
+            ),
+          ),
+          Expanded(
+            child: ListView(padding: const EdgeInsets.all(16), children: [
+              if (q.isEmpty) ...[cell('', all: true), const SizedBox(height: 12)],
+              if (tab == 0) ...[
+                Text('مدينة كركوك'.tr, style: TextStyle(color: Theme.of(c).hintColor)),
+                const SizedBox(height: 8),
+                grid(city),
+              ] else
+                for (final e in kQada.entries) ...[
+                  Padding(padding: const EdgeInsets.only(top: 6, bottom: 8), child: Text(e.key.tr, style: TextStyle(color: Theme.of(c).hintColor))),
+                  grid(e.value),
+                ],
+            ]),
+          ),
+        ]),
+      );
+    }),
+  );
 }
