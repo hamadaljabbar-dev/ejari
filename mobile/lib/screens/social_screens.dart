@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../core/i18n.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -71,22 +72,86 @@ class _InboxScreenState extends State<InboxScreen> {
             return RefreshIndicator(
               onRefresh: _load,
               child: ListView(padding: const EdgeInsets.all(16), children: [
-                for (final t in s.threads.isEmpty ? [Thread('support', [])] : s.threads)
-                  if (t.support)
-                    _Row(ListTile(
-                      leading: const CircleAvatar(backgroundColor: kYellow, child: Icon(Icons.support_agent, color: kBlack)),
-                      title: Text('خدمة العملاء'.tr, style: TextStyle(fontWeight: FontWeight.w700)),
-                      subtitle: Text(t.msgs.isEmpty ? 'راسلنا بأي وقت'.tr : t.last.text, maxLines: 1, overflow: TextOverflow.ellipsis),
-                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ChatScreen(threadKey: 'support'))),
-                    ))
-                  else
-                    _Row(ListTile(
-                      leading: Avatar(s.photoOf(t.other(me))),
-                      title: Text(s.nameOf(t.other(me))),
-                      subtitle: Text('${propById(t.propId)?.title ?? 'إعلان'.tr} · ${t.last.text}', maxLines: 1, overflow: TextOverflow.ellipsis),
-                      trailing: Text(ago(t.last.ts), style: TextStyle(fontSize: 11, color: Theme.of(context).hintColor)),
-                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChatScreen(threadKey: t.key))),
-                    )),
+                Material(
+                  color: kYellow,
+                  borderRadius: BorderRadius.circular(22),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(22),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ChatScreen(threadKey: 'support'))),
+                    child: Padding(
+                      padding: const EdgeInsets.all(18),
+                      child: Row(children: [
+                        Container(
+                          width: 56,
+                          height: 56,
+                          decoration: BoxDecoration(color: const Color(0xFFDDA600), borderRadius: BorderRadius.circular(14)),
+                          child: const Icon(Icons.shield_outlined, color: kBlack, size: 28),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text('خدمة العملاء'.tr, style: GoogleFonts.notoKufiArabic(fontSize: 19, fontWeight: FontWeight.w800, color: kBlack)),
+                            Text('راسلنا بأي وقت'.tr, style: const TextStyle(fontSize: 16, color: kBlack)),
+                          ]),
+                        ),
+                        const Icon(Icons.chevron_left, color: kBlack),
+                      ]),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                for (final t in s.threads.where((t) => !t.support))
+                  Builder(builder: (context) {
+                    final dark = Theme.of(context).brightness == Brightness.dark;
+                    final o = t.other(me), name = s.nameOf(o), photo = s.photoOf(o), prop = propById(t.propId);
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 14),
+                      child: Material(
+                        color: dark ? const Color(0xFF1C1C1C) : Colors.white,
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(22), side: BorderSide(color: dark ? const Color(0xFF2C2C2C) : const Color(0xFFE4E2DA))),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(22),
+                          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChatScreen(threadKey: t.key))),
+                          child: Padding(
+                            padding: const EdgeInsets.all(18),
+                            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              photo.isNotEmpty
+                                  ? Avatar(photo, r: 30)
+                                  : CircleAvatar(
+                                      radius: 30,
+                                      backgroundColor: const Color(0xFFF2662B),
+                                      child: Text(name.isEmpty ? '?' : name.characters.first,
+                                          style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800))),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                  Text(name, style: GoogleFonts.notoKufiArabic(fontSize: 18, fontWeight: FontWeight.w800)),
+                                  Text(t.last.text, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Theme.of(context).hintColor, fontSize: 15)),
+                                  if (prop != null) ...[
+                                    const SizedBox(height: 6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                                      decoration: BoxDecoration(
+                                          color: kYellow.withValues(alpha: .15),
+                                          borderRadius: BorderRadius.circular(999),
+                                          border: Border.all(color: kYellow.withValues(alpha: .5))),
+                                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                        const Icon(Icons.home_outlined, size: 18),
+                                        const SizedBox(width: 4),
+                                        Flexible(child: Text(prop.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600))),
+                                      ]),
+                                    ),
+                                  ],
+                                ]),
+                              ),
+                              Text(ago(t.last.ts), style: TextStyle(fontSize: 13, color: Theme.of(context).hintColor)),
+                            ]),
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
               ]),
             );
           },

@@ -15,6 +15,11 @@ import 'settings.dart';
 import 'signup.dart';
 import 'social_screens.dart';
 import 'web_page.dart';
+import 'stories.dart';
+import 'post.dart';
+import 'more_sections.dart';
+import '../core/models.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class MeScreen extends StatelessWidget {
   const MeScreen({super.key});
@@ -137,7 +142,79 @@ class _AccountState extends State<_Account> {
   void initState() {
     super.initState();
     if (Api.signedIn && Social.instance.me.isEmpty) Social.instance.loadMe().then((_) => Favs.instance.mergeAccount()).catchError((_) {});
+    if (Api.signedIn) _stats();
   }
+
+  int _v = 0, _c = 0;
+
+  Future<void> _stats() async {
+    try {
+      final r = await sb.rpc('my_stats');
+      var v = 0, c = 0;
+      for (final x in (r as List)) {
+        final n = int.tryParse('${x['n30']}') ?? 0;
+        if (x['k'] == 'v') v += n;
+        if (x['k'] == 'c' || x['k'] == 'w') c += n;
+      }
+      if (mounted) setState(() => (_v = v, _c = c));
+    } catch (_) {}
+  }
+
+  Widget _tile(String n, String t, IconData ic, List<int> g, VoidCallback tap) => Expanded(
+        child: InkWell(
+          onTap: tap,
+          borderRadius: BorderRadius.circular(22),
+          child: Container(
+            height: 120,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(g[0]), Color(g[1])]),
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [const Spacer(), Icon(ic, color: Colors.white70, size: 26)]),
+              const Spacer(),
+              Text(n, style: GoogleFonts.notoKufiArabic(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800, height: 1)),
+              Text(t.tr, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+            ]),
+          ),
+        ),
+      );
+
+  Widget _quick(IconData ic, String t, VoidCallback tap) => Expanded(
+        child: Material(
+          color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF262626) : const Color(0xFFE6E8EC),
+          borderRadius: BorderRadius.circular(16),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: tap,
+            child: SizedBox(
+              height: 64,
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(ic, size: 20),
+                const SizedBox(width: 6),
+                Flexible(child: Text(t, maxLines: 2, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
+              ]),
+            ),
+          ),
+        ),
+      );
+
+  Widget _group(String title, List<Widget> rows) => meCard(
+        context,
+        Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+            child: Row(children: [
+              Container(width: 4, height: 20, decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(2))),
+              const SizedBox(width: 8),
+              Text(title.tr, style: TextStyle(fontWeight: FontWeight.w800, color: Theme.of(context).hintColor, fontSize: 15)),
+            ]),
+          ),
+          ...rows,
+        ]),
+        pad: EdgeInsets.zero,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -177,6 +254,16 @@ class _AccountState extends State<_Account> {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(on ? (s.name.isEmpty ? 'حسابي' : s.name) : 'ضيف', style: GoogleFonts.notoKufiArabic(fontSize: 22, fontWeight: FontWeight.w800)),
                       Text(on ? s.phone : 'أنت تتصفح كضيف', style: TextStyle(color: Theme.of(context).hintColor, fontSize: 15)),
+                      if (on) ...[
+                        const SizedBox(height: 10),
+                        FilledButton.tonalIcon(
+                          style: FilledButton.styleFrom(
+                              backgroundColor: dark ? const Color(0xFF262626) : const Color(0xFFE6E8EC), foregroundColor: dark ? Colors.white : kBlack),
+                          onPressed: () => push(const AddStoryScreen()),
+                          icon: const Icon(Icons.add_box),
+                          label: Text('أضف ستوري'.tr, style: const TextStyle(fontSize: 16)),
+                        ),
+                      ],
                     ]),
                   ),
                   if (on) Icon(Icons.edit_outlined, color: Theme.of(context).hintColor),
@@ -194,36 +281,83 @@ class _AccountState extends State<_Account> {
                   FilledButton(onPressed: login, child: Text('تسجيل الدخول / إنشاء حساب مؤجر'.tr, style: TextStyle(fontSize: 18))),
                 ]),
               ),
-            if (on)
-              meCard(
-                context,
-                Column(children: [
-                  meRow(context, Icons.storefront_outlined, const Color(0xFF7A6200), 'صفحتي', () => push(ProfileScreen(phone: s.phone))),
-                  meRow(context, Icons.list_alt, const Color(0xFF2266D6), 'إعلاناتي', () => push(const MineScreen())),
-                  meRow(context, Icons.chat_bubble_outline, const Color(0xFF22B07D), 'الرسائل', () => push(const InboxScreen())),
-                  meRow(context, Icons.notifications_outlined, const Color(0xFFF2662B), 'الإشعارات', () => push(const NotifsScreen()), last: true),
-                ]),
-                pad: EdgeInsets.zero,
-              ),
+            if (on) ...[
+              Row(children: [
+                _quick(Icons.favorite_border, '${'المفضلة'.tr} ${Favs.instance.ids.length}', () => push(const Scaffold(body: HomeScreen(favsOnly: true)))),
+                const SizedBox(width: 10),
+                _quick(Icons.person_outline, 'صفحتي'.tr, () => push(ProfileScreen(phone: s.phone))),
+                const SizedBox(width: 10),
+                _quick(Icons.edit_outlined, 'تعديل الملف'.tr, () => push(const EditProfileScreen())),
+              ]),
+              const SizedBox(height: 14),
+              Builder(builder: (context) {
+                final mine = Listings.instance.all.where((p) => p.owner == s.phone).toList();
+                final ids = mine.map((p) => p.id).toSet();
+                final fav = s.users.values.where((u) => ((u['fv'] as List?) ?? const []).any((x) => ids.contains('$x'))).length;
+                return Column(children: [
+                  Row(children: [
+                    _tile('${mine.length}', 'إعلاناتي', Icons.home_outlined, const [0xFFFF9A3C, 0xFFF2662B], () => push(const MineScreen())),
+                    const SizedBox(width: 12),
+                    _tile('$_v', 'عدد المشاهدات', Icons.visibility_outlined, const [0xFF4FA3F7, 0xFF2266D6], () => push(const MineScreen())),
+                  ]),
+                  const SizedBox(height: 12),
+                  Row(children: [
+                    _tile('$_c', 'اتصال وواتساب', Icons.call_outlined, const [0xFF4CC27A, 0xFF1E8E4E], () => push(const MineScreen())),
+                    const SizedBox(width: 12),
+                    _tile('$fav', 'أضافوها للمفضلة', Icons.favorite_border, const [0xFFF78FB3, 0xFFD94F8A], () => push(const MineScreen())),
+                  ]),
+                ]);
+              }),
+              const SizedBox(height: 16),
+              _group('لأصحاب المحلات والخطوط', [
+                meRow(context, Icons.local_shipping_outlined, const Color(0xFF2266D6), 'سجّل محلك للتوصيل (غاز، ماء…)', () => push(const ProviderJoinScreen())),
+                meRow(context, Icons.place_outlined, const Color(0xFF22B07D), 'أضف محلك بـ 24 ساعة', () => push(const Places24Screen())),
+                meRow(context, Icons.person_outline, const Color(0xFF8A4FD3), 'أضف خطك', () => push(const LinePostScreen()), last: true),
+              ]),
+              _group('إعلاناتي', [
+                meRow(context, Icons.home_outlined, const Color(0xFF2266D6), 'إعلاناتي', () => push(const MineScreen())),
+                meRow(context, Icons.chat_bubble_outline, const Color(0xFF22B07D), 'رسائل العقارات', () => push(const InboxScreen())),
+                meRow(context, Icons.add_circle_outline, const Color(0xFF8A4FD3), 'أضف عقار', () => push(const PostScreen())),
+                meRow(context, Icons.house_outlined, const Color(0xFFF2662B), 'طلبات السكن', () => push(const WantsScreen())),
+                meRow(context, Icons.notifications_none, const Color(0xFF7A6200), 'الإشعارات', () => push(const NotifsScreen()), last: true),
+              ]),
+              _group('مكافآت', [
+                meRow(context, Icons.favorite_border, const Color(0xFF8A4FD3), 'ادعُ صديقاً', () {
+                  final t = Uri.encodeComponent('${'جرّب تطبيق أجرلي'.tr}: https://ejari.site');
+                  launchUrl(Uri.parse('https://wa.me/?text=$t'), mode: LaunchMode.externalApplication);
+                }, last: true),
+              ]),
+            ],
             meCard(
               context,
               Column(children: [
                 meRow(context, Icons.settings_outlined, const Color(0xFF7A6200), 'الإعدادات', () => needs(const SettingsScreen())),
                 meRow(context, Icons.translate, const Color(0xFF14858F), 'اللغة'.tr, () => push(const LangScreen(fromSettings: true))),
-                meRow(context, Icons.favorite_border, const Color(0xFF2266D6), 'المفضلة', () => push(const Scaffold(body: HomeScreen(favsOnly: true)))),
+                if (!on) meRow(context, Icons.favorite_border, const Color(0xFF2266D6), 'المفضلة', () => push(const Scaffold(body: HomeScreen(favsOnly: true)))),
                 meRow(context, Icons.apps, const Color(0xFF14858F), 'كل الأقسام', () => push(const SectionsScreen())),
                 meRow(context, Icons.call_outlined, const Color(0xFF22B07D), 'اتصل بنا', () => needs(const ChatScreen(threadKey: 'support'))),
                 meRow(context, Icons.mode_comment_outlined, const Color(0xFF8A4FD3), 'اقتراحات وشكاوي', () => needs(const ChatScreen(threadKey: 'support'))),
                 meRow(context, Icons.info_outline, const Color(0xFFF2662B), 'حول أجرلي', () => push(WebPage(path: 'about.html', title: 'حول أجرلي'.tr)),
-                    last: !on),
-                if (on)
-                  meRow(context, Icons.logout, Colors.redAccent, 'تسجيل الخروج', () async {
-                    await Api.logout();
-                    Social.instance.clear();
-                  }, last: true, textColor: Colors.redAccent),
+                    last: true),
               ]),
               pad: EdgeInsets.zero,
             ),
+            if (on)
+              SizedBox(
+                height: 56,
+                child: FilledButton.tonalIcon(
+                  style: FilledButton.styleFrom(
+                      backgroundColor: dark ? const Color(0xFF262626) : const Color(0xFFE6E8EC),
+                      foregroundColor: dark ? Colors.white : kBlack,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                  onPressed: () async {
+                    await Api.logout();
+                    Social.instance.clear();
+                  },
+                  icon: const Icon(Icons.logout),
+                  label: Text('خروج'.tr, style: const TextStyle(fontSize: 18)),
+                ),
+              ),
             const SizedBox(height: 24),
             Center(child: Text('© جميع الحقوق محفوظة لشركة أجرلي'.tr, style: TextStyle(color: Theme.of(context).hintColor))),
           ]),
