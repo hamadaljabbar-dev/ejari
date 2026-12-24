@@ -83,6 +83,7 @@ flutter:
 
   assets:
     - assets/icon.png
+    - assets/logo.png
     - assets/i18n/tr.json
   # To add assets to your application, add an assets section, like this:
   # assets:
