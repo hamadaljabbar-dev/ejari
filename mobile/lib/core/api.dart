@@ -18,6 +18,9 @@ SupabaseClient get sb => Supabase.instance.client;
 class Api {
   static Future<void> init() => Supabase.initialize(url: kSbUrl, anonKey: kSbKey);
 
+  /// Set by the app to load the profile after a sign-in.
+  static void Function()? onSignIn;
+
   static bool get signedIn => sb.auth.currentSession != null;
 
   /// Calls the ejari-auth edge function, like fn() in index.html. Returns the decoded body;
@@ -42,6 +45,7 @@ class Api {
     final s = r['session'];
     if (s is! Map || s['refresh_token'] == null) return errMsg('network');
     await sb.auth.setSession(s['refresh_token'] as String);
+    onSignIn?.call();
     return null;
   }
 

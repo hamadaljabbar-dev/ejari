@@ -1,0 +1,173 @@
+import 'dart:math';
+
+import 'package:flutter/foundation.dart';
+
+import 'api.dart';
+
+String _rid() {
+  final r = Random.secure();
+  String h(int n) => List.generate(n, (_) => r.nextInt(16).toRadixString(16)).join();
+  return '${h(8)}-${h(4)}-4${h(3)}-${(8 + r.nextInt(4)).toRadixString(16)}${h(3)}-${h(12)}';
+}
+
+int _ts(Object? v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
+
+/// A chat line, from dms (between users about a listing) or msgs (customer service).
+class Msg {
+  final Map<String, dynamic> d;
+  Msg(this.d);
+  String get from => '${d['f'] ?? ''}';
+  String get text => '${d['t'] ?? ''}';
+  int get ts => _ts(d['ts']);
+  String get key => '${d['k'] ?? ''}';
+  String get a => '${d['a'] ?? ''}';
+  String get b => '${d['b'] ?? ''}';
+}
+
+class Thread {
+  final String key; // 'pid|renter' for a listing chat, 'support' for customer service
+  final List<Msg> msgs;
+  Thread(this.key, this.msgs);
+  bool get support => key == 'support';
+  String get propId => key.split('|').first;
+  Msg get last => msgs.last;
+  String other(String me) => support ? '' : (last.a == me ? last.b : last.a);
+}
+
+/// The signed-in user's profile, people, chats and notifications.
+class Social extends ChangeNotifier {
+  Social._();
+  static final instance = Social._();
+
+  Map<String, dynamic> me = {};
+  final Map<String, Map<String, dynamic>> users = {}; // phone -> profile data
+  List<Thread> threads = [];
+  List<Map<String, dynamic>> notifs = [];
+
+  String get phone => Api.myPhone;
+  String get name => '${me['name'] ?? ''}';
+  String get photo => '${me['photo'] ?? ''}';
+  List<String> get following => [for (final x in (me['fl'] as List? ?? const [])) '$x'];
+  List<String> get favs => [for (final x in (me['fv'] as List? ?? const [])) '$x'];
+
+  Future<void> loadMe() async {
+    if (!Api.signedIn) return;
+    final r = await sb.from('profiles').select('data').eq('id', Api.myId).maybeSingle();
+    me = Map<String, dynamic>.from((r?['data'] as Map?) ?? {});
+    notifyListeners();
+  }
+
+  Future<void> saveMe(Map<String, dynamic> patch) async {
+    final data = {...me, ...patch};
+    await sb.from('profiles').update({'data': data}).eq('id', Api.myId);
+    me = data;
+    notifyListeners();
+  }
+
+  Future<void> loadUsers() async {
+    final rows = await sb.from('profiles').select('phone,data');
+    for (final r in rows) {
+      if (r['data'] is Map) users['${r['phone']}'] = Map<String, dynamic>.from(r['data']);
+    }
+    notifyListeners();
+  }
+
+  String nameOf(String ph) {
+    final n = '${users[ph]?['name'] ?? ''}';
+    return n.isEmpty ? 'مستخدم' : n;
+  }
+
+  String photoOf(String ph) => '${users[ph]?['photo'] ?? ''}';
+  int followersOf(String ph) => users.values.where((u) => (u['fl'] as List? ?? const []).contains(ph)).length;
+
+  Future<void> toggleFollow(String ph) async {
+    final l = following;
+    final on = l.contains(ph);
+    on ? l.remove(ph) : l.add(ph);
+    await saveMe({'fl': l});
+    if (!on) await _notify({'k': 'f', 'to': ph});
+  }
+
+  Future<void> setFavs(List<String> ids) => saveMe({'fv': ids});
+
+  Future<void> loadChats() async {
+    if (!Api.signedIn) return;
+    final me = phone;
+    final dms = await sb.from('dms').select('data').order('created_at').limit(3000);
+    final sup = await sb.from('msgs').select('data').eq('data->>th', me).order('created_at').limit(1000);
+    final by = <String, List<Msg>>{};
+    for (final r in dms) {
+      final m = Msg(Map<String, dynamic>.from(r['data'] as Map));
+      if (m.key.isEmpty || (m.a != me && m.b != me)) continue;
+      (by[m.key] ??= []).add(m);
+    }
+    final list = [for (final e in by.entries) Thread(e.key, e.value..sort((x, y) => x.ts.compareTo(y.ts)))];
+    final s = [for (final r in sup) Msg(Map<String, dynamic>.from(r['data'] as Map))]..sort((x, y) => x.ts.compareTo(y.ts));
+    list.sort((x, y) => y.last.ts.compareTo(x.last.ts));
+    threads = [Thread('support', s), ...list];
+    notifyListeners();
+  }
+
+  Thread thread(String key) => threads.firstWhere((t) => t.key == key, orElse: () => Thread(key, []));
+
+  /// Sends a message in a listing chat. [owner] is the listing's owner, [renter] the other side.
+  Future<void> sendDm(String propId, String owner, String renter, String text) async {
+    final me = phone, now = DateTime.now().millisecondsSinceEpoch, key = '$propId|$renter';
+    final d = {'f': me, 'ts': now, 'k': key, 'a': owner, 'b': renter, 't': text};
+    await sb.from('dms').insert({'id': _rid(), 'data': d});
+    await _notify({'k': 'm', 'to': me == owner ? renter : owner, 'pid': propId});
+    _append(key, d);
+  }
+
+  Future<void> sendSupport(String text) async {
+    final d = {'f': 'u', 't': text, 'ts': DateTime.now().millisecondsSinceEpoch, 'th': phone};
+    await sb.from('msgs').insert({'id': _rid(), 'data': d});
+    _append('support', d);
+  }
+
+  void _append(String key, Map<String, dynamic> d) {
+    final i = threads.indexWhere((t) => t.key == key);
+    if (i < 0) {
+      threads.add(Thread(key, [Msg(d)]));
+    } else {
+      threads[i].msgs.add(Msg(d));
+    }
+    notifyListeners();
+  }
+
+  Future<void> _notify(Map<String, dynamic> n) async {
+    try {
+      await sb.from('notifs').insert({'id': _rid(), 'data': {...n, 'from': phone, 'ts': DateTime.now().millisecondsSinceEpoch}});
+    } catch (_) {}
+  }
+
+  Future<void> loadNotifs() async {
+    if (!Api.signedIn) return;
+    final rows = await sb.from('notifs').select('data').eq('data->>to', phone).order('created_at', ascending: false).limit(60);
+    notifs = [for (final r in rows) Map<String, dynamic>.from(r['data'] as Map)];
+    notifyListeners();
+  }
+
+  void clear() {
+    me = {};
+    threads = [];
+    notifs = [];
+    notifyListeners();
+  }
+}
+
+const kNotifText = {
+  'm': 'أرسل لك رسالة',
+  's': 'رد عليك فريق خدمة العملاء',
+  'f': 'بدأ يتابعك',
+  'a': 'تمت الموافقة على إعلانك',
+  'x': 'تم رفض إعلانك',
+  'v': 'شاهد عقارك',
+  'l': 'أعجب بعقارك',
+  'n': 'نشر عقاراً جديداً',
+  'ss': 'إعلان جديد يطابق بحثك',
+  'dr': 'نزل سعر عقار بمفضلتك',
+  'pn': 'تم تثبيت إعلانك بالواجهة',
+  'ap': 'قدّم طلباً على عقارك',
+  'as': 'ردّ المؤجر على طلبك',
+};

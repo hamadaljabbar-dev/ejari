@@ -1,0 +1,445 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+
+import '../core/api.dart';
+import '../core/models.dart';
+import '../core/social.dart';
+import '../core/theme.dart';
+import 'detail.dart';
+import 'home.dart';
+import 'widgets.dart';
+
+Prop? propById(String id) {
+  for (final p in Listings.instance.all) {
+    if (p.id == id) return p;
+  }
+  return null;
+}
+
+String ago(int ts) {
+  final m = ((DateTime.now().millisecondsSinceEpoch - ts) / 60000).round();
+  if (m < 1) return 'هسه';
+  if (m < 60) return 'قبل $m د';
+  if (m < 1440) return 'قبل ${(m / 60).round()} س';
+  return 'قبل ${(m / 1440).round()} يوم';
+}
+
+class Avatar extends StatelessWidget {
+  final String url;
+  final double r;
+  const Avatar(this.url, {super.key, this.r = 22});
+  @override
+  Widget build(BuildContext context) => CircleAvatar(
+        radius: r,
+        backgroundColor: kYellow.withValues(alpha: .25),
+        child: url.isEmpty ? Icon(Icons.person, size: r, color: kBlack) : ClipOval(child: SizedBox.square(dimension: r * 2, child: Img(url))),
+      );
+}
+
+// ---------------- inbox
+
+class InboxScreen extends StatefulWidget {
+  const InboxScreen({super.key});
+  @override
+  State<InboxScreen> createState() => _InboxScreenState();
+}
+
+class _InboxScreenState extends State<InboxScreen> {
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      await Future.wait([Social.instance.loadChats(), if (Social.instance.users.isEmpty) Social.instance.loadUsers()]);
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('الرسائل')),
+        body: ListenableBuilder(
+          listenable: Social.instance,
+          builder: (context, _) {
+            final s = Social.instance, me = s.phone;
+            return RefreshIndicator(
+              onRefresh: _load,
+              child: ListView(children: [
+                for (final t in s.threads.isEmpty ? [Thread('support', [])] : s.threads)
+                  if (t.support)
+                    ListTile(
+                      leading: const CircleAvatar(backgroundColor: kYellow, child: Icon(Icons.support_agent, color: kBlack)),
+                      title: const Text('خدمة العملاء', style: TextStyle(fontWeight: FontWeight.w700)),
+                      subtitle: Text(t.msgs.isEmpty ? 'راسلنا بأي وقت' : t.last.text, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ChatScreen(threadKey: 'support'))),
+                    )
+                  else
+                    ListTile(
+                      leading: Avatar(s.photoOf(t.other(me))),
+                      title: Text(s.nameOf(t.other(me))),
+                      subtitle: Text('${propById(t.propId)?.title ?? 'إعلان'} · ${t.last.text}', maxLines: 1, overflow: TextOverflow.ellipsis),
+                      trailing: Text(ago(t.last.ts), style: TextStyle(fontSize: 11, color: Theme.of(context).hintColor)),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChatScreen(threadKey: t.key))),
+                    ),
+              ]),
+            );
+          },
+        ),
+      );
+}
+
+// ---------------- one chat
+
+class ChatScreen extends StatefulWidget {
+  final String threadKey;
+  final Prop? prop; // set when starting a chat from a listing
+  const ChatScreen({super.key, required this.threadKey, this.prop});
+  @override
+  State<ChatScreen> createState() => _ChatScreenState();
+}
+
+class _ChatScreenState extends State<ChatScreen> {
+  final _c = TextEditingController();
+  Timer? _poll;
+  bool _sending = false;
+
+  bool get _support => widget.threadKey == 'support';
+
+  @override
+  void initState() {
+    super.initState();
+    _poll = Timer.periodic(const Duration(seconds: 8), (_) => Social.instance.loadChats().catchError((_) {}));
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _send([String? quick]) async {
+    final t = (quick ?? _c.text).trim();
+    if (t.isEmpty || _sending) return;
+    setState(() => _sending = true);
+    try {
+      if (_support) {
+        await Social.instance.sendSupport(t);
+      } else {
+        final parts = widget.threadKey.split('|');
+        final th = Social.instance.thread(widget.threadKey);
+        final owner = th.msgs.isNotEmpty ? th.last.a : (widget.prop ?? propById(parts[0]))?.owner ?? '';
+        await Social.instance.sendDm(parts[0], owner, parts[1], t);
+      }
+      _c.clear();
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر الإرسال، تأكد من الإنترنت')));
+    }
+    if (mounted) setState(() => _sending = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Social.instance, me = s.phone;
+    final prop = widget.prop ?? (_support ? null : propById(widget.threadKey.split('|')[0]));
+    return ListenableBuilder(
+      listenable: s,
+      builder: (context, _) {
+        final th = s.thread(widget.threadKey);
+        final other = _support ? '' : (th.msgs.isNotEmpty ? th.other(me) : (prop?.owner ?? ''));
+        final msgs = th.msgs.reversed.toList();
+        final quick = _support
+            ? const ['عندي مشكلة بإعلاني', 'شلون أنشر إعلان؟']
+            : prop?.owner == me
+                ? const ['هلا بيك، العقار متوفر', 'متى تحب تجي تشوفه؟']
+                : const ['هل لازال متوفر؟', 'شنو آخر سعر؟', 'أكدر أشوفه اليوم؟'];
+        return Scaffold(
+          appBar: AppBar(
+            title: _support
+                ? const Text('خدمة العملاء')
+                : InkWell(
+                    onTap: other.isEmpty ? null : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ProfileScreen(phone: other))),
+                    child: Row(children: [Avatar(s.photoOf(other), r: 17), const SizedBox(width: 8), Expanded(child: Text(s.nameOf(other), overflow: TextOverflow.ellipsis))]),
+                  ),
+          ),
+          body: Column(children: [
+            if (prop != null)
+              ListTile(
+                tileColor: Theme.of(context).cardTheme.color,
+                leading: ClipRRect(borderRadius: BorderRadius.circular(8), child: SizedBox(width: 52, height: 44, child: Img(prop.thumb))),
+                title: Text(prop.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                subtitle: Text(money(prop.price)),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailScreen(prop))),
+              ),
+            Expanded(
+              child: ListView.builder(
+                reverse: true,
+                padding: const EdgeInsets.all(12),
+                itemCount: msgs.length,
+                itemBuilder: (_, i) {
+                  final m = msgs[i];
+                  final mine = _support ? m.from == 'u' : m.from == me;
+                  return Align(
+                    alignment: mine ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
+                    child: Container(
+                      constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * .78),
+                      margin: const EdgeInsets.symmetric(vertical: 3),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: mine ? kYellow : Theme.of(context).cardTheme.color,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        SelectableText(m.text, style: TextStyle(color: mine ? kBlack : null, fontSize: 15)),
+                        Text(ago(m.ts), style: TextStyle(fontSize: 10, color: mine ? Colors.black54 : Theme.of(context).hintColor)),
+                      ]),
+                    ),
+                  );
+                },
+              ),
+            ),
+            if (th.msgs.isEmpty)
+              SizedBox(
+                height: 44,
+                child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 8), children: [
+                  for (final q in quick) Padding(padding: const EdgeInsets.all(4), child: ActionChip(label: Text(q), onPressed: () => _send(q))),
+                ]),
+              ),
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+                child: Row(children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _c,
+                      minLines: 1,
+                      maxLines: 4,
+                      textInputAction: TextInputAction.send,
+                      onSubmitted: (_) => _send(),
+                      decoration: const InputDecoration(hintText: 'اكتب رسالة', isDense: true),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  IconButton.filled(
+                    style: IconButton.styleFrom(backgroundColor: kYellow, foregroundColor: kBlack),
+                    onPressed: _sending ? null : _send,
+                    icon: const Icon(Icons.send),
+                  ),
+                ]),
+              ),
+            ),
+          ]),
+        );
+      },
+    );
+  }
+}
+
+// ---------------- public profile
+
+class ProfileScreen extends StatefulWidget {
+  final String phone;
+  const ProfileScreen({super.key, required this.phone});
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (Social.instance.users.isEmpty) Social.instance.loadUsers().catchError((_) {});
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: Social.instance,
+        builder: (context, _) {
+          final s = Social.instance, ph = widget.phone, own = ph == s.phone;
+          final u = s.users[ph] ?? (own ? s.me : const {});
+          final list = Listings.instance.all.where((p) => p.owner == ph && p.visible).toList();
+          final on = s.following.contains(ph);
+          final un = '${u['un'] ?? ''}';
+          return Scaffold(
+            appBar: AppBar(title: Text(s.nameOf(ph))),
+            body: ListView(padding: const EdgeInsets.all(16), children: [
+              Center(child: Avatar('${u['photo'] ?? ''}', r: 44)),
+              const SizedBox(height: 10),
+              Center(child: Text('${u['name'] ?? 'معلن'}', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800))),
+              if (un.isNotEmpty) Center(child: Text('@$un', textDirection: TextDirection.ltr, style: TextStyle(color: Theme.of(context).hintColor))),
+              const SizedBox(height: 12),
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                _stat('${list.length}', 'إعلان'),
+                _stat('${s.followersOf(ph)}', 'متابع'),
+                _stat('${(u['fl'] as List? ?? const []).length}', 'يتابع'),
+              ]),
+              const SizedBox(height: 12),
+              if (!own && Api.signedIn)
+                FilledButton.icon(
+                  style: on ? FilledButton.styleFrom(backgroundColor: Theme.of(context).cardTheme.color, foregroundColor: null) : null,
+                  onPressed: _busy
+                      ? null
+                      : () async {
+                          setState(() => _busy = true);
+                          try {
+                            await s.toggleFollow(ph);
+                          } catch (_) {}
+                          if (mounted) setState(() => _busy = false);
+                        },
+                  icon: Icon(on ? Icons.check : Icons.person_add_alt),
+                  label: Text(on ? 'تتابعه' : 'متابعة'),
+                ),
+              const SizedBox(height: 16),
+              for (final p in list) Padding(padding: const EdgeInsets.only(bottom: 14), child: PropCard(p)),
+              if (list.isEmpty) const Padding(padding: EdgeInsets.all(32), child: Center(child: Text('ماكو إعلانات حالياً'))),
+            ]),
+          );
+        },
+      );
+
+  Widget _stat(String n, String l) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 18),
+        child: Column(children: [Text(n, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)), Text(l)]),
+      );
+}
+
+// ---------------- edit my profile
+
+class EditProfileScreen extends StatefulWidget {
+  const EditProfileScreen({super.key});
+  @override
+  State<EditProfileScreen> createState() => _EditProfileScreenState();
+}
+
+class _EditProfileScreenState extends State<EditProfileScreen> {
+  final _name = TextEditingController(text: Social.instance.name);
+  final _un = TextEditingController(text: '${Social.instance.me['un'] ?? ''}');
+  late String _photo = Social.instance.photo;
+  bool _busy = false;
+
+  void _snack(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+
+  Future<void> _pick(ImageSource src) async {
+    final f = await ImagePicker().pickImage(source: src, maxWidth: 320, maxHeight: 320, imageQuality: 80, preferredCameraDevice: CameraDevice.front);
+    if (f == null) return;
+    setState(() => _busy = true);
+    try {
+      _photo = await Api.upload(await f.readAsBytes(), 'jpg', 'image/jpeg');
+    } catch (_) {
+      _snack('تعذر رفع الصورة');
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
+  Future<void> _save() async {
+    final un = _un.text.trim().toLowerCase().replaceFirst('@', '');
+    if (un.isNotEmpty && !RegExp(r'^[a-z0-9_]{3,20}$').hasMatch(un)) return _snack('اسم المستخدم: 3-20 حرفاً إنجليزياً أو أرقام');
+    setState(() => _busy = true);
+    try {
+      if (un.isNotEmpty && un != Social.instance.me['un'] && (await sb.rpc('un_taken', params: {'v': un})) == true) {
+        _snack('اسم المستخدم محجوز');
+      } else {
+        await Social.instance.saveMe({if (_name.text.trim().isNotEmpty) 'name': _name.text.trim(), 'un': un, 'photo': _photo});
+        if (mounted) Navigator.of(context).pop();
+        return;
+      }
+    } catch (_) {
+      _snack('تعذر الحفظ');
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('تعديل الملف')),
+        body: ListView(padding: const EdgeInsets.all(20), children: [
+          Center(child: Avatar(_photo, r: 48)),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            TextButton.icon(onPressed: _busy ? null : () => _pick(ImageSource.camera), icon: const Icon(Icons.photo_camera_outlined), label: const Text('كاميرا')),
+            TextButton.icon(onPressed: _busy ? null : () => _pick(ImageSource.gallery), icon: const Icon(Icons.image_outlined), label: const Text('المعرض')),
+            if (_photo.isNotEmpty) TextButton(onPressed: () => setState(() => _photo = ''), child: const Text('حذف')),
+          ]),
+          const SizedBox(height: 12),
+          TextField(controller: _name, decoration: const InputDecoration(labelText: 'الاسم')),
+          const SizedBox(height: 12),
+          TextField(controller: _un, textDirection: TextDirection.ltr, decoration: const InputDecoration(labelText: 'اسم المستخدم', hintText: 'username')),
+          const Padding(padding: EdgeInsets.all(6), child: Text('اسم المستخدم يصير رابط صفحتك (3-20 حرف إنجليزي أو رقم)', style: TextStyle(fontSize: 12))),
+          const SizedBox(height: 16),
+          FilledButton(onPressed: _busy ? null : _save, child: _busy ? const CircularProgressIndicator() : const Text('حفظ')),
+        ]),
+      );
+}
+
+// ---------------- notifications
+
+class NotifsScreen extends StatefulWidget {
+  const NotifsScreen({super.key});
+  @override
+  State<NotifsScreen> createState() => _NotifsScreenState();
+}
+
+class _NotifsScreenState extends State<NotifsScreen> {
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      await Future.wait([Social.instance.loadNotifs(), if (Social.instance.users.isEmpty) Social.instance.loadUsers()]);
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('الإشعارات')),
+        body: ListenableBuilder(
+          listenable: Social.instance,
+          builder: (context, _) {
+            final s = Social.instance;
+            final l = s.notifs.where((n) => kNotifText.containsKey(n['k']) || '${n['t'] ?? ''}'.isNotEmpty).toList();
+            return RefreshIndicator(
+              onRefresh: _load,
+              child: l.isEmpty
+                  ? ListView(children: const [SizedBox(height: 160), Center(child: Text('ماكو إشعارات'))])
+                  : ListView.separated(
+                      itemCount: l.length,
+                      separatorBuilder: (_, __) => const Divider(height: 1),
+                      itemBuilder: (_, i) {
+                        final n = l[i], from = '${n['from'] ?? ''}', k = '${n['k']}';
+                        final p = propById('${n['pid'] ?? ''}');
+                        final who = from == 'support' || from.isEmpty ? 'أجرلي' : s.nameOf(from);
+                        final txt = kNotifText[k] ?? '${n['t']}';
+                        return ListTile(
+                          leading: from == 'support' || from.isEmpty ? const CircleAvatar(backgroundColor: kYellow, child: Icon(Icons.notifications, color: kBlack)) : Avatar(s.photoOf(from)),
+                          title: Text('$who $txt'),
+                          subtitle: Text([if (p != null) p.title, ago(_t(n['ts']))].join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis),
+                          onTap: () {
+                            final nav = Navigator.of(context);
+                            if (k == 'm' && from.isNotEmpty) {
+                              final key = s.threads.where((t) => !t.support && t.propId == '${n['pid']}' && t.other(s.phone) == from).map((t) => t.key).firstOrNull;
+                              nav.push(MaterialPageRoute(builder: (_) => key == null ? const InboxScreen() : ChatScreen(threadKey: key)));
+                            } else if (k == 's') {
+                              nav.push(MaterialPageRoute(builder: (_) => const ChatScreen(threadKey: 'support')));
+                            } else if (k == 'f') {
+                              nav.push(MaterialPageRoute(builder: (_) => ProfileScreen(phone: from)));
+                            } else if (p != null) {
+                              nav.push(MaterialPageRoute(builder: (_) => DetailScreen(p)));
+                            }
+                          },
+                        );
+                      },
+                    ),
+            );
+          },
+        ),
+      );
+
+  int _t(Object? v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
+}

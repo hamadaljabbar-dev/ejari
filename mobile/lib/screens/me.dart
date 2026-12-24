@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/api.dart';
+import '../core/favs.dart';
+import '../core/social.dart';
 import 'mine.dart';
+import 'settings.dart';
+import 'social_screens.dart';
 import 'web_page.dart';
 
 class MeScreen extends StatelessWidget {
@@ -73,26 +77,57 @@ class _LoginFormState extends State<LoginForm> {
       );
 }
 
-class _Account extends StatelessWidget {
+class _Account extends StatefulWidget {
   const _Account();
   @override
+  State<_Account> createState() => _AccountState();
+}
+
+class _AccountState extends State<_Account> {
+  @override
+  void initState() {
+    super.initState();
+    if (Social.instance.me.isEmpty) Social.instance.loadMe().then((_) => Favs.instance.mergeAccount()).catchError((_) {});
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final phone = Api.myPhone;
-    void web(String path, String title) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => WebPage(path: path, title: title)));
-    return Scaffold(
-      appBar: AppBar(title: const Text('حسابي')),
-      body: ListView(children: [
-        if (phone.isNotEmpty) ListTile(leading: const Icon(Icons.person), title: Text(phone, textDirection: TextDirection.ltr)),
-        ListTile(leading: const Icon(Icons.list_alt), title: const Text('إعلاناتي'), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MineScreen()))),
-        ListTile(leading: const Icon(Icons.chat_bubble_outline), title: const Text('الرسائل'), onTap: () => web('?a=inbox', 'الرسائل')),
-        ListTile(leading: const Icon(Icons.settings_outlined), title: const Text('الإعدادات'), onTap: () => web('?a=me', 'الإعدادات')),
-        const Divider(),
-        ListTile(
-          leading: const Icon(Icons.logout, color: Colors.redAccent),
-          title: const Text('تسجيل الخروج', style: TextStyle(color: Colors.redAccent)),
-          onTap: Api.logout,
-        ),
-      ]),
+    void push(Widget w) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
+    return ListenableBuilder(
+      listenable: Social.instance,
+      builder: (context, _) {
+        final s = Social.instance;
+        return Scaffold(
+          appBar: AppBar(title: const Text('حسابي'), actions: [
+            IconButton(icon: const Icon(Icons.notifications_outlined), onPressed: () => push(const NotifsScreen())),
+          ]),
+          body: ListView(children: [
+            ListTile(
+              contentPadding: const EdgeInsets.all(16),
+              leading: Avatar(s.photo, r: 30),
+              title: Text(s.name.isEmpty ? 'حسابي' : s.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+              subtitle: Text(s.phone, textDirection: TextDirection.ltr, textAlign: TextAlign.end),
+              trailing: const Icon(Icons.edit_outlined),
+              onTap: () => push(const EditProfileScreen()),
+            ),
+            const Divider(height: 1),
+            ListTile(leading: const Icon(Icons.storefront_outlined), title: const Text('صفحتي'), onTap: () => push(ProfileScreen(phone: s.phone))),
+            ListTile(leading: const Icon(Icons.list_alt), title: const Text('إعلاناتي'), onTap: () => push(const MineScreen())),
+            ListTile(leading: const Icon(Icons.chat_bubble_outline), title: const Text('الرسائل'), onTap: () => push(const InboxScreen())),
+            ListTile(leading: const Icon(Icons.notifications_outlined), title: const Text('الإشعارات'), onTap: () => push(const NotifsScreen())),
+            ListTile(leading: const Icon(Icons.settings_outlined), title: const Text('الإعدادات'), onTap: () => push(const SettingsScreen())),
+            const Divider(),
+            ListTile(
+              leading: const Icon(Icons.logout, color: Colors.redAccent),
+              title: const Text('تسجيل الخروج', style: TextStyle(color: Colors.redAccent)),
+              onTap: () async {
+                await Api.logout();
+                Social.instance.clear();
+              },
+            ),
+          ]),
+        );
+      },
     );
   }
 }

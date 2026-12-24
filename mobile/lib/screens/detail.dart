@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/models.dart';
+import '../core/api.dart';
+import '../core/social.dart';
+import 'social_screens.dart';
 import 'widgets.dart';
 
 class DetailScreen extends StatefulWidget {
@@ -97,6 +100,18 @@ class _DetailScreenState extends State<DetailScreen> {
                 onPressed: () => _go(Uri.parse('https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}')),
               ),
             ],
+            if (p.owner.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Card(
+                child: ListTile(
+                  leading: Avatar(Social.instance.photoOf(p.owner)),
+                  title: Text(Social.instance.nameOf(p.owner)),
+                  subtitle: Text(p.publisher.isEmpty ? 'المعلن' : p.publisher),
+                  trailing: const Icon(Icons.chevron_left),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ProfileScreen(phone: p.owner))),
+                ),
+              ),
+            ],
             const SizedBox(height: 8),
             TextButton.icon(
               icon: const Icon(Icons.share_outlined),
@@ -119,6 +134,14 @@ class _DetailScreenState extends State<DetailScreen> {
                       onPressed: () => _go(Uri.parse('tel:${p.phone}')),
                     ),
                   ),
+                  if (Api.signedIn && p.owner.isNotEmpty && p.owner != Api.myPhone) ...[
+                    const SizedBox(width: 10),
+                    IconButton.filledTonal(
+                      tooltip: 'رسالة',
+                      icon: const Icon(Icons.chat_bubble_outline),
+                      onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChatScreen(threadKey: '${p.id}|${Api.myPhone}', prop: p))),
+                    ),
+                  ],
                   const SizedBox(width: 10),
                   Expanded(
                     child: FilledButton.icon(

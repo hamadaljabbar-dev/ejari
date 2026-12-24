@@ -13,6 +13,8 @@ import 'screens/detail.dart';
 import 'screens/home.dart';
 import 'screens/me.dart';
 import 'screens/post.dart';
+import 'screens/settings.dart';
+import 'core/social.dart';
 import 'screens/web_page.dart';
 
 final navKey = GlobalKey<NavigatorState>();
@@ -21,7 +23,10 @@ Future<void> main() async {
   final b = WidgetsFlutterBinding.ensureInitialized();
   FlutterNativeSplash.preserve(widgetsBinding: b);
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(statusBarColor: Colors.transparent));
-  await Future.wait([Api.init(), Favs.instance.load()]);
+  await Future.wait([Api.init(), Favs.instance.load(), loadThemeMode()]);
+  if (Api.signedIn) Social.instance.loadMe().then((_) => Favs.instance.mergeAccount()).catchError((_) {});
+  Api.onSignIn = () => Social.instance.loadMe().then((_) => Favs.instance.mergeAccount()).catchError((_) {});
+  Social.instance.loadUsers().catchError((_) {});
   runApp(const AjarliApp());
   FlutterNativeSplash.remove();
   _push();
@@ -31,7 +36,10 @@ Future<void> main() async {
 class AjarliApp extends StatelessWidget {
   const AjarliApp({super.key});
   @override
-  Widget build(BuildContext context) => MaterialApp(
+  Widget build(BuildContext context) => ValueListenableBuilder(
+      valueListenable: themeMode,
+      builder: (_, mode, __) => MaterialApp(
+        themeMode: mode,
         title: 'أجرلي',
         navigatorKey: navKey,
         debugShowCheckedModeBanner: false,
@@ -41,7 +49,7 @@ class AjarliApp extends StatelessWidget {
         supportedLocales: const [Locale('ar')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         home: const Root(),
-      );
+      ));
 }
 
 class Root extends StatefulWidget {

@@ -1,5 +1,6 @@
 import 'package:app/core/api.dart';
 import 'package:app/core/models.dart';
+import 'package:app/core/social.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -34,5 +35,11 @@ void main() {
   test('phone comes from the sign-in email', () {
     expect(Api.phoneOf('07701234567@ejari.site'), '07701234567');
     expect(Api.phoneOf(null), '');
+  });
+  test('chat partner is the other side of the listing chat', () {
+    final t = Thread('5|07800000002', [Msg({'f': '07800000002', 'a': '07800000001', 'b': '07800000002', 't': 'hi', 'ts': 1})]);
+    expect(t.other('07800000001'), '07800000002');
+    expect(t.other('07800000002'), '07800000001');
+    expect(t.propId, '5');
   });
 }
