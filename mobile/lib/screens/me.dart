@@ -321,6 +321,10 @@ class _AccountState extends State<_Account> {
                 meRow(context, Icons.house_outlined, const Color(0xFFF2662B), 'طلبات السكن', () => push(const WantsScreen())),
                 meRow(context, Icons.notifications_none, const Color(0xFF7A6200), 'الإشعارات', () => push(const NotifsScreen()), last: true),
               ]),
+              _group('المحفظة والترويج', [
+                meRow(context, Icons.account_balance_wallet_outlined, const Color(0xFF22B07D), 'محفظتي', () => push(WebPage(path: '?a=wal', title: 'محفظتي'.tr))),
+                meRow(context, Icons.rocket_launch_outlined, const Color(0xFFF2662B), 'روّج إعلانك', () => push(WebPage(path: '?a=mine', title: 'روّج إعلانك'.tr)), last: true),
+              ]),
               _group('مكافآت', [
                 meRow(context, Icons.favorite_border, const Color(0xFF8A4FD3), 'ادعُ صديقاً', () {
                   final t = Uri.encodeComponent('${'جرّب تطبيق أجرلي'.tr}: https://ejari.site');

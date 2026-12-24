@@ -36,10 +36,12 @@ class _WebPageState extends State<WebPage> {
           return NavigationDecision.prevent;
         },
         onPageFinished: (_) {
+          // This build is not the Play one: drop the site's store mode so payments show.
+          _c.runJavaScript("try{if(localStorage.getItem('ejari_src')==='play'){localStorage.removeItem('ejari_src');location.reload()}}catch(_){}");
           if (mounted) setState(() => _loading = false);
         },
       ))
-      ..loadRequest(Uri.parse('https://$kHost/${widget.path}${sep}src=play'));
+      ..loadRequest(Uri.parse('https://$kHost/${widget.path}${sep}src=app'));
     final p = _c.platform;
     if (p is AndroidWebViewController) {
       p.setMediaPlaybackRequiresUserGesture(false);
