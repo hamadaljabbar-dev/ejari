@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:app_links/app_links.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -155,26 +156,46 @@ class _RootState extends State<Root> {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    // As the site's nav: 11px labels, 24px icons, a 3px bar over the active tab, the add button in yellow.
     final on = dark ? kYellow : const Color(0xFF7A6200);
-    final off = dark ? const Color(0xFF9DA7B8) : const Color(0xFF5C636E);
+    final off = dark ? const Color(0xFF9DA7B8) : const Color(0xFF6B7280);
+    final addC = dark ? kYellow : const Color(0xFFD9B600);
     Widget item(int i, IconData icon, String label, {bool add = false, Widget? custom}) {
-      final sel = _tab == i;
+      final sel = _tab == i, c = add ? addC : (sel ? on : off);
       return Expanded(
         child: InkResponse(
           onTap: () => _tap(i),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Container(width: 52, height: 4, decoration: BoxDecoration(color: sel ? kYellow : Colors.transparent, borderRadius: BorderRadius.circular(4))),
-            const SizedBox(height: 6),
-            custom ?? Icon(icon, size: add ? 34 : 27, color: add ? const Color(0xFFDDA600) : (sel ? on : off)),
-            const SizedBox(height: 2),
-            Text(label.tr,
-                style: TextStyle(fontSize: 13, fontWeight: sel || add ? FontWeight.w700 : FontWeight.w500, color: add ? const Color(0xFFDDA600) : (sel ? on : off))),
+          child: Stack(alignment: Alignment.topCenter, children: [
+            if (sel)
+              FractionallySizedBox(
+                widthFactor: .44,
+                child: Container(
+                  height: 3,
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(colors: [kYellow, Color(0xFFD9B600)]),
+                    borderRadius: BorderRadius.vertical(bottom: Radius.circular(3)),
+                  ),
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                AnimatedSlide(
+                  offset: Offset(0, sel ? -.08 : 0),
+                  duration: const Duration(milliseconds: 250),
+                  child: AnimatedScale(scale: sel ? 1.12 : 1, duration: const Duration(milliseconds: 250), child: custom ?? Icon(icon, size: 24, color: c)),
+                ),
+                const SizedBox(height: 2),
+                Text(label.tr, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: c)),
+              ]),
+            ),
           ]),
         ),
       );
     }
 
-    final photo = '${Social.instance.me['photo'] ?? ''}';
+    final photo = Api.signedIn && '${Social.instance.me['photo'] ?? ''}'.startsWith('https:') ? '${Social.instance.me['photo']}' : '';
+    final nm = Api.signedIn ? '${Social.instance.me['name'] ?? ''}'.trim() : '', name = nm.isEmpty ? '' : nm.substring(0, 1);
     return Scaffold(
       extendBody: true,
       body: IndexedStack(index: _tab == 4 ? 2 : (_tab == 3 ? 1 : 0), children: [
@@ -182,36 +203,41 @@ class _RootState extends State<Root> {
         _tab == 3 ? const InboxScreen(tab: true) : const SizedBox(),
         const MeScreen(),
       ]),
-      bottomNavigationBar: ClipRect(
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-          child: Container(
-            decoration: BoxDecoration(
-              color: dark ? const Color(0xE6141414) : const Color(0xF2FFFFFF),
-              border: Border(top: BorderSide(color: dark ? const Color(0xFF2C2C2C) : const Color(0xFFE4E2DA))),
-            ),
-            child: SafeArea(
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: Theme.of(context).cardColor,
+          border: Border(top: BorderSide(color: dark ? const Color(0x1AFFFFFF) : const Color(0x1A000000))),
+        ),
+        child: SafeArea(
               top: false,
               child: SizedBox(
-                height: 74,
+                height: 58,
                 child: Row(children: [
                   item(0, Icons.home_outlined, 'الرئيسية'),
                   item(1, Icons.smart_display_outlined, 'ريلز'),
                   item(2, Icons.add_circle_outline, 'أضف', add: true),
                   item(3, Icons.chat_bubble_outline, 'الرسائل'),
                   item(4, Icons.person_outline, 'ملفي',
-                      custom: photo.isEmpty
+                      custom: photo.isEmpty && name.isEmpty
                           ? null
                           : Container(
-                              padding: const EdgeInsets.all(2),
-                              decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: _tab == 4 ? kYellow : Colors.grey.shade400, width: 2)),
-                              child: Avatar(photo, r: 14),
+                              width: 28,
+                              height: 28,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: const Color(0xFF2A2A2A),
+                                image: photo.isEmpty ? null : DecorationImage(image: CachedNetworkImageProvider(photo), fit: BoxFit.cover),
+                                boxShadow: [
+                                  BoxShadow(color: _tab == 4 ? kYellow : const Color(0x669DA7B8), spreadRadius: 2),
+                                  if (_tab == 4) const BoxShadow(color: Color(0x88F5B800), blurRadius: 10, spreadRadius: 2),
+                                ],
+                              ),
+                              child: photo.isEmpty ? Text(name, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800)) : null,
                             )),
                 ]),
               ),
             ),
-          ),
-        ),
       ),
     );
   }

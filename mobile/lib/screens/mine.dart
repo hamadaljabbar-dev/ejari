@@ -10,6 +10,7 @@ import 'widgets.dart';
 import 'web_page.dart';
 import '../core/theme.dart';
 import 'sections.dart' show Item, ItemDetail;
+import 'pay.dart' show pay;
 
 class MineScreen extends StatelessWidget {
   const MineScreen({super.key});
@@ -55,7 +56,7 @@ class MineScreen extends StatelessWidget {
       } else if (a == 'view') {
         await Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailScreen(p)));
       } else if (a == 'renew') {
-        await Navigator.of(context).push(MaterialPageRoute(builder: (_) => WebPage(path: '?a=mine', title: 'تجديد'.tr)));
+        await pay(context, pid: p.id, kind: 'renew', xt: {'tbl': 'p'});
       } else if (a == 'del') {
         final ok = await showDialog<bool>(
           context: context,

@@ -18,6 +18,7 @@ import 'web_page.dart';
 import 'stories.dart';
 import 'saved.dart';
 import 'extra.dart';
+import 'pay.dart';
 import 'post.dart';
 import 'more_sections.dart';
 import '../core/models.dart';
@@ -360,17 +361,17 @@ class _AccountState extends State<_Account> {
                 meRow(context, Icons.add_circle_outline, const Color(0xFF8A4FD3), 'أضف عقار', () => push(const PostScreen())),
                 meRow(context, Icons.house_outlined, const Color(0xFFF2662B), 'طلبات السكن', () => push(const WantsScreen())),
                 meRow(context, Icons.notifications_none, const Color(0xFF7A6200), 'طلباتي للسكن', () => push(WebPage(path: '?a=wmine', title: 'طلباتي للسكن'.tr))),
-                meRow(context, Icons.person_outline, const Color(0xFF2266D6), 'طلبات العائلة الخاصة', () => push(WebPage(path: '?a=apps', title: 'طلبات العائلة الخاصة'.tr))),
+                meRow(context, Icons.person_outline, const Color(0xFF2266D6), 'طلبات العائلة الخاصة', () => push(const AppsScreen())),
                 meRow(context, Icons.settings_outlined, const Color(0xFF22B07D), 'خدمات الصيانة والنقل', () => push(const ServicesScreen())),
                 meRow(context, Icons.notifications_none, const Color(0xFF7A6200), 'الإشعارات', () => push(const NotifsScreen()), last: true),
               ]),
               _group('المحفظة والترويج', [
-                meRow(context, Icons.account_balance_wallet_outlined, const Color(0xFF22B07D), 'محفظتي', () => push(WebPage(path: '?a=wal', title: 'محفظتي'.tr))),
-                meRow(context, Icons.rocket_launch_outlined, const Color(0xFFF2662B), 'روّج إعلانك', () => push(WebPage(path: '?a=mine', title: 'روّج إعلانك'.tr)), last: true),
+                meRow(context, Icons.account_balance_wallet_outlined, const Color(0xFF22B07D), 'محفظتي', () => push(const WalletScreen())),
+                meRow(context, Icons.rocket_launch_outlined, const Color(0xFFF2662B), 'روّج إعلانك', () => push(const PromoteScreen()), last: true),
               ]),
               _group('مكافآت', [
                 meRow(context, Icons.notifications_none, const Color(0xFF2266D6), 'عمليات البحث المحفوظة', () => push(const SavedSearchesScreen())),
-                meRow(context, Icons.videocam_outlined, const Color(0xFF22B07D), 'تخفيض بالفيديو', () => push(WebPage(path: '?a=earn', title: 'تخفيض بالفيديو'.tr))),
+                meRow(context, Icons.videocam_outlined, const Color(0xFF22B07D), 'تخفيض بالفيديو', () => push(const EarnScreen())),
                 meRow(context, Icons.favorite_border, const Color(0xFF8A4FD3), 'ادعُ صديقاً', () => push(const InviteScreen()), last: true),
               ]),
             ],
