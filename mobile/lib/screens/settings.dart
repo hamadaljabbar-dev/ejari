@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/i18n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -21,13 +22,13 @@ class SettingsScreen extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('تغيير كلمة السر'),
+        title: Text('تغيير كلمة السر'.tr),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: old, obscureText: true, decoration: const InputDecoration(labelText: 'كلمة السر الحالية')),
+          TextField(controller: old, obscureText: true, decoration: InputDecoration(labelText: 'كلمة السر الحالية'.tr)),
           const SizedBox(height: 10),
-          TextField(controller: pw, obscureText: true, decoration: const InputDecoration(labelText: 'كلمة السر الجديدة')),
+          TextField(controller: pw, obscureText: true, decoration: InputDecoration(labelText: 'كلمة السر الجديدة'.tr)),
         ]),
-        actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')), FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('تغيير'))],
+        actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: Text('إلغاء'.tr)), FilledButton(onPressed: () => Navigator.pop(c, true), child: Text('تغيير'.tr))],
       ),
     );
     if (ok != true || !context.mounted) return;
@@ -37,17 +38,17 @@ class SettingsScreen extends StatelessWidget {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(e == null
             ? 'تم تغيير كلمة السر'
-            : const {'bad_old': 'كلمة السر الحالية غلط', 'short_pw': 'كلمة السر قصيرة', 'weak_pw': 'كلمة السر ضعيفة، خليها أصعب'}[e] ?? Api.errMsg(e))));
+            : {'bad_old': 'كلمة السر الحالية غلط', 'short_pw': 'كلمة السر قصيرة', 'weak_pw': 'كلمة السر ضعيفة، خليها أصعب'}[e] ?? Api.errMsg(e))));
   }
 
   Future<void> _delete(BuildContext context) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        content: const Text('سيتم حذف حسابك وإعلاناتك ورسائلك نهائياً ولا يمكن التراجع. متأكد؟'),
+        content: Text('سيتم حذف حسابك وإعلاناتك ورسائلك نهائياً ولا يمكن التراجع. متأكد؟'.tr),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('لا')),
-          FilledButton(style: FilledButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white), onPressed: () => Navigator.pop(c, true), child: const Text('احذف حسابي')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text('لا'.tr)),
+          FilledButton(style: FilledButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white), onPressed: () => Navigator.pop(c, true), child: Text('احذف حسابي'.tr)),
         ],
       ),
     );
@@ -65,18 +66,18 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('الإعدادات')),
+        appBar: AppBar(title: Text('الإعدادات'.tr)),
         body: ListView(children: [
-          const Padding(padding: EdgeInsets.fromLTRB(16, 16, 16, 6), child: Text('المظهر', style: TextStyle(fontWeight: FontWeight.w700))),
+          Padding(padding: EdgeInsets.fromLTRB(16, 16, 16, 6), child: Text('المظهر'.tr, style: TextStyle(fontWeight: FontWeight.w700))),
           ValueListenableBuilder(
             valueListenable: themeMode,
             builder: (_, m, __) => Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: EdgeInsets.symmetric(horizontal: 16),
               child: SegmentedButton<ThemeMode>(
-                segments: const [
-                  ButtonSegment(value: ThemeMode.system, label: Text('حسب الجهاز')),
-                  ButtonSegment(value: ThemeMode.light, label: Text('فاتح')),
-                  ButtonSegment(value: ThemeMode.dark, label: Text('داكن')),
+                segments: [
+                  ButtonSegment(value: ThemeMode.system, label: Text('حسب الجهاز'.tr)),
+                  ButtonSegment(value: ThemeMode.light, label: Text('فاتح'.tr)),
+                  ButtonSegment(value: ThemeMode.dark, label: Text('داكن'.tr)),
                 ],
                 selected: {m},
                 onSelectionChanged: (v) async {
@@ -88,20 +89,20 @@ class SettingsScreen extends StatelessWidget {
           ),
           const Divider(height: 32),
           if (Api.signedIn) ...[
-            ListTile(leading: const Icon(Icons.lock_outline), title: const Text('تغيير كلمة السر'), onTap: () => _password(context)),
+            ListTile(leading: const Icon(Icons.lock_outline), title: Text('تغيير كلمة السر'.tr), onTap: () => _password(context)),
             ListTile(
               leading: const Icon(Icons.delete_forever_outlined, color: Colors.redAccent),
-              title: const Text('حذف الحساب', style: TextStyle(color: Colors.redAccent)),
+              title: Text('حذف الحساب'.tr, style: TextStyle(color: Colors.redAccent)),
               onTap: () => _delete(context),
             ),
             const Divider(),
           ],
           ListTile(
             leading: const Icon(Icons.privacy_tip_outlined),
-            title: const Text('سياسة الخصوصية'),
+            title: Text('سياسة الخصوصية'.tr),
             onTap: () => launchUrl(Uri.parse('https://ejari.site/privacy.html'), mode: LaunchMode.externalApplication),
           ),
-          const ListTile(leading: Icon(Icons.info_outline), title: Text('أجرلي'), subtitle: Text('الإصدار 1.1.0')),
+          ListTile(leading: Icon(Icons.info_outline), title: Text('أجرلي'.tr), subtitle: Text('الإصدار 1.1.0'.tr)),
         ]),
       );
 }

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../core/i18n.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
@@ -26,7 +27,7 @@ const kSvStatus = {'new': 'جديد', 'prog': 'قيد التنفيذ', 'done': '
 const kVehicles = {'st': '🛺 ستوتة', 'kk': '🛻 حمل كيا', 'pk': '🛻 بيك أب', 'tr': '🚚 شاحنة', 'dp': '🚛 قلاب'};
 const kDays = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 
-void snack(BuildContext c, String m) => ScaffoldMessenger.of(c).showSnackBar(SnackBar(content: Text(m)));
+void snack(BuildContext c, String m) => ScaffoldMessenger.of(c).showSnackBar(SnackBar(content: Text(m.tr)));
 
 bool needLogin(BuildContext c) {
   if (Api.signedIn) return false;
@@ -83,7 +84,7 @@ class _Bottom extends StatelessWidget {
   Widget build(BuildContext context) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: FilledButton(onPressed: busy ? null : onTap, child: busy ? const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2.5)) : Text(label)),
+          child: FilledButton(onPressed: busy ? null : onTap, child: busy ? const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2.5)) : Text(label.tr)),
         ),
       );
 }
@@ -138,7 +139,7 @@ class _CarPostScreenState extends State<CarPostScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('أضف سيارة')),
+        appBar: AppBar(title: Text('أضف سيارة'.tr)),
         body: AbsorbPointer(
           absorbing: _busy,
           child: ListView(padding: const EdgeInsets.all(16), children: [
@@ -159,53 +160,53 @@ class _CarPostScreenState extends State<CarPostScreen> {
             ),
             const SizedBox(height: 12),
             Row(children: [
-              Expanded(child: TextField(controller: _mk, decoration: const InputDecoration(labelText: 'الشركة', hintText: 'تويوتا'))),
+              Expanded(child: TextField(controller: _mk, decoration: InputDecoration(labelText: 'الشركة'.tr, hintText: 'تويوتا'.tr))),
               const SizedBox(width: 8),
-              Expanded(child: TextField(controller: _md, decoration: const InputDecoration(labelText: 'الموديل', hintText: 'كامري'))),
+              Expanded(child: TextField(controller: _md, decoration: InputDecoration(labelText: 'الموديل'.tr, hintText: 'كامري'.tr))),
             ]),
             const SizedBox(height: 10),
             Row(children: [
-              Expanded(child: TextField(controller: _yr, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'سنة الصنع'))),
+              Expanded(child: TextField(controller: _yr, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'سنة الصنع'.tr))),
               const SizedBox(width: 8),
-              Expanded(child: TextField(controller: _km, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'العداد (كم)'))),
+              Expanded(child: TextField(controller: _km, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'العداد (كم)'.tr))),
             ]),
             const SizedBox(height: 10),
             Row(children: [
               Expanded(child: TextField(controller: _p, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: _cu == 'u' ? 'السعر (دولار)' : 'السعر (دينار)'))),
-              const SizedBox(width: 8),
+              SizedBox(width: 8),
               SegmentedButton<String>(
-                segments: const [ButtonSegment(value: 'i', label: Text('دينار')), ButtonSegment(value: 'u', label: Text('دولار'))],
+                segments: [ButtonSegment(value: 'i', label: Text('دينار'.tr)), ButtonSegment(value: 'u', label: Text('دولار'.tr))],
                 selected: {_cu},
                 onSelectionChanged: (v) => setState(() => _cu = v.first),
               ),
             ]),
-            CheckboxListTile(value: _neg, onChanged: (v) => setState(() => _neg = v ?? false), title: const Text('قابل للتفاوض'), contentPadding: EdgeInsets.zero),
-            const Text('الوقود'),
+            CheckboxListTile(value: _neg, onChanged: (v) => setState(() => _neg = v ?? false), title: Text('قابل للتفاوض'.tr), contentPadding: EdgeInsets.zero),
+            Text('الوقود'.tr),
             chips(kFuel, _fu, (v) => setState(() => _fu = v)),
             const SizedBox(height: 8),
-            const Text('القير'),
+            Text('القير'.tr),
             chips(kGear, _gb, (v) => setState(() => _gb = v)),
             const SizedBox(height: 8),
-            const Text('الحالة'),
+            Text('الحالة'.tr),
             chips(kCarCond, _cd, (v) => setState(() => _cd = v)),
             const SizedBox(height: 8),
-            const Text('اللوحة'),
+            Text('اللوحة'.tr),
             chips(kPlate, _pl, (v) => setState(() => _pl = v)),
             const SizedBox(height: 8),
-            const Text('المنشأ'),
+            Text('المنشأ'.tr),
             chips({'': 'غير محدد', ...kOrigin}, _og, (v) => setState(() => _og = v)),
             const SizedBox(height: 10),
-            TextField(controller: _cl, decoration: const InputDecoration(labelText: 'اللون')),
+            TextField(controller: _cl, decoration: InputDecoration(labelText: 'اللون'.tr)),
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
               initialValue: _g,
-              decoration: const InputDecoration(labelText: 'المحافظة'),
+              decoration: InputDecoration(labelText: 'المحافظة'.tr),
               items: [for (final g in kGovs.keys) DropdownMenuItem(value: g, child: Text(g))],
               onChanged: (v) => setState(() => _g = v ?? _g),
             ),
             if (_g == 'كركوك') ...[const SizedBox(height: 10), areaDropdown(_ar, (v) => setState(() => _ar = v))],
             const SizedBox(height: 10),
-            TextField(controller: _d, maxLines: 4, decoration: const InputDecoration(hintText: 'تفاصيل (اختياري)')),
+            TextField(controller: _d, maxLines: 4, decoration: InputDecoration(hintText: 'تفاصيل (اختياري)'.tr)),
           ]),
         ),
         bottomNavigationBar: _Bottom('نشر الإعلان', _busy, _send),
@@ -254,7 +255,7 @@ class PhotoStrip extends StatelessWidget {
               ),
           ]),
         ),
-        if (files.isNotEmpty) const Text('اضغط مطولاً على الصورة حتى تشيلها', style: TextStyle(fontSize: 12)),
+        if (files.isNotEmpty) Text('اضغط مطولاً على الصورة حتى تشيلها'.tr, style: TextStyle(fontSize: 12)),
       ]);
 }
 
@@ -307,26 +308,26 @@ class _JobPostScreenState extends State<JobPostScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('انشر وظيفة')),
+        appBar: AppBar(title: Text('انشر وظيفة'.tr)),
         body: AbsorbPointer(
           absorbing: _busy,
           child: ListView(padding: const EdgeInsets.all(16), children: [
-            TextField(controller: _t, decoration: const InputDecoration(labelText: 'المسمى الوظيفي', hintText: 'محاسب، سائق، بائع...')),
+            TextField(controller: _t, decoration: InputDecoration(labelText: 'المسمى الوظيفي'.tr, hintText: 'محاسب، سائق، بائع...'.tr)),
             const SizedBox(height: 10),
-            TextField(controller: _co, decoration: const InputDecoration(labelText: 'اسم الجهة (اختياري)')),
+            TextField(controller: _co, decoration: InputDecoration(labelText: 'اسم الجهة (اختياري)'.tr)),
             const SizedBox(height: 10),
-            TextField(controller: _cat, decoration: const InputDecoration(labelText: 'المجال (اختياري)')),
+            TextField(controller: _cat, decoration: InputDecoration(labelText: 'المجال (اختياري)'.tr)),
             const SizedBox(height: 10),
-            const Text('نوع المكان'),
+            Text('نوع المكان'.tr),
             chips({'': 'غير محدد', ...kWorkplace}, _wt, (v) => setState(() => _wt = v)),
             const SizedBox(height: 8),
-            const Text('نوع الدوام'),
+            Text('نوع الدوام'.tr),
             chips(kJobType, _ty, (v) => setState(() => _ty = v)),
             const SizedBox(height: 10),
-            TextField(controller: _sal, maxLength: 40, decoration: const InputDecoration(labelText: 'الراتب (اختياري)')),
+            TextField(controller: _sal, maxLength: 40, decoration: InputDecoration(labelText: 'الراتب (اختياري)'.tr)),
             DropdownButtonFormField<String>(
               initialValue: _g,
-              decoration: const InputDecoration(labelText: 'المحافظة'),
+              decoration: InputDecoration(labelText: 'المحافظة'.tr),
               items: [for (final g in kGovs.keys) DropdownMenuItem(value: g, child: Text(g))],
               onChanged: (v) => setState(() => _g = v ?? _g),
             ),
@@ -344,10 +345,10 @@ class _JobPostScreenState extends State<JobPostScreen> {
               label: Text(_la == null ? 'حدد الموقع على الخريطة (اختياري)' : 'تم تحديد الموقع ✓'),
             ),
             const SizedBox(height: 10),
-            TextField(controller: _d, maxLines: 5, maxLength: 2000, decoration: const InputDecoration(hintText: 'تفاصيل الوظيفة والمتطلبات')),
-            TextField(controller: _cp, keyboardType: TextInputType.phone, textDirection: TextDirection.ltr, decoration: const InputDecoration(labelText: 'رقم للتواصل (اختياري)', hintText: '07XXXXXXXXX')),
+            TextField(controller: _d, maxLines: 5, maxLength: 2000, decoration: InputDecoration(hintText: 'تفاصيل الوظيفة والمتطلبات'.tr)),
+            TextField(controller: _cp, keyboardType: TextInputType.phone, textDirection: TextDirection.ltr, decoration: InputDecoration(labelText: 'رقم للتواصل (اختياري)'.tr, hintText: '07XXXXXXXXX')),
             const SizedBox(height: 12),
-            const Text('تصميم بطاقة الوظيفة'),
+            Text('تصميم بطاقة الوظيفة'.tr),
             chips(const {'gold': 'ذهبي', 'sea': 'بحري', 'plum': 'بنفسجي'}, _theme, (v) => setState(() => _theme = v)),
             OutlinedButton.icon(
               onPressed: () async {
@@ -357,7 +358,7 @@ class _JobPostScreenState extends State<JobPostScreen> {
               icon: const Icon(Icons.image_outlined),
               label: Text(_cover == null ? 'اختار صورة للبطاقة (اختياري)' : 'تم اختيار الصورة ✓ (اضغط للتغيير)'),
             ),
-            const Text('الصورة تظهر للكل. اختار صورة ما بيها معلومات خاصة.', style: TextStyle(fontSize: 12)),
+            Text('الصورة تظهر للكل. اختار صورة ما بيها معلومات خاصة.'.tr, style: TextStyle(fontSize: 12)),
           ]),
         ),
         bottomNavigationBar: _Bottom('انشر', _busy, _send),
@@ -418,12 +419,12 @@ class _LinesScreenState extends State<LinesScreen> {
   Widget build(BuildContext context) {
     final l = _l.where((p) => p['k'] == _k && (_area.isEmpty || p['fa'] == _area)).toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('الخطوط'), actions: [
+      appBar: AppBar(title: Text('الخطوط'.tr), actions: [
         TextButton(
           onPressed: () {
             if (!needLogin(context)) Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LinesMineScreen())).then((_) => _load());
           },
-          child: const Text('خطوطي'),
+          child: Text('خطوطي'.tr),
         ),
       ]),
       floatingActionButton: FloatingActionButton.extended(
@@ -434,26 +435,26 @@ class _LinesScreenState extends State<LinesScreen> {
           Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LinePostScreen())).then((_) => _load());
         },
         icon: const Icon(Icons.add),
-        label: const Text('انشر خط'),
+        label: Text('انشر خط'.tr),
       ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 100), children: [
-          const Text('كباتن عندهم خطوط يومية، وناس تدور توصيلة للدوام'),
-          const SizedBox(height: 8),
+          Text('كباتن عندهم خطوط يومية، وناس تدور توصيلة للدوام'.tr),
+          SizedBox(height: 8),
           SegmentedButton<String>(
-            segments: const [ButtonSegment(value: 'd', label: Text('🚗 كباتن')), ButtonSegment(value: 's', label: Text('🙋 يدورون توصيلة'))],
+            segments: [ButtonSegment(value: 'd', label: Text('🚗 كباتن'.tr)), ButtonSegment(value: 's', label: Text('🙋 يدورون توصيلة'.tr))],
             selected: {_k},
             onSelectionChanged: (v) => setState(() => _k = v.first),
           ),
           const SizedBox(height: 8),
-          areaDropdown(_area, (v) => setState(() => _area = v), label: 'من منطقة (الكل)'),
-          if (_area.isNotEmpty) TextButton(onPressed: () => setState(() => _area = ''), child: const Text('كل المناطق')),
+          areaDropdown(_area, (v) => setState(() => _area = v), label: 'من منطقة (الكل)'.tr),
+          if (_area.isNotEmpty) TextButton(onPressed: () => setState(() => _area = ''), child: Text('كل المناطق'.tr)),
           const SizedBox(height: 8),
           if (_loading)
             const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
           else if (l.isEmpty)
-            const Padding(padding: EdgeInsets.all(40), child: Center(child: Text('ماكو خطوط هنا بعد')))
+            Padding(padding: EdgeInsets.all(40), child: Center(child: Text('ماكو خطوط هنا بعد'.tr)))
           else
             for (final p in l)
               Card(
@@ -480,7 +481,7 @@ class _LinesScreenState extends State<LinesScreen> {
                           label: Text('${p['sh']}' == '1' ? 'اعرض الرقم' : 'اطلب الرقم'),
                         ),
                       IconButton(
-                        tooltip: 'راسل',
+                        tooltip: 'راسل'.tr,
                         onPressed: () {
                           if (!needLogin(context)) Navigator.of(context).push(MaterialPageRoute(builder: (_) => lnChat('${p['id']}', '${p['fa']} ← ${p['to']}')));
                         },
@@ -550,19 +551,19 @@ class _LinePostScreenState extends State<LinePostScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('انشر خط')),
+        appBar: AppBar(title: Text('انشر خط'.tr)),
         body: AbsorbPointer(
           absorbing: _busy,
-          child: ListView(padding: const EdgeInsets.all(16), children: [
+          child: ListView(padding: EdgeInsets.all(16), children: [
             SegmentedButton<String>(
-              segments: const [ButtonSegment(value: 'd', label: Text('🚗 آني كابتن')), ButtonSegment(value: 's', label: Text('🙋 أدور توصيلة'))],
+              segments: [ButtonSegment(value: 'd', label: Text('🚗 آني كابتن'.tr)), ButtonSegment(value: 's', label: Text('🙋 أدور توصيلة'.tr))],
               selected: {_k},
               onSelectionChanged: (v) => setState(() => _k = v.first),
             ),
             const SizedBox(height: 12),
-            areaDropdown(_fa, (v) => setState(() => _fa = v), label: 'منطقتك'),
+            areaDropdown(_fa, (v) => setState(() => _fa = v), label: 'منطقتك'.tr),
             const SizedBox(height: 10),
-            TextField(controller: _to, decoration: const InputDecoration(labelText: 'لوين تداوم؟', hintText: 'الجامعة، المستشفى...')),
+            TextField(controller: _to, decoration: InputDecoration(labelText: 'لوين تداوم؟'.tr, hintText: 'الجامعة، المستشفى...'.tr)),
             const SizedBox(height: 10),
             Row(children: [
               Expanded(
@@ -593,18 +594,18 @@ class _LinePostScreenState extends State<LinePostScreen> {
             if (_k == 'd') ...[
               const SizedBox(height: 10),
               Row(children: [
-                Expanded(child: TextField(controller: _st, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'المقاعد'))),
+                Expanded(child: TextField(controller: _st, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'المقاعد'.tr))),
                 const SizedBox(width: 8),
-                Expanded(child: TextField(controller: _pr, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'السعر الشهري (اختياري)'))),
+                Expanded(child: TextField(controller: _pr, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'السعر الشهري (اختياري)'.tr))),
               ]),
             ],
             const SizedBox(height: 10),
-            TextField(controller: _ph, keyboardType: TextInputType.phone, textDirection: TextDirection.ltr, decoration: const InputDecoration(labelText: 'رقم التواصل')),
+            TextField(controller: _ph, keyboardType: TextInputType.phone, textDirection: TextDirection.ltr, decoration: InputDecoration(labelText: 'رقم التواصل'.tr)),
             SwitchListTile(
               value: _sh,
               onChanged: (v) => setState(() => _sh = v),
-              title: const Text('خلّي رقمي ظاهر للكل'),
-              subtitle: const Text('إذا طفيته، الناس تطلب رقمك وانت توافق'),
+              title: Text('خلّي رقمي ظاهر للكل'.tr),
+              subtitle: Text('إذا طفيته، الناس تطلب رقمك وانت توافق'.tr),
               contentPadding: EdgeInsets.zero,
             ),
             OutlinedButton.icon(
@@ -655,25 +656,25 @@ class _Places24ScreenState extends State<Places24Screen> {
   Widget build(BuildContext context) {
     final l = _l.where((p) => _c.isEmpty || p['c'] == _c).toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('24 ساعة'), actions: [
+      appBar: AppBar(title: Text('24 ساعة'.tr), actions: [
         TextButton(
           onPressed: () {
             if (!needLogin(context)) Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PlaceAddScreen())).then((_) => _load());
           },
-          child: const Text('أضف مكانك'),
+          child: Text('أضف مكانك'.tr),
         ),
       ]),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.all(16), children: [
-          const Text('صيدليات ومطاعم ومحطات تشتغل على مدار الساعة'),
+          Text('صيدليات ومطاعم ومحطات تشتغل على مدار الساعة'.tr),
           const SizedBox(height: 8),
           chips({'': 'الكل', ...kPlaceCats}, _c, (v) => setState(() => _c = v)),
           const SizedBox(height: 10),
           if (_loading)
             const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
           else if (l.isEmpty)
-            const Padding(padding: EdgeInsets.all(40), child: Center(child: Text('ماكو أماكن هنا بعد')))
+            Padding(padding: EdgeInsets.all(40), child: Center(child: Text('ماكو أماكن هنا بعد'.tr)))
           else
             for (final p in l)
               Card(
@@ -688,13 +689,13 @@ class _Places24ScreenState extends State<Places24Screen> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                     child: Wrap(spacing: 8, children: [
-                      if (_phoneRe.hasMatch('${p['ph']}')) FilledButton.icon(onPressed: () => openUrl('tel:${p['ph']}'), icon: const Icon(Icons.call), label: const Text('اتصال')),
-                      if (_phoneRe.hasMatch('${p['wa']}')) OutlinedButton.icon(onPressed: () => openUrl(waLink('${p['wa']}')), icon: const Icon(Icons.chat), label: const Text('واتساب')),
+                      if (_phoneRe.hasMatch('${p['ph']}')) FilledButton.icon(onPressed: () => openUrl('tel:${p['ph']}'), icon: const Icon(Icons.call), label: Text('اتصال'.tr)),
+                      if (_phoneRe.hasMatch('${p['wa']}')) OutlinedButton.icon(onPressed: () => openUrl(waLink('${p['wa']}')), icon: const Icon(Icons.chat), label: Text('واتساب'.tr)),
                       if ((p['la'] as num? ?? 0) != 0)
                         OutlinedButton.icon(
                           onPressed: () => openUrl('https://www.google.com/maps/dir/?api=1&destination=${p['la']},${p['lo']}'),
                           icon: const Icon(Icons.directions),
-                          label: const Text('الطريق'),
+                          label: Text('الطريق'.tr),
                         ),
                     ]),
                   ),
@@ -740,9 +741,9 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
         .toList()
       ..sort((a, b) => ('${b['on']}' == '1' ? 1 : 0).compareTo('${a['on']}' == '1' ? 1 : 0));
     return Scaffold(
-      appBar: AppBar(title: const Text('التوصيل'), actions: [
+      appBar: AppBar(title: Text('التوصيل'.tr), actions: [
         IconButton(
-          tooltip: 'سجّل كمزود',
+          tooltip: 'سجّل كمزود'.tr,
           onPressed: () {
             if (!needLogin(context)) Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProviderJoinScreen()));
           },
@@ -752,7 +753,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
           onPressed: () {
             if (!needLogin(context)) Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MyOrdersScreen()));
           },
-          child: const Text('طلباتي'),
+          child: Text('طلباتي'.tr),
         ),
       ]),
       body: RefreshIndicator(
@@ -760,12 +761,12 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
         child: ListView(padding: const EdgeInsets.all(16), children: [
           chips(kDlvKinds, _k, (v) => setState(() => _k = v)),
           const SizedBox(height: 10),
-          areaDropdown(_area, (v) => setState(() => _area = v), label: 'منطقتك'),
+          areaDropdown(_area, (v) => setState(() => _area = v), label: 'منطقتك'.tr),
           const SizedBox(height: 10),
           if (_loading)
             const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
           else if (l.isEmpty)
-            const Padding(padding: EdgeInsets.all(40), child: Center(child: Text('ماكو مزودين لهذا الطلب بمنطقتك بعد')))
+            Padding(padding: EdgeInsets.all(40), child: Center(child: Text('ماكو مزودين لهذا الطلب بمنطقتك بعد'.tr)))
           else
             for (final p in l)
               Card(
@@ -872,14 +873,14 @@ class _ProviderScreenState extends State<ProviderScreen> {
               ),
             ),
           const SizedBox(height: 8),
-          areaDropdown(_area, (v) => setState(() => _area = v), label: 'منطقتك'),
+          areaDropdown(_area, (v) => setState(() => _area = v), label: 'منطقتك'.tr),
           if (!gr) ...[
             const SizedBox(height: 10),
-            TextField(controller: _name, decoration: const InputDecoration(labelText: 'اسمك')),
+            TextField(controller: _name, decoration: InputDecoration(labelText: 'اسمك'.tr)),
             const SizedBox(height: 10),
-            TextField(controller: _ph, keyboardType: TextInputType.phone, textDirection: TextDirection.ltr, decoration: const InputDecoration(labelText: 'رقمك')),
+            TextField(controller: _ph, keyboardType: TextInputType.phone, textDirection: TextDirection.ltr, decoration: InputDecoration(labelText: 'رقمك'.tr)),
             const SizedBox(height: 10),
-            TextField(controller: _ph2, keyboardType: TextInputType.phone, textDirection: TextDirection.ltr, decoration: const InputDecoration(labelText: 'رقم ثاني (اختياري)')),
+            TextField(controller: _ph2, keyboardType: TextInputType.phone, textDirection: TextDirection.ltr, decoration: InputDecoration(labelText: 'رقم ثاني (اختياري)'.tr)),
             const SizedBox(height: 8),
             OutlinedButton.icon(
               onPressed: () async {
@@ -894,9 +895,9 @@ class _ProviderScreenState extends State<ProviderScreen> {
             ),
           ],
           const SizedBox(height: 10),
-          TextField(controller: _note, maxLength: 200, decoration: const InputDecoration(hintText: 'ملاحظة للمزود (اختياري)')),
+          TextField(controller: _note, maxLength: 200, decoration: InputDecoration(hintText: 'ملاحظة للمزود (اختياري)'.tr)),
           Text('المجموع التقريبي: ${money(total)}${fee > 0 ? ' (مع التوصيل)' : ''}', style: const TextStyle(fontWeight: FontWeight.w800)),
-          const Text('السعر النهائي يحسبه السيرفر حسب قائمة المزود.', style: TextStyle(fontSize: 12)),
+          Text('السعر النهائي يحسبه السيرفر حسب قائمة المزود.'.tr, style: TextStyle(fontSize: 12)),
         ]),
       ),
       bottomNavigationBar: _Bottom('اطلب', _busy, _order),
@@ -930,13 +931,13 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('طلباتي')),
+        appBar: AppBar(title: Text('طلباتي'.tr)),
         body: RefreshIndicator(
           onRefresh: _load,
           child: _loading
               ? const Center(child: CircularProgressIndicator())
               : ListView(padding: const EdgeInsets.all(16), children: [
-                  if (_l.isEmpty) const Padding(padding: EdgeInsets.all(40), child: Center(child: Text('ما عندك طلبات'))),
+                  if (_l.isEmpty) Padding(padding: EdgeInsets.all(40), child: Center(child: Text('ما عندك طلبات'.tr))),
                   for (final o in _l)
                     Card(
                       margin: const EdgeInsets.only(bottom: 10),
@@ -951,7 +952,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                                   } catch (_) {}
                                   _load();
                                 },
-                                child: const Text('إلغاء'),
+                                child: Text('إلغاء'.tr),
                               )
                             : null,
                       ),
@@ -1029,12 +1030,12 @@ class _ServicesScreenState extends State<ServicesScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('الخدمات والفنيين'), actions: [
+        appBar: AppBar(title: Text('الخدمات والفنيين'.tr), actions: [
           TextButton(
             onPressed: () {
               if (!needLogin(context)) Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TechJoinScreen()));
             },
-            child: const Text('سجّل كفني'),
+            child: Text('سجّل كفني'.tr),
           ),
         ]),
         body: RefreshIndicator(
@@ -1043,7 +1044,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
             absorbing: _busy,
             child: ListView(padding: const EdgeInsets.all(16), children: [
               if (_mine.isNotEmpty) ...[
-                const Text('طلباتي', style: TextStyle(fontWeight: FontWeight.w800)),
+                Text('طلباتي'.tr, style: TextStyle(fontWeight: FontWeight.w800)),
                 for (final x in _mine.take(5)) ...[
                   Card(
                     margin: const EdgeInsets.symmetric(vertical: 4),
@@ -1058,7 +1059,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
                       OutlinedButton.icon(
                         onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => svChat('${x['id']}', '${x['tn'] ?? ''}'))),
                         icon: const Icon(Icons.chat_bubble_outline),
-                        label: const Text('راسل الفني'),
+                        label: Text('راسل الفني'.tr),
                       ),
                       if (x['st'] == 'prog')
                         OutlinedButton.icon(
@@ -1071,7 +1072,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
                             }
                           },
                           icon: const Icon(Icons.location_on_outlined),
-                          label: const Text('وين الفني؟'),
+                          label: Text('وين الفني؟'.tr),
                         ),
                       if (x['st'] == 'done' && x['rt'] == null)
                         for (var n = 1; n <= 5; n++)
@@ -1091,13 +1092,13 @@ class _ServicesScreenState extends State<ServicesScreen> {
                 ],
                 const Divider(height: 28),
               ],
-              const Text('شنو تحتاج؟', style: TextStyle(fontWeight: FontWeight.w800)),
+              Text('شنو تحتاج؟'.tr, style: TextStyle(fontWeight: FontWeight.w800)),
               const SizedBox(height: 6),
               Wrap(spacing: 6, runSpacing: 4, children: [
                 for (final e in kServices.entries)
                   FilterChip(label: Text(e.value), selected: _ks.contains(e.key), onSelected: (v) => setState(() => v ? _ks.add(e.key) : _ks.remove(e.key))),
               ]),
-              if (_needVh) ...[const SizedBox(height: 10), const Text('نوع السيارة'), chips(kVehicles, _vh, (v) => setState(() => _vh = v))],
+              if (_needVh) ...[const SizedBox(height: 10), Text('نوع السيارة'.tr), chips(kVehicles, _vh, (v) => setState(() => _vh = v))],
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: () async {
@@ -1111,13 +1112,13 @@ class _ServicesScreenState extends State<ServicesScreen> {
                 label: Text(_la == null ? 'حدد موقعي على الخريطة' : 'تم تحديد موقعك ✓'),
               ),
               const SizedBox(height: 10),
-              TextField(controller: _addr, decoration: const InputDecoration(labelText: 'العنوان', hintText: 'المنطقة، أقرب نقطة دالة')),
+              TextField(controller: _addr, decoration: InputDecoration(labelText: 'العنوان'.tr, hintText: 'المنطقة، أقرب نقطة دالة'.tr)),
               const SizedBox(height: 10),
-              TextField(controller: _ph, keyboardType: TextInputType.phone, textDirection: TextDirection.ltr, decoration: const InputDecoration(labelText: 'رقم الهاتف')),
+              TextField(controller: _ph, keyboardType: TextInputType.phone, textDirection: TextDirection.ltr, decoration: InputDecoration(labelText: 'رقم الهاتف'.tr)),
               const SizedBox(height: 10),
-              TextField(controller: _note, maxLines: 3, decoration: const InputDecoration(hintText: 'اشرح المشكلة (اختياري)')),
+              TextField(controller: _note, maxLines: 3, decoration: InputDecoration(hintText: 'اشرح المشكلة (اختياري)'.tr)),
               const SizedBox(height: 6),
-              const Text('الطلب يروح لأقرب فني متاح، ويوصلك إشعار لما يقبل.', style: TextStyle(fontSize: 12)),
+              Text('الطلب يروح لأقرب فني متاح، ويوصلك إشعار لما يقبل.'.tr, style: TextStyle(fontSize: 12)),
             ]),
           ),
         ),
@@ -1194,16 +1195,16 @@ class _WantsScreenState extends State<WantsScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('طلبات السكن')),
+        appBar: AppBar(title: Text('طلبات السكن'.tr)),
         body: _loading
             ? const Center(child: CircularProgressIndicator())
             : AbsorbPointer(
                 absorbing: _busy,
                 child: ListView(padding: const EdgeInsets.all(16), children: [
-                  const Text('اكتب شنو تدور عليه، والمكاتب اللي عدهم شي يناسبك يتواصلون وياك'),
+                  Text('اكتب شنو تدور عليه، والمكاتب اللي عدهم شي يناسبك يتواصلون وياك'.tr),
                   if (_mine.isNotEmpty) ...[
                     const SizedBox(height: 12),
-                    const Text('طلباتي', style: TextStyle(fontWeight: FontWeight.w800)),
+                    Text('طلباتي'.tr, style: TextStyle(fontWeight: FontWeight.w800)),
                     for (final w in _mine)
                       Card(
                         margin: const EdgeInsets.symmetric(vertical: 4),
@@ -1224,7 +1225,7 @@ class _WantsScreenState extends State<WantsScreen> {
                     const Divider(height: 28),
                   ],
                   const SizedBox(height: 8),
-                  const Text('نوع العقار'),
+                  Text('نوع العقار'.tr),
                   Wrap(spacing: 6, children: [
                     for (final t in const ['apt', 'annex', 'house', 'shop', 'store', 'farm'])
                       FilterChip(label: Text(kTypeNames[t] ?? t), selected: _ty.contains(t), onSelected: (v) => setState(() => v ? _ty.add(t) : _ty.remove(t))),
@@ -1232,7 +1233,7 @@ class _WantsScreenState extends State<WantsScreen> {
                   const SizedBox(height: 10),
                   DropdownButtonFormField<String>(
                     initialValue: _g,
-                    decoration: const InputDecoration(labelText: 'المحافظة'),
+                    decoration: InputDecoration(labelText: 'المحافظة'.tr),
                     items: [for (final g in kGovs.keys) DropdownMenuItem(value: g, child: Text(g))],
                     onChanged: (v) => setState(() => _g = v ?? _g),
                   ),
@@ -1249,15 +1250,15 @@ class _WantsScreenState extends State<WantsScreen> {
                     ]),
                   ],
                   const SizedBox(height: 10),
-                  TextField(controller: _max, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'الميزانية القصوى بالدينار (اختياري)')),
+                  TextField(controller: _max, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'الميزانية القصوى بالدينار (اختياري)'.tr)),
                   const SizedBox(height: 10),
-                  const Text('عدد الغرف'),
+                  Text('عدد الغرف'.tr),
                   chips({for (var n = 0; n <= 5; n++) '$n': n == 0 ? 'مو مهم' : n == 5 ? '5+' : '$n'}, '$_rm', (v) => setState(() => _rm = int.parse(v))),
                   const SizedBox(height: 10),
-                  const Text('متى تحتاجه؟'),
+                  Text('متى تحتاجه؟'.tr),
                   chips(kWhen, _wh, (v) => setState(() => _wh = v)),
                   const SizedBox(height: 10),
-                  TextField(controller: _note, maxLength: 200, maxLines: 3, decoration: const InputDecoration(hintText: 'ملاحظة (اختياري)')),
+                  TextField(controller: _note, maxLength: 200, maxLines: 3, decoration: InputDecoration(hintText: 'ملاحظة (اختياري)'.tr)),
                 ]),
               ),
         bottomNavigationBar: _Bottom('أرسل الطلب', _busy, _send),
@@ -1302,7 +1303,7 @@ class _LinesMineScreenState extends State<LinesMineScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('خطوطي')),
+        appBar: AppBar(title: Text('خطوطي'.tr)),
         body: _loading
             ? const Center(child: CircularProgressIndicator())
             : RefreshIndicator(
@@ -1314,16 +1315,16 @@ class _LinesMineScreenState extends State<LinesMineScreen> {
                       child: Padding(
                         padding: const EdgeInsets.all(12),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          const Text('🔔 كابتن يطلب رقمك لإعلانك', style: TextStyle(fontWeight: FontWeight.w800)),
+                          Text('🔔 كابتن يطلب رقمك لإعلانك'.tr, style: TextStyle(fontWeight: FontWeight.w800)),
                           Row(children: [
-                            FilledButton(onPressed: () => _do('ln_answer', {'p_req': r['id'], 'p_yes': true}, 'تم، يكدر يشوف رقمك'), child: const Text('أوافق')),
+                            FilledButton(onPressed: () => _do('ln_answer', {'p_req': r['id'], 'p_yes': true}, 'تم، يكدر يشوف رقمك'), child: Text('أوافق'.tr)),
                             const SizedBox(width: 8),
-                            OutlinedButton(onPressed: () => _do('ln_answer', {'p_req': r['id'], 'p_yes': false}, 'تم الرفض'), child: const Text('ارفض')),
+                            OutlinedButton(onPressed: () => _do('ln_answer', {'p_req': r['id'], 'p_yes': false}, 'تم الرفض'), child: Text('ارفض'.tr)),
                           ]),
                         ]),
                       ),
                     ),
-                  if (_mine.isEmpty) const Padding(padding: EdgeInsets.all(40), child: Center(child: Text('ما نشرت أي خط بعد'))),
+                  if (_mine.isEmpty) Padding(padding: EdgeInsets.all(40), child: Center(child: Text('ما نشرت أي خط بعد'.tr))),
                   for (final p in _mine)
                     Card(
                       child: Padding(
@@ -1336,8 +1337,8 @@ class _LinesMineScreenState extends State<LinesMineScreen> {
                                   ? ((p['ex'] as num? ?? 0) > DateTime.now().millisecondsSinceEpoch ? '✅ منشور' : '⏳ منتهي، جدّده')
                                   : '⏳ بانتظار الموافقة'),
                           Row(children: [
-                            TextButton(onPressed: () => _do('ln_renew', {'p_id': p['id']}, 'تم التجديد 10 أيام'), child: const Text('تجديد')),
-                            TextButton(onPressed: () => _do('ln_del', {'p_id': p['id']}, 'تم الحذف'), child: const Text('حذف')),
+                            TextButton(onPressed: () => _do('ln_renew', {'p_id': p['id']}, 'تم التجديد 10 أيام'), child: Text('تجديد'.tr)),
+                            TextButton(onPressed: () => _do('ln_del', {'p_id': p['id']}, 'تم الحذف'), child: Text('حذف'.tr)),
                           ]),
                         ]),
                       ),
@@ -1404,7 +1405,7 @@ class _RpcChatScreenState extends State<RpcChatScreen> {
         body: Column(children: [
           Expanded(
             child: _l.isEmpty
-                ? const Center(child: Text('ابدأ المحادثة'))
+                ? Center(child: Text('ابدأ المحادثة'.tr))
                 : ListView(reverse: true, padding: const EdgeInsets.all(12), children: [
                     for (final m in _l.reversed)
                       Align(
@@ -1423,7 +1424,7 @@ class _RpcChatScreenState extends State<RpcChatScreen> {
             child: Padding(
               padding: const EdgeInsets.all(8),
               child: Row(children: [
-                Expanded(child: TextField(controller: _c, minLines: 1, maxLines: 4, decoration: const InputDecoration(hintText: 'اكتب رسالة'))),
+                Expanded(child: TextField(controller: _c, minLines: 1, maxLines: 4, decoration: InputDecoration(hintText: 'اكتب رسالة'.tr))),
                 IconButton.filled(onPressed: _busy ? null : _send, icon: const Icon(Icons.send)),
               ]),
             ),
@@ -1568,7 +1569,7 @@ class _TechJoinScreenState extends State<TechJoinScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('سجّل كفني')),
+        appBar: AppBar(title: Text('سجّل كفني'.tr)),
         body: _loading
             ? const Center(child: CircularProgressIndicator())
             : AbsorbPointer(
@@ -1578,7 +1579,7 @@ class _TechJoinScreenState extends State<TechJoinScreen> {
                     Text('حالة طلبك: ${reviewState(_me)}', style: const TextStyle(fontWeight: FontWeight.w800)),
                     if ('${_me!['ok']}' == '1')
                       SwitchListTile(
-                        title: const Text('متاح لاستلام الطلبات'),
+                        title: Text('متاح لاستلام الطلبات'.tr),
                         value: '${_me!['on']}' == '1',
                         onChanged: (v) async {
                           final d = {..._me!, 'on': v ? 1 : 0};
@@ -1588,23 +1589,23 @@ class _TechJoinScreenState extends State<TechJoinScreen> {
                       ),
                     const Divider(),
                   ],
-                  TextField(controller: _n, decoration: const InputDecoration(labelText: 'اسمك الكامل')),
+                  TextField(controller: _n, decoration: InputDecoration(labelText: 'اسمك الكامل'.tr)),
                   const SizedBox(height: 10),
-                  const Text('تخصصك'),
+                  Text('تخصصك'.tr),
                   Wrap(spacing: 6, children: [
                     for (final e in kServices.entries)
                       FilterChip(label: Text(e.value), selected: _ks.contains(e.key), onSelected: (v) => setState(() => v ? _ks.add(e.key) : _ks.remove(e.key))),
                   ]),
                   if (_needVh) ...[
-                    const Text('سيارتك'),
+                    Text('سيارتك'.tr),
                     Wrap(spacing: 6, children: [
                       for (final e in kVehicles.entries)
                         FilterChip(label: Text(e.value), selected: _vh.contains(e.key), onSelected: (v) => setState(() => v ? _vh.add(e.key) : _vh.remove(e.key))),
                     ]),
                   ],
                   const SizedBox(height: 10),
-                  TextField(controller: _bio, maxLength: 300, maxLines: 3, decoration: const InputDecoration(hintText: 'نبذة عن شغلك (اختياري)')),
-                  TextField(controller: _rad, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'تشتغل لحد كم كيلومتر من موقعك؟')),
+                  TextField(controller: _bio, maxLength: 300, maxLines: 3, decoration: InputDecoration(hintText: 'نبذة عن شغلك (اختياري)'.tr)),
+                  TextField(controller: _rad, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'تشتغل لحد كم كيلومتر من موقعك؟'.tr)),
                   const SizedBox(height: 10),
                   OutlinedButton.icon(
                     onPressed: () async {
@@ -1627,7 +1628,7 @@ class _TechJoinScreenState extends State<TechJoinScreen> {
                     icon: const Icon(Icons.badge_outlined),
                     label: Text(_doc.isEmpty ? 'صوّر الهوية' : 'تم رفع الهوية ✓'),
                   ),
-                  const Text('صورة الهوية تشوفها الإدارة بس، للتحقق.', style: TextStyle(fontSize: 12)),
+                  Text('صورة الهوية تشوفها الإدارة بس، للتحقق.'.tr, style: TextStyle(fontSize: 12)),
                 ]),
               ),
         bottomNavigationBar: _Bottom(_me == null ? 'أرسل للمراجعة' : 'حفظ', _busy, _send),
@@ -1678,14 +1679,14 @@ class _ProviderJoinScreenState extends State<ProviderJoinScreen> {
       context: context,
       builder: (c) => StatefulBuilder(
         builder: (c, set) => AlertDialog(
-          title: const Text('منتج جديد'),
+          title: Text('منتج جديد'.tr),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
             DropdownButton<String>(value: k, items: [for (final e in kDlvKinds.entries) DropdownMenuItem(value: e.key, child: Text(e.value))], onChanged: (v) => set(() => k = v ?? k)),
-            TextField(controller: n, decoration: const InputDecoration(labelText: 'الاسم')),
-            TextField(controller: p, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'السعر بالدينار')),
-            TextField(controller: u, decoration: const InputDecoration(labelText: 'الوحدة', hintText: 'قنينة، لتر، كيلو')),
+            TextField(controller: n, decoration: InputDecoration(labelText: 'الاسم'.tr)),
+            TextField(controller: p, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'السعر بالدينار'.tr)),
+            TextField(controller: u, decoration: InputDecoration(labelText: 'الوحدة'.tr, hintText: 'قنينة، لتر، كيلو'.tr)),
           ]),
-          actions: [TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('إضافة'))],
+          actions: [TextButton(onPressed: () => Navigator.pop(c, true), child: Text('إضافة'.tr))],
         ),
       ),
     );
@@ -1734,7 +1735,7 @@ class _ProviderJoinScreenState extends State<ProviderJoinScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('سجّل كمزود توصيل')),
+        appBar: AppBar(title: Text('سجّل كمزود توصيل'.tr)),
         body: _loading
             ? const Center(child: CircularProgressIndicator())
             : AbsorbPointer(
@@ -1744,7 +1745,7 @@ class _ProviderJoinScreenState extends State<ProviderJoinScreen> {
                     Text('الحالة: ${reviewState(_me)}', style: const TextStyle(fontWeight: FontWeight.w800)),
                     if ('${_me!['ok']}' == '1')
                       SwitchListTile(
-                        title: const Text('مفتوح لاستلام الطلبات'),
+                        title: Text('مفتوح لاستلام الطلبات'.tr),
                         value: '${_me!['on']}' == '1',
                         onChanged: (v) async {
                           final d = {..._me!, 'on': v ? 1 : 0};
@@ -1752,14 +1753,14 @@ class _ProviderJoinScreenState extends State<ProviderJoinScreen> {
                           setState(() => _me = d);
                         },
                       ),
-                    const Text('تعديل الاسم أو المنتجات أو المناطق يرجّع الطلب للمراجعة.', style: TextStyle(fontSize: 12)),
+                    Text('تعديل الاسم أو المنتجات أو المناطق يرجّع الطلب للمراجعة.'.tr, style: TextStyle(fontSize: 12)),
                     const Divider(),
                   ],
-                  TextField(controller: _n, decoration: const InputDecoration(labelText: 'اسم المحل أو اسمك')),
+                  TextField(controller: _n, decoration: InputDecoration(labelText: 'اسم المحل أو اسمك'.tr)),
                   const SizedBox(height: 10),
                   Row(children: [
-                    const Expanded(child: Text('المنتجات والأسعار', style: TextStyle(fontWeight: FontWeight.w800))),
-                    TextButton.icon(onPressed: _addItem, icon: const Icon(Icons.add), label: const Text('أضف')),
+                    Expanded(child: Text('المنتجات والأسعار'.tr, style: TextStyle(fontWeight: FontWeight.w800))),
+                    TextButton.icon(onPressed: _addItem, icon: const Icon(Icons.add), label: Text('أضف'.tr)),
                   ]),
                   for (var i = 0; i < _pr.length; i++)
                     ListTile(
@@ -1774,7 +1775,7 @@ class _ProviderJoinScreenState extends State<ProviderJoinScreen> {
                     for (final a in kAreas)
                       FilterChip(label: Text(a[0] as String), selected: _ar.contains(a[0]), onSelected: (v) => setState(() => v ? _ar.add(a[0] as String) : _ar.remove(a[0]))),
                   ]),
-                  SwitchListTile(title: const Text('أشتغل 24 ساعة'), value: _h24, onChanged: (v) => setState(() => _h24 = v), contentPadding: EdgeInsets.zero),
+                  SwitchListTile(title: Text('أشتغل 24 ساعة'.tr), value: _h24, onChanged: (v) => setState(() => _h24 = v), contentPadding: EdgeInsets.zero),
                   if (!_h24)
                     Row(children: [
                       Expanded(
@@ -1798,9 +1799,9 @@ class _ProviderJoinScreenState extends State<ProviderJoinScreen> {
                       ),
                     ]),
                   const SizedBox(height: 10),
-                  TextField(controller: _fee, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'رسوم التوصيل بالدينار (0 = مجاني)')),
+                  TextField(controller: _fee, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'رسوم التوصيل بالدينار (0 = مجاني)'.tr)),
                   const SizedBox(height: 10),
-                  TextField(controller: _wa, keyboardType: TextInputType.phone, textDirection: TextDirection.ltr, decoration: const InputDecoration(labelText: 'رقم الواتساب (اختياري)')),
+                  TextField(controller: _wa, keyboardType: TextInputType.phone, textDirection: TextDirection.ltr, decoration: InputDecoration(labelText: 'رقم الواتساب (اختياري)'.tr)),
                 ]),
               ),
         bottomNavigationBar: _Bottom(_me == null ? 'أرسل للمراجعة' : 'حفظ', _busy, _send),
@@ -1865,7 +1866,7 @@ class _PlaceAddScreenState extends State<PlaceAddScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('أضف مكانك')),
+        appBar: AppBar(title: Text('أضف مكانك'.tr)),
         body: AbsorbPointer(
           absorbing: _busy,
           child: ListView(padding: const EdgeInsets.all(16), children: [
@@ -1884,14 +1885,14 @@ class _PlaceAddScreenState extends State<PlaceAddScreen> {
             if (_mine.isNotEmpty) const Divider(),
             PhotoStrip(_im, max: 3, onChanged: () => setState(() {})),
             const SizedBox(height: 10),
-            TextField(controller: _n, decoration: const InputDecoration(labelText: 'اسم المكان')),
+            TextField(controller: _n, decoration: InputDecoration(labelText: 'اسم المكان'.tr)),
             const SizedBox(height: 10),
             chips(kPlaceCats, _c, (v) => setState(() => _c = v)),
             const SizedBox(height: 10),
-            TextField(controller: _ph, keyboardType: TextInputType.phone, textDirection: TextDirection.ltr, decoration: const InputDecoration(labelText: 'رقم الهاتف')),
+            TextField(controller: _ph, keyboardType: TextInputType.phone, textDirection: TextDirection.ltr, decoration: InputDecoration(labelText: 'رقم الهاتف'.tr)),
             const SizedBox(height: 10),
-            TextField(controller: _wa, keyboardType: TextInputType.phone, textDirection: TextDirection.ltr, decoration: const InputDecoration(labelText: 'واتساب (اختياري)')),
-            CheckboxListTile(value: _dv, onChanged: (v) => setState(() => _dv = v ?? false), title: const Text('عدنا توصيل'), contentPadding: EdgeInsets.zero),
+            TextField(controller: _wa, keyboardType: TextInputType.phone, textDirection: TextDirection.ltr, decoration: InputDecoration(labelText: 'واتساب (اختياري)'.tr)),
+            CheckboxListTile(value: _dv, onChanged: (v) => setState(() => _dv = v ?? false), title: Text('عدنا توصيل'.tr), contentPadding: EdgeInsets.zero),
             OutlinedButton.icon(
               onPressed: () async {
                 final p = await pickPoint(context);

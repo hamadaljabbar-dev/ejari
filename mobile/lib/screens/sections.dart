@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/i18n.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -113,7 +114,7 @@ class SectionsScreen extends StatelessWidget {
       ('ريلز العقارات', Icons.slow_motion_video, () => push(const ReelsScreen())),
     ];
     return Scaffold(
-      appBar: AppBar(title: const Text('الأقسام', style: TextStyle(fontWeight: FontWeight.w800))),
+      appBar: AppBar(title: Text('الأقسام'.tr, style: TextStyle(fontWeight: FontWeight.w800))),
       body: GridView.count(
         crossAxisCount: 2,
         padding: const EdgeInsets.all(16),
@@ -180,7 +181,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
 
   void _add() {
     if (!Api.signedIn) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('سجّل دخولك من «حسابي» حتى تنشر')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('سجّل دخولك من «حسابي» حتى تنشر'.tr)));
       return;
     }
     final w = widget.kind == 'm'
@@ -209,7 +210,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
                 child: TextField(
                   textInputAction: TextInputAction.search,
-                  decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'ابحث'),
+                  decoration: InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'ابحث'.tr),
                   onSubmitted: (v) {
                     _q = v.trim();
                     _load();
@@ -225,7 +226,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
                       child: ChoiceChip(
-                        label: Text(e.value),
+                        label: Text(e.value.tr),
                         selected: _cat == e.key,
                         showCheckmark: false,
                         onSelected: (_) {
@@ -242,7 +243,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
             else if (_err != null && _l.isEmpty)
               SliverFillRemaining(child: Center(child: Text(_err!)))
             else if (_l.isEmpty)
-              const SliverFillRemaining(child: Center(child: Text('ماكو إعلانات هنا بعد')))
+              SliverFillRemaining(child: Center(child: Text('ماكو إعلانات هنا بعد'.tr)))
             else
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(12, 6, 12, 100),
@@ -296,7 +297,7 @@ class _ItemCard extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(color: Colors.blueGrey, borderRadius: BorderRadius.circular(12)),
-                    child: const Text('تم البيع', style: TextStyle(color: Colors.white, fontSize: 11)),
+                    child: Text('تم البيع'.tr, style: TextStyle(color: Colors.white, fontSize: 11)),
                   ),
                 ),
             ]),
@@ -323,7 +324,7 @@ class ItemDetail extends StatelessWidget {
 
   Future<void> _go(BuildContext context, Uri u) async {
     if (!await launchUrl(u, mode: LaunchMode.externalApplication) && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('ما تكدر تفتح هذا الرابط على هذا الجهاز')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('ما تكدر تفتح هذا الرابط على هذا الجهاز'.tr)));
     }
   }
 
@@ -338,14 +339,14 @@ class ItemDetail extends StatelessWidget {
         if (it.video.isNotEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-            child: OutlinedButton.icon(onPressed: () => _go(context, Uri.parse(it.video)), icon: const Icon(Icons.play_circle_outline), label: const Text('شوف الفيديو')),
+            child: OutlinedButton.icon(onPressed: () => _go(context, Uri.parse(it.video)), icon: const Icon(Icons.play_circle_outline), label: Text('شوف الفيديو'.tr)),
           ),
         Padding(
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             if (it.price.isNotEmpty) Text(it.price, style: th.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
-            if (it.negotiable) Text('قابل للتفاوض', style: TextStyle(color: th.hintColor)),
-            if (it.sold) const Text('تم البيع', style: TextStyle(color: Colors.blueGrey, fontWeight: FontWeight.w700)),
+            if (it.negotiable) Text('قابل للتفاوض'.tr, style: TextStyle(color: th.hintColor)),
+            if (it.sold) Text('تم البيع'.tr, style: TextStyle(color: Colors.blueGrey, fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
             Text(it.title, style: th.textTheme.titleLarge),
             const SizedBox(height: 12),
@@ -367,13 +368,13 @@ class ItemDetail extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                 child: Row(children: [
-                  Expanded(child: FilledButton.icon(icon: const Icon(Icons.call), label: const Text('اتصال'), onPressed: () => _go(context, Uri.parse('tel:${it.phone}')))),
+                  Expanded(child: FilledButton.icon(icon: const Icon(Icons.call), label: Text('اتصال'.tr), onPressed: () => _go(context, Uri.parse('tel:${it.phone}')))),
                   const SizedBox(width: 10),
                   Expanded(
                     child: FilledButton.icon(
                       style: FilledButton.styleFrom(backgroundColor: const Color(0xFF25D366), foregroundColor: Colors.white),
                       icon: const Icon(Icons.chat),
-                      label: const Text('واتساب'),
+                      label: Text('واتساب'.tr),
                       onPressed: () => _go(context, Uri.parse('https://wa.me/$intl?text=${Uri.encodeComponent('مرحبا، بخصوص إعلانك على أجرلي: ${it.title}')}')),
                     ),
                   ),
@@ -398,7 +399,7 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
   bool _neg = false, _busy = false;
   final List<XFile> _ph = [];
 
-  void _snack(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+  void _snack(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m.tr)));
 
   Future<void> _send() async {
     if (_t.text.trim().length < 3) return _snack('اكتب اسم الغرض');
@@ -427,7 +428,7 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('أضف للسوق')),
+        appBar: AppBar(title: Text('أضف للسوق'.tr)),
         body: AbsorbPointer(
           absorbing: _busy,
           child: ListView(padding: const EdgeInsets.all(16), children: [
@@ -452,34 +453,34 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
                   ),
               ]),
             ),
-            const Text('اضغط مطولاً على الصورة حتى تشيلها', style: TextStyle(fontSize: 12)),
+            Text('اضغط مطولاً على الصورة حتى تشيلها'.tr, style: TextStyle(fontSize: 12)),
             const SizedBox(height: 12),
-            TextField(controller: _t, decoration: const InputDecoration(labelText: 'شنو تبيع؟')),
+            TextField(controller: _t, decoration: InputDecoration(labelText: 'شنو تبيع؟'.tr)),
             const SizedBox(height: 12),
             Wrap(spacing: 8, runSpacing: 4, children: [
-              for (final e in kMarketCats.entries) ChoiceChip(label: Text(e.value), selected: _c == e.key, showCheckmark: false, onSelected: (_) => setState(() => _c = e.key)),
+              for (final e in kMarketCats.entries) ChoiceChip(label: Text(e.value.tr), selected: _c == e.key, showCheckmark: false, onSelected: (_) => setState(() => _c = e.key)),
             ]),
             const SizedBox(height: 12),
-            TextField(controller: _p, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'السعر (دينار)')),
-            CheckboxListTile(value: _neg, onChanged: (v) => setState(() => _neg = v ?? false), title: const Text('قابل للتفاوض'), contentPadding: EdgeInsets.zero),
+            TextField(controller: _p, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'السعر (دينار)'.tr)),
+            CheckboxListTile(value: _neg, onChanged: (v) => setState(() => _neg = v ?? false), title: Text('قابل للتفاوض'.tr), contentPadding: EdgeInsets.zero),
             Wrap(spacing: 8, children: [
-              for (final e in kMarketCond.entries) ChoiceChip(label: Text(e.value), selected: _cd == e.key, showCheckmark: false, onSelected: (_) => setState(() => _cd = e.key)),
+              for (final e in kMarketCond.entries) ChoiceChip(label: Text(e.value.tr), selected: _cd == e.key, showCheckmark: false, onSelected: (_) => setState(() => _cd = e.key)),
             ]),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               initialValue: _ar.isEmpty ? null : _ar,
-              decoration: const InputDecoration(labelText: 'المنطقة'),
+              decoration: InputDecoration(labelText: 'المنطقة'.tr),
               items: [for (final a in kAreas) DropdownMenuItem(value: a[0] as String, child: Text(a[0] as String))],
               onChanged: (v) => setState(() => _ar = v ?? ''),
             ),
             const SizedBox(height: 12),
-            TextField(controller: _d, maxLines: 4, decoration: const InputDecoration(hintText: 'تفاصيل (اختياري)')),
+            TextField(controller: _d, maxLines: 4, decoration: InputDecoration(hintText: 'تفاصيل (اختياري)'.tr)),
           ]),
         ),
         bottomNavigationBar: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: FilledButton(onPressed: _busy ? null : _send, child: _busy ? const CircularProgressIndicator() : const Text('نشر الإعلان')),
+            child: FilledButton(onPressed: _busy ? null : _send, child: _busy ? const CircularProgressIndicator() : Text('نشر الإعلان'.tr)),
           ),
         ),
       );

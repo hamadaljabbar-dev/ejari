@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../core/i18n.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:video_player/video_player.dart';
@@ -95,7 +96,7 @@ class _StoryRowState extends State<StoryRow> {
                 _bubble(
                   context,
                   child: const CircleAvatar(radius: 28, backgroundColor: kYellow, child: Icon(Icons.add, color: kBlack, size: 30)),
-                  label: 'أضف ستوري',
+                  label: 'أضف ستوري'.tr,
                   ring: false,
                   onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AddStoryScreen())),
                 ),
@@ -275,11 +276,11 @@ class _StoryViewerState extends State<StoryViewer> with SingleTickerProviderStat
                     )
                   else if (Api.signedIn)
                     IconButton(
-                      tooltip: 'إبلاغ',
+                      tooltip: 'إبلاغ'.tr,
                       icon: const Icon(Icons.flag_outlined, color: Colors.white),
                       onPressed: () async {
                         await sb.rpc('story_report', params: {'p_id': s.id}).catchError((_) => null);
-                        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('شكراً، وصل البلاغ')));
+                        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('شكراً، وصل البلاغ'.tr)));
                       },
                     ),
                   IconButton(icon: const Icon(Icons.close, color: Colors.white), onPressed: () => Navigator.of(context).pop()),
@@ -370,7 +371,7 @@ class _AddStoryScreenState extends State<AddStoryScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('أضف ستوري')),
+        appBar: AppBar(title: Text('أضف ستوري'.tr)),
         body: ListView(padding: const EdgeInsets.all(16), children: [
           AspectRatio(
             aspectRatio: 9 / 14,
@@ -379,7 +380,7 @@ class _AddStoryScreenState extends State<AddStoryScreen> {
               child: Container(
                 color: Colors.black,
                 child: _f == null
-                    ? const Center(child: Text('اختار صورة أو فيديو', style: TextStyle(color: Colors.white70)))
+                    ? Center(child: Text('اختار صورة أو فيديو'.tr, style: TextStyle(color: Colors.white70)))
                     : _video
                         ? (_v == null ? const SizedBox() : Center(child: AspectRatio(aspectRatio: _v!.value.aspectRatio, child: VideoPlayer(_v!))))
                         : FutureBuilder(future: _f!.readAsBytes(), builder: (_, s) => s.hasData ? Image.memory(s.data!, fit: BoxFit.contain) : const SizedBox()),
@@ -388,19 +389,19 @@ class _AddStoryScreenState extends State<AddStoryScreen> {
           ),
           const SizedBox(height: 12),
           Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
-            OutlinedButton.icon(onPressed: () => _pick(false, ImageSource.camera), icon: const Icon(Icons.photo_camera_outlined), label: const Text('صورة بالكاميرا')),
-            OutlinedButton.icon(onPressed: () => _pick(false, ImageSource.gallery), icon: const Icon(Icons.image_outlined), label: const Text('صورة من المعرض')),
-            OutlinedButton.icon(onPressed: () => _pick(true, ImageSource.camera), icon: const Icon(Icons.videocam_outlined), label: const Text('صوّر فيديو')),
-            OutlinedButton.icon(onPressed: () => _pick(true, ImageSource.gallery), icon: const Icon(Icons.video_library_outlined), label: const Text('فيديو من المعرض')),
+            OutlinedButton.icon(onPressed: () => _pick(false, ImageSource.camera), icon: const Icon(Icons.photo_camera_outlined), label: Text('صورة بالكاميرا'.tr)),
+            OutlinedButton.icon(onPressed: () => _pick(false, ImageSource.gallery), icon: const Icon(Icons.image_outlined), label: Text('صورة من المعرض'.tr)),
+            OutlinedButton.icon(onPressed: () => _pick(true, ImageSource.camera), icon: const Icon(Icons.videocam_outlined), label: Text('صوّر فيديو'.tr)),
+            OutlinedButton.icon(onPressed: () => _pick(true, ImageSource.gallery), icon: const Icon(Icons.video_library_outlined), label: Text('فيديو من المعرض'.tr)),
           ]),
           const SizedBox(height: 12),
-          TextField(controller: _cap, maxLength: 120, decoration: const InputDecoration(hintText: 'اكتب كلام على الستوري (اختياري)')),
-          const Text('الستوري يختفي بعد 24 ساعة. لحد 3 ستوريات باليوم.', style: TextStyle(fontSize: 12)),
+          TextField(controller: _cap, maxLength: 120, decoration: InputDecoration(hintText: 'اكتب كلام على الستوري (اختياري)'.tr)),
+          Text('الستوري يختفي بعد 24 ساعة. لحد 3 ستوريات باليوم.'.tr, style: TextStyle(fontSize: 12)),
         ]),
         bottomNavigationBar: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: FilledButton(onPressed: _f == null || _busy ? null : _send, child: _busy ? const CircularProgressIndicator() : const Text('انشر الستوري')),
+            child: FilledButton(onPressed: _f == null || _busy ? null : _send, child: _busy ? const CircularProgressIndicator() : Text('انشر الستوري'.tr)),
           ),
         ),
       );
@@ -453,10 +454,10 @@ class _ReelsScreenState extends State<ReelsScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.black,
-        appBar: AppBar(backgroundColor: Colors.transparent, foregroundColor: Colors.white, title: const Text('ريلز')),
+        appBar: AppBar(backgroundColor: Colors.transparent, foregroundColor: Colors.white, title: Text('ريلز'.tr)),
         extendBodyBehindAppBar: true,
         body: _l.isEmpty
-            ? const Center(child: Text('ماكو فيديوهات حالياً', style: TextStyle(color: Colors.white)))
+            ? Center(child: Text('ماكو فيديوهات حالياً'.tr, style: TextStyle(color: Colors.white)))
             : PageView.builder(
                 scrollDirection: Axis.vertical,
                 itemCount: _l.length,

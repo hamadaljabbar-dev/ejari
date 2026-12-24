@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/i18n.dart';
 
 import '../core/api.dart';
 
@@ -64,7 +65,7 @@ class _SignupScreenState extends State<SignupScreen> {
         appBar: AppBar(title: Text(widget.reset ? 'نسيت كلمة السر' : 'حساب جديد')),
         body: ListView(padding: const EdgeInsets.all(20), children: [
           if (!widget.reset) ...[
-            TextField(controller: _name, enabled: !_sent, decoration: const InputDecoration(labelText: 'اسمك', prefixIcon: Icon(Icons.person_outline))),
+            TextField(controller: _name, enabled: !_sent, decoration: InputDecoration(labelText: 'اسمك'.tr, prefixIcon: Icon(Icons.person_outline))),
             const SizedBox(height: 12),
           ],
           TextField(
@@ -72,7 +73,7 @@ class _SignupScreenState extends State<SignupScreen> {
             enabled: !_sent,
             keyboardType: TextInputType.phone,
             textDirection: TextDirection.ltr,
-            decoration: const InputDecoration(labelText: 'رقم الهاتف', hintText: '07XXXXXXXXX', prefixIcon: Icon(Icons.phone_outlined)),
+            decoration: InputDecoration(labelText: 'رقم الهاتف'.tr, hintText: '07XXXXXXXXX', prefixIcon: Icon(Icons.phone_outlined)),
           ),
           const SizedBox(height: 12),
           TextField(
@@ -81,17 +82,17 @@ class _SignupScreenState extends State<SignupScreen> {
             obscureText: _hide,
             decoration: InputDecoration(
               labelText: widget.reset ? 'كلمة السر الجديدة' : 'كلمة السر',
-              helperText: '8 أحرف على الأقل',
+              helperText: '8 أحرف على الأقل'.tr,
               prefixIcon: const Icon(Icons.lock_outline),
               suffixIcon: IconButton(icon: Icon(_hide ? Icons.visibility : Icons.visibility_off), onPressed: () => setState(() => _hide = !_hide)),
             ),
           ),
           if (_sent) ...[
             const SizedBox(height: 16),
-            const Text('دزّينا رمز تحقق لرقمك. اكتبه هنا:'),
+            Text('دزّينا رمز تحقق لرقمك. اكتبه هنا:'.tr),
             const SizedBox(height: 8),
-            TextField(controller: _code, keyboardType: TextInputType.number, textDirection: TextDirection.ltr, autofocus: true, decoration: const InputDecoration(labelText: 'رمز التحقق')),
-            TextButton(onPressed: _busy ? null : () => setState(() => _sent = false), child: const Text('تعديل الرقم أو إعادة الإرسال')),
+            TextField(controller: _code, keyboardType: TextInputType.number, textDirection: TextDirection.ltr, autofocus: true, decoration: InputDecoration(labelText: 'رمز التحقق'.tr)),
+            TextButton(onPressed: _busy ? null : () => setState(() => _sent = false), child: Text('تعديل الرقم أو إعادة الإرسال'.tr)),
           ],
           if (_err != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_err!, style: const TextStyle(color: Colors.redAccent))),
           const SizedBox(height: 20),

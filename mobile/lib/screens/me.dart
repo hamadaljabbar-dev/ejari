@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/i18n.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -7,6 +8,7 @@ import '../core/favs.dart';
 import '../core/social.dart';
 import '../core/theme.dart';
 import 'home.dart';
+import 'lang.dart';
 import 'mine.dart';
 import 'sections.dart';
 import 'settings.dart';
@@ -51,7 +53,7 @@ Widget meRow(BuildContext context, IconData icon, Color c, String t, VoidCallbac
             child: Icon(icon, color: c, size: 22),
           ),
           const SizedBox(width: 14),
-          Expanded(child: Text(t, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: textColor))),
+          Expanded(child: Text(t.tr, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: textColor))),
           Icon(Icons.chevron_left, color: Theme.of(context).hintColor),
         ]),
       ),
@@ -87,7 +89,7 @@ class _LoginFormState extends State<LoginForm> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('تسجيل الدخول')),
+        appBar: AppBar(title: Text('تسجيل الدخول'.tr)),
         body: ListView(padding: const EdgeInsets.all(20), children: [
           Center(child: Image.asset('assets/icon.png', width: 96)),
           const SizedBox(height: 24),
@@ -95,7 +97,7 @@ class _LoginFormState extends State<LoginForm> {
             controller: _id,
             keyboardType: TextInputType.phone,
             textDirection: TextDirection.ltr,
-            decoration: const InputDecoration(labelText: 'رقم الموبايل', hintText: '07XXXXXXXXX', prefixIcon: Icon(Icons.phone_iphone)),
+            decoration: InputDecoration(labelText: 'رقم الموبايل'.tr, hintText: '07XXXXXXXXX', prefixIcon: Icon(Icons.phone_iphone)),
           ),
           const SizedBox(height: 12),
           TextField(
@@ -103,22 +105,22 @@ class _LoginFormState extends State<LoginForm> {
             obscureText: _hide,
             onSubmitted: (_) => _go(),
             decoration: InputDecoration(
-              labelText: 'كلمة السر',
+              labelText: 'كلمة السر'.tr,
               prefixIcon: const Icon(Icons.lock_outline),
               suffixIcon: IconButton(icon: Icon(_hide ? Icons.visibility : Icons.visibility_off), onPressed: () => setState(() => _hide = !_hide)),
             ),
           ),
           if (_err != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_err!, style: const TextStyle(color: Colors.redAccent))),
           const SizedBox(height: 20),
-          FilledButton(onPressed: _busy ? null : _go, child: _busy ? const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2.5)) : const Text('دخول')),
+          FilledButton(onPressed: _busy ? null : _go, child: _busy ? const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2.5)) : Text('دخول'.tr)),
           const SizedBox(height: 12),
           TextButton(
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SignupScreen())),
-            child: const Text('ما عندك حساب؟ سجّل هنا'),
+            child: Text('ما عندك حساب؟ سجّل هنا'.tr),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SignupScreen(reset: true))),
-            child: const Text('نسيت كلمة السر؟'),
+            child: Text('نسيت كلمة السر؟'.tr),
           ),
         ]),
       );
@@ -153,7 +155,7 @@ class _AccountState extends State<_Account> {
             title: Row(children: [
               ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.asset('assets/icon.png', width: 28, height: 28)),
               const SizedBox(width: 7),
-              Text('أجرلي', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: dark ? kYellow : const Color(0xFF7A6200))),
+              Text('أجرلي'.tr, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: dark ? kYellow : const Color(0xFF7A6200))),
             ]),
             actions: [
               if (on) IconButton(icon: const Icon(Icons.notifications_outlined), onPressed: () => push(const NotifsScreen())),
@@ -186,10 +188,10 @@ class _AccountState extends State<_Account> {
               meCard(
                 context,
                 Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Text('أنت تتصفح كضيف: تقدر تراسل المؤجرين بدون حساب، أما النشر فيحتاج حساب مؤجر',
+                  Text('أنت تتصفح كضيف: تقدر تراسل المؤجرين بدون حساب، أما النشر فيحتاج حساب مؤجر'.tr,
                       style: TextStyle(color: Theme.of(context).hintColor, fontSize: 15, height: 1.6)),
                   const SizedBox(height: 14),
-                  FilledButton(onPressed: login, child: const Text('تسجيل الدخول / إنشاء حساب مؤجر', style: TextStyle(fontSize: 18))),
+                  FilledButton(onPressed: login, child: Text('تسجيل الدخول / إنشاء حساب مؤجر'.tr, style: TextStyle(fontSize: 18))),
                 ]),
               ),
             if (on)
@@ -207,11 +209,12 @@ class _AccountState extends State<_Account> {
               context,
               Column(children: [
                 meRow(context, Icons.settings_outlined, const Color(0xFF7A6200), 'الإعدادات', () => needs(const SettingsScreen())),
+                meRow(context, Icons.translate, const Color(0xFF14858F), 'اللغة'.tr, () => push(const LangScreen(fromSettings: true))),
                 meRow(context, Icons.favorite_border, const Color(0xFF2266D6), 'المفضلة', () => push(const Scaffold(body: HomeScreen(favsOnly: true)))),
                 meRow(context, Icons.apps, const Color(0xFF14858F), 'كل الأقسام', () => push(const SectionsScreen())),
                 meRow(context, Icons.call_outlined, const Color(0xFF22B07D), 'اتصل بنا', () => needs(const ChatScreen(threadKey: 'support'))),
                 meRow(context, Icons.mode_comment_outlined, const Color(0xFF8A4FD3), 'اقتراحات وشكاوي', () => needs(const ChatScreen(threadKey: 'support'))),
-                meRow(context, Icons.info_outline, const Color(0xFFF2662B), 'حول أجرلي', () => push(const WebPage(path: 'about.html', title: 'حول أجرلي')),
+                meRow(context, Icons.info_outline, const Color(0xFFF2662B), 'حول أجرلي', () => push(WebPage(path: 'about.html', title: 'حول أجرلي'.tr)),
                     last: !on),
                 if (on)
                   meRow(context, Icons.logout, Colors.redAccent, 'تسجيل الخروج', () async {
@@ -222,7 +225,7 @@ class _AccountState extends State<_Account> {
               pad: EdgeInsets.zero,
             ),
             const SizedBox(height: 24),
-            Center(child: Text('© جميع الحقوق محفوظة لشركة أجرلي', style: TextStyle(color: Theme.of(context).hintColor))),
+            Center(child: Text('© جميع الحقوق محفوظة لشركة أجرلي'.tr, style: TextStyle(color: Theme.of(context).hintColor))),
           ]),
         );
       },

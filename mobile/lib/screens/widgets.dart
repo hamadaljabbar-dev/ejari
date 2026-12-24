@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import '../core/i18n.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -75,9 +76,9 @@ class PropCard extends StatelessWidget {
               Positioned(
                 top: 14,
                 right: 14,
-                child: pill(Text(p.typeLabel, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12)), bg: const Color(0xCC121212)),
+                child: pill(Text(p.typeLabel.tr, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12)), bg: const Color(0xCC121212)),
               ),
-              if (p.pinned) Positioned(top: 50, right: 14, child: pill(const Text('مميز', style: TextStyle(color: Color(0xFF121212), fontWeight: FontWeight.w700, fontSize: 11)), bg: kYellow)),
+              if (p.pinned) Positioned(top: 50, right: 14, child: pill(Text('مميز'.tr, style: TextStyle(color: Color(0xFF121212), fontWeight: FontWeight.w700, fontSize: 11)), bg: kYellow)),
               Positioned(
                 bottom: 12,
                 right: 12,
@@ -117,7 +118,7 @@ class PropCard extends StatelessWidget {
                     Row(mainAxisSize: MainAxisSize.min, children: [
                       const Icon(Icons.location_on_outlined, size: 14, color: kYellow),
                       const SizedBox(width: 3),
-                      Text(p.city, style: const TextStyle(color: kYellow, fontWeight: FontWeight.w700, fontSize: 13)),
+                      Text(p.city.tr, style: const TextStyle(color: kYellow, fontWeight: FontWeight.w700, fontSize: 13)),
                     ]),
                     bg: const Color(0xFF121212),
                   ),
@@ -132,7 +133,7 @@ class PropCard extends StatelessWidget {
               const SizedBox(height: 8),
               Wrap(spacing: 8, runSpacing: 6, children: [
                 if (p.publisher.isNotEmpty)
-                  pill(Text(p.publisher, style: const TextStyle(color: Color(0xFF2266D6), fontSize: 12, fontWeight: FontWeight.w700)),
+                  pill(Text(p.publisher.tr, style: const TextStyle(color: Color(0xFF2266D6), fontSize: 12, fontWeight: FontWeight.w700)),
                       bg: const Color(0x1A2266D6), border: const Color(0x552266D6)),
                 if (p.isRent && (p.water.isNotEmpty || p.power.isNotEmpty))
                   pill(Text('الماء والكهرباء: ${p.water.isNotEmpty ? p.water : p.power}', style: TextStyle(fontSize: 12, color: muted, fontWeight: FontWeight.w600)),
@@ -178,7 +179,7 @@ class _Btn extends StatelessWidget {
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Icon(icon, size: 18, color: fg),
                 const SizedBox(width: 6),
-                Text(label, style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 15)),
+                Text(label.tr, style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 15)),
               ]),
             ),
           ),
@@ -194,6 +195,6 @@ class _Meta extends StatelessWidget {
   Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
         Icon(icon, size: 16, color: Theme.of(context).hintColor),
         const SizedBox(width: 3),
-        Text(text, style: TextStyle(color: Theme.of(context).hintColor, fontSize: 13)),
+        Text(text.tr, style: TextStyle(color: Theme.of(context).hintColor, fontSize: 13)),
       ]);
 }

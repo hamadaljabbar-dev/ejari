@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import '../core/i18n.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../core/api.dart';
@@ -116,7 +117,7 @@ class _PostScreenState extends State<PostScreen> {
         context: context,
         builder: (c) => AlertDialog(
           content: Text('السعر $price دينار فقط. هل هذا صحيح؟\nإذا تقصد $price ألف اكتب ${price * 1000}'),
-          actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('أعدّل')), FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('صحيح'))],
+          actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: Text('أعدّل'.tr)), FilledButton(onPressed: () => Navigator.pop(c, true), child: Text('صحيح'.tr))],
         ),
       );
       if (ok != true) return;
@@ -181,7 +182,7 @@ class _PostScreenState extends State<PostScreen> {
         context: context,
         builder: (c) => AlertDialog(
           content: Text(_editing ? 'تم الحفظ' : 'تم إرسال الإعلان للمراجعة، يظهر بعد موافقة خدمة العملاء'),
-          actions: [FilledButton(onPressed: () => Navigator.pop(c), child: const Text('تمام'))],
+          actions: [FilledButton(onPressed: () => Navigator.pop(c), child: Text('تمام'.tr))],
         ),
       );
       if (mounted) Navigator.of(context).pop(true);
@@ -250,36 +251,36 @@ class _PostScreenState extends State<PostScreen> {
               TextFormField(
                 controller: _title,
                 maxLength: 80,
-                decoration: const InputDecoration(labelText: 'عنوان الإعلان', hintText: 'مثال: بيت 200 متر حي الواسطي'),
+                decoration: InputDecoration(labelText: 'عنوان الإعلان'.tr, hintText: 'مثال: بيت 200 متر حي الواسطي'.tr),
                 validator: (v) => (v ?? '').trim().isEmpty ? 'اكتب عنوان' : null,
               ),
               TextFormField(
                 controller: _price,
                 keyboardType: TextInputType.number,
-                decoration: InputDecoration(labelText: rent ? 'الإيجار الشهري (دينار)' : 'السعر (دينار)', hintText: 'مثال: 200000'),
+                decoration: InputDecoration(labelText: rent ? 'الإيجار الشهري (دينار)' : 'السعر (دينار)', hintText: 'مثال: 200000'.tr),
                 validator: (v) => (int.tryParse((v ?? '').trim()) ?? 0) > 0 ? null : 'اكتب السعر بالأرقام',
                 onChanged: (_) => setState(() {}),
               ),
               if ((int.tryParse(_price.text) ?? 0) > 0)
                 Padding(padding: const EdgeInsets.only(top: 4, right: 4), child: Text(money(int.parse(_price.text)), style: TextStyle(color: Theme.of(context).hintColor))),
-              CheckboxListTile(value: _neg, onChanged: (v) => setState(() => _neg = v ?? false), title: const Text('قابل للتفاوض'), contentPadding: EdgeInsets.zero),
-              TextFormField(controller: _size, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'المساحة م² (اختياري)')),
+              CheckboxListTile(value: _neg, onChanged: (v) => setState(() => _neg = v ?? false), title: Text('قابل للتفاوض'.tr), contentPadding: EdgeInsets.zero),
+              TextFormField(controller: _size, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'المساحة م² (اختياري)'.tr)),
               if (!noRooms) ...[
                 const SizedBox(height: 8),
                 _counter('الغرف', _rooms, (v) => _rooms = v),
                 _counter('الحمامات', _baths, (v) => _baths = v),
                 const SizedBox(height: 4),
-                const Text('الطابق'),
+                Text('الطابق'.tr),
                 const SizedBox(height: 6),
                 _chips(const {'': 'غير محدد', ...kFloor}, _floor, (v) => _floor = v),
               ],
               if (rent) ...[
                 _sec('الخدمات'),
-                const Text('الماء'),
+                Text('الماء'.tr),
                 const SizedBox(height: 6),
                 _chips(const {'': 'غير محدد', ...kUtil}, _water, (v) => _water = v),
                 const SizedBox(height: 8),
-                const Text('الكهرباء'),
+                Text('الكهرباء'.tr),
                 const SizedBox(height: 6),
                 _chips(const {'': 'غير محدد', ...kUtil}, _power, (v) => _power = v),
               ] else ...[
@@ -289,7 +290,7 @@ class _PostScreenState extends State<PostScreen> {
               _sec('الموقع'),
               DropdownButtonFormField<String>(
                 initialValue: _gov,
-                decoration: const InputDecoration(labelText: 'المحافظة'),
+                decoration: InputDecoration(labelText: 'المحافظة'.tr),
                 items: [for (final g in kGovs.keys) DropdownMenuItem(value: g, child: Text(g))],
                 onChanged: (v) => setState(() {
                   _gov = v ?? _gov;
@@ -300,7 +301,7 @@ class _PostScreenState extends State<PostScreen> {
               if (_gov == 'كركوك')
                 DropdownButtonFormField<String>(
                   initialValue: _area.isEmpty ? null : _area,
-                  decoration: const InputDecoration(labelText: 'المنطقة'),
+                  decoration: InputDecoration(labelText: 'المنطقة'.tr),
                   items: [for (final a in kAreas) DropdownMenuItem(value: a[0] as String, child: Text(a[0] as String))],
                   validator: (v) => (v ?? '').isEmpty ? 'اختار المنطقة' : null,
                   onChanged: (v) => setState(() {
@@ -313,7 +314,7 @@ class _PostScreenState extends State<PostScreen> {
                   }),
                 )
               else
-                TextFormField(controller: _city, decoration: const InputDecoration(labelText: 'المنطقة / الحي'), validator: (v) => (v ?? '').trim().isEmpty ? 'اكتب المنطقة' : null),
+                TextFormField(controller: _city, decoration: InputDecoration(labelText: 'المنطقة / الحي'.tr), validator: (v) => (v ?? '').trim().isEmpty ? 'اكتب المنطقة' : null),
               const SizedBox(height: 8),
               OutlinedButton.icon(
                 onPressed: _locate,
@@ -321,17 +322,17 @@ class _PostScreenState extends State<PostScreen> {
                 label: Text(_lat == null ? 'حدد موقع العقار على الخريطة' : 'الموقع: ${_lat!.toStringAsFixed(4)}, ${_lng!.toStringAsFixed(4)} · حدّث'),
               ),
               _sec('التفاصيل'),
-              TextFormField(controller: _desc, maxLines: 5, maxLength: 1500, decoration: const InputDecoration(hintText: 'اكتب تفاصيل العقار')),
+              TextFormField(controller: _desc, maxLines: 5, maxLength: 1500, decoration: InputDecoration(hintText: 'اكتب تفاصيل العقار'.tr)),
               _sec('التواصل'),
               TextFormField(
                 controller: _phone,
                 keyboardType: TextInputType.phone,
                 textDirection: TextDirection.ltr,
-                decoration: const InputDecoration(labelText: 'رقم التواصل', hintText: '07XXXXXXXXX'),
+                decoration: InputDecoration(labelText: 'رقم التواصل'.tr, hintText: '07XXXXXXXXX'),
                 validator: (v) => RegExp(r'^07\d{9}$').hasMatch((v ?? '').trim()) ? null : 'رقم عراقي غير صالح',
               ),
               const SizedBox(height: 10),
-              const Text('صفتك'),
+              Text('صفتك'.tr),
               const SizedBox(height: 6),
               _chips(kPublisher, _pub, (v) => _pub = v),
               if (_editing) ...[
@@ -382,7 +383,7 @@ class _PostScreenState extends State<PostScreen> {
             child: Stack(fit: StackFit.expand, children: [
               m.url != null ? Img(m.url!) : Image.file(File(m.file!.path), fit: BoxFit.cover, cacheWidth: 240),
               Positioned(top: 2, left: 2, child: IconButton.filled(iconSize: 16, style: IconButton.styleFrom(backgroundColor: Colors.black54, minimumSize: const Size(28, 28)), onPressed: remove, icon: const Icon(Icons.close))),
-              if (first) Positioned(bottom: 0, left: 0, right: 0, child: Container(color: Colors.black54, padding: const EdgeInsets.all(2), child: const Text('الرئيسية', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 11)))),
+              if (first) Positioned(bottom: 0, left: 0, right: 0, child: Container(color: Colors.black54, padding: const EdgeInsets.all(2), child: Text('الرئيسية'.tr, textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 11)))),
             ]),
           ),
         ),

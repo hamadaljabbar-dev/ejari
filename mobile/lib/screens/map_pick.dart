@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/i18n.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -34,7 +35,7 @@ class _MapPickScreenState extends State<MapPickScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('حدد الموقع')),
+        appBar: AppBar(title: Text('حدد الموقع'.tr)),
         body: Stack(alignment: Alignment.center, children: [
           FlutterMap(
             mapController: _map,
@@ -54,7 +55,7 @@ class _MapPickScreenState extends State<MapPickScreen> {
             child: FilledButton(
               style: FilledButton.styleFrom(backgroundColor: kYellow, foregroundColor: kBlack),
               onPressed: () => Navigator.of(context).pop((double.parse(_c.latitude.toStringAsFixed(5)), double.parse(_c.longitude.toStringAsFixed(5)))),
-              child: const Text('اعتمد هذا الموقع'),
+              child: Text('اعتمد هذا الموقع'.tr),
             ),
           ),
         ),

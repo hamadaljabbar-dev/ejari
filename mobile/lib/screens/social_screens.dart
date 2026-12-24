@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../core/i18n.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../core/api.dart';
@@ -61,7 +62,7 @@ class _InboxScreenState extends State<InboxScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('الرسائل')),
+        appBar: AppBar(title: Text('الرسائل'.tr)),
         body: ListenableBuilder(
           listenable: Social.instance,
           builder: (context, _) {
@@ -73,7 +74,7 @@ class _InboxScreenState extends State<InboxScreen> {
                   if (t.support)
                     ListTile(
                       leading: const CircleAvatar(backgroundColor: kYellow, child: Icon(Icons.support_agent, color: kBlack)),
-                      title: const Text('خدمة العملاء', style: TextStyle(fontWeight: FontWeight.w700)),
+                      title: Text('خدمة العملاء'.tr, style: TextStyle(fontWeight: FontWeight.w700)),
                       subtitle: Text(t.msgs.isEmpty ? 'راسلنا بأي وقت' : t.last.text, maxLines: 1, overflow: TextOverflow.ellipsis),
                       onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ChatScreen(threadKey: 'support'))),
                     )
@@ -136,7 +137,7 @@ class _ChatScreenState extends State<ChatScreen> {
       }
       _c.clear();
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر الإرسال، تأكد من الإنترنت')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر الإرسال، تأكد من الإنترنت'.tr)));
     }
     if (mounted) setState(() => _sending = false);
   }
@@ -159,7 +160,7 @@ class _ChatScreenState extends State<ChatScreen> {
         return Scaffold(
           appBar: AppBar(
             title: _support
-                ? const Text('خدمة العملاء')
+                ? Text('خدمة العملاء'.tr)
                 : InkWell(
                     onTap: other.isEmpty ? null : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ProfileScreen(phone: other))),
                     child: Row(children: [Avatar(s.photoOf(other), r: 17), const SizedBox(width: 8), Expanded(child: Text(s.nameOf(other), overflow: TextOverflow.ellipsis))]),
@@ -219,7 +220,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       maxLines: 4,
                       textInputAction: TextInputAction.send,
                       onSubmitted: (_) => _send(),
-                      decoration: const InputDecoration(hintText: 'اكتب رسالة', isDense: true),
+                      decoration: InputDecoration(hintText: 'اكتب رسالة'.tr, isDense: true),
                     ),
                   ),
                   const SizedBox(width: 6),
@@ -296,7 +297,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               const SizedBox(height: 16),
               for (final p in list) Padding(padding: const EdgeInsets.only(bottom: 14), child: PropCard(p)),
-              if (list.isEmpty) const Padding(padding: EdgeInsets.all(32), child: Center(child: Text('ماكو إعلانات حالياً'))),
+              if (list.isEmpty) Padding(padding: EdgeInsets.all(32), child: Center(child: Text('ماكو إعلانات حالياً'.tr))),
             ]),
           );
         },
@@ -356,21 +357,21 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('تعديل الملف')),
+        appBar: AppBar(title: Text('تعديل الملف'.tr)),
         body: ListView(padding: const EdgeInsets.all(20), children: [
           Center(child: Avatar(_photo, r: 48)),
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            TextButton.icon(onPressed: _busy ? null : () => _pick(ImageSource.camera), icon: const Icon(Icons.photo_camera_outlined), label: const Text('كاميرا')),
-            TextButton.icon(onPressed: _busy ? null : () => _pick(ImageSource.gallery), icon: const Icon(Icons.image_outlined), label: const Text('المعرض')),
-            if (_photo.isNotEmpty) TextButton(onPressed: () => setState(() => _photo = ''), child: const Text('حذف')),
+            TextButton.icon(onPressed: _busy ? null : () => _pick(ImageSource.camera), icon: const Icon(Icons.photo_camera_outlined), label: Text('كاميرا'.tr)),
+            TextButton.icon(onPressed: _busy ? null : () => _pick(ImageSource.gallery), icon: const Icon(Icons.image_outlined), label: Text('المعرض'.tr)),
+            if (_photo.isNotEmpty) TextButton(onPressed: () => setState(() => _photo = ''), child: Text('حذف'.tr)),
           ]),
           const SizedBox(height: 12),
-          TextField(controller: _name, decoration: const InputDecoration(labelText: 'الاسم')),
+          TextField(controller: _name, decoration: InputDecoration(labelText: 'الاسم'.tr)),
           const SizedBox(height: 12),
-          TextField(controller: _un, textDirection: TextDirection.ltr, decoration: const InputDecoration(labelText: 'اسم المستخدم', hintText: 'username')),
-          const Padding(padding: EdgeInsets.all(6), child: Text('اسم المستخدم يصير رابط صفحتك (3-20 حرف إنجليزي أو رقم)', style: TextStyle(fontSize: 12))),
+          TextField(controller: _un, textDirection: TextDirection.ltr, decoration: InputDecoration(labelText: 'اسم المستخدم'.tr, hintText: 'username')),
+          Padding(padding: EdgeInsets.all(6), child: Text('اسم المستخدم يصير رابط صفحتك (3-20 حرف إنجليزي أو رقم)'.tr, style: TextStyle(fontSize: 12))),
           const SizedBox(height: 16),
-          FilledButton(onPressed: _busy ? null : _save, child: _busy ? const CircularProgressIndicator() : const Text('حفظ')),
+          FilledButton(onPressed: _busy ? null : _save, child: _busy ? const CircularProgressIndicator() : Text('حفظ'.tr)),
         ]),
       );
 }
@@ -398,7 +399,7 @@ class _NotifsScreenState extends State<NotifsScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('الإشعارات')),
+        appBar: AppBar(title: Text('الإشعارات'.tr)),
         body: ListenableBuilder(
           listenable: Social.instance,
           builder: (context, _) {
@@ -407,7 +408,7 @@ class _NotifsScreenState extends State<NotifsScreen> {
             return RefreshIndicator(
               onRefresh: _load,
               child: l.isEmpty
-                  ? ListView(children: const [SizedBox(height: 160), Center(child: Text('ماكو إشعارات'))])
+                  ? ListView(children: [SizedBox(height: 160), Center(child: Text('ماكو إشعارات'.tr))])
                   : ListView.separated(
                       itemCount: l.length,
                       separatorBuilder: (_, __) => const Divider(height: 1),

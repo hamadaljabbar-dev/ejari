@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/i18n.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
@@ -23,7 +24,7 @@ class _DetailScreenState extends State<DetailScreen> {
 
   Future<void> _go(Uri u) async {
     if (!await launchUrl(u, mode: LaunchMode.externalApplication) && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('ما تكدر تفتح هذا الرابط على هذا الجهاز')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('ما تكدر تفتح هذا الرابط على هذا الجهاز'.tr)));
     }
   }
 
@@ -56,8 +57,8 @@ class _DetailScreenState extends State<DetailScreen> {
           const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(label, style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
-              Text(value, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+              Text(label.tr, style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
+              Text(value.tr, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
             ]),
           ),
         ]),
@@ -85,7 +86,7 @@ class _DetailScreenState extends State<DetailScreen> {
         title: Row(children: [
           ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.asset('assets/icon.png', width: 28, height: 28)),
           const SizedBox(width: 7),
-          Text('أجرلي', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: _dark ? kYellow : const Color(0xFF7A6200))),
+          Text('أجرلي'.tr, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: _dark ? kYellow : const Color(0xFF7A6200))),
         ]),
       ),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 120), children: [
@@ -127,7 +128,7 @@ class _DetailScreenState extends State<DetailScreen> {
             ),
           ),
           if (p.negotiable)
-            Padding(padding: const EdgeInsets.only(top: 8), child: Text('قابل للتفاوض', style: TextStyle(color: Theme.of(context).hintColor))),
+            Padding(padding: const EdgeInsets.only(top: 8), child: Text('قابل للتفاوض'.tr, style: TextStyle(color: Theme.of(context).hintColor))),
           const SizedBox(height: 14),
           Align(
             alignment: AlignmentDirectional.centerStart,
@@ -171,7 +172,7 @@ class _DetailScreenState extends State<DetailScreen> {
           ),
           if (p.desc.isNotEmpty) ...[
             const SizedBox(height: 16),
-            const Text('الوصف', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+            Text('الوصف'.tr, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
             const SizedBox(height: 6),
             SelectableText(p.desc, style: const TextStyle(fontSize: 15, height: 1.7)),
           ],
@@ -181,7 +182,7 @@ class _DetailScreenState extends State<DetailScreen> {
             Row(children: [
               Icon(Icons.location_on_outlined, color: _dark ? kYellow : const Color(0xFF7A6200)),
               const SizedBox(width: 6),
-              Text('الموقع', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: _dark ? kYellow : const Color(0xFF7A6200))),
+              Text('الموقع'.tr, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: _dark ? kYellow : const Color(0xFF7A6200))),
             ]),
             const SizedBox(height: 12),
             ClipRRect(
@@ -226,10 +227,10 @@ class _DetailScreenState extends State<DetailScreen> {
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(color: _dark ? const Color(0xFF2A2418) : const Color(0xFFF7EEDD), borderRadius: BorderRadius.circular(16)),
-          child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Icon(Icons.lock_outline, size: 18, color: Color(0xFFD9A100)),
             SizedBox(width: 8),
-            Expanded(child: Text('نصيحة أمان: عاين العقار بنفسك قبل أي دفع، وتأكد من السند وهوية المالك. إذا أحد طلب عربون قبل المعاينة بلّغنا.', style: TextStyle(fontSize: 13, height: 1.6))),
+            Expanded(child: Text('نصيحة أمان: عاين العقار بنفسك قبل أي دفع، وتأكد من السند وهوية المالك. إذا أحد طلب عربون قبل المعاينة بلّغنا.'.tr, style: TextStyle(fontSize: 13, height: 1.6))),
           ]),
         ),
       ]),
@@ -274,7 +275,7 @@ class _DetailScreenState extends State<DetailScreen> {
           onTap: onTap,
           child: SizedBox(
             height: 50,
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(i, size: 18), const SizedBox(width: 6), Text(t, style: const TextStyle(fontSize: 16))]),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(i, size: 18), const SizedBox(width: 6), Text(t.tr, style: const TextStyle(fontSize: 16))]),
           ),
         ),
       );
@@ -290,7 +291,7 @@ class _DetailScreenState extends State<DetailScreen> {
               height: 50,
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Icon(i, color: fg, size: 20),
-                if (t.isNotEmpty) ...[const SizedBox(width: 6), Text(t, style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 16))],
+                if (t.isNotEmpty) ...[const SizedBox(width: 6), Text(t.tr, style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 16))],
               ]),
             ),
           ),

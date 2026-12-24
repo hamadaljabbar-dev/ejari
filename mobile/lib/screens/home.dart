@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/i18n.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../core/api.dart';
@@ -99,8 +100,8 @@ class _HomeScreenState extends State<HomeScreen> {
       context: context,
       showDragHandle: true,
       builder: (c) => ListView(children: [
-        ListTile(title: const Text('كل المحافظات'), onTap: () => Navigator.pop(c, '')),
-        for (final g in kGovs.keys) ListTile(title: Text(g), selected: g == _gov, onTap: () => Navigator.pop(c, g)),
+        ListTile(title: Text('كل المحافظات'.tr), onTap: () => Navigator.pop(c, '')),
+        for (final g in kGovs.keys) ListTile(title: Text(g.tr), selected: g == _gov, onTap: () => Navigator.pop(c, g)),
       ]),
     );
     if (v != null) setState(() {
@@ -114,7 +115,7 @@ class _HomeScreenState extends State<HomeScreen> {
       context: context,
       showDragHandle: true,
       builder: (c) => ListView(children: [
-        ListTile(title: const Text('كل المناطق'), onTap: () => Navigator.pop(c, '')),
+        ListTile(title: Text('كل المناطق'.tr), onTap: () => Navigator.pop(c, '')),
         for (final a in kAreas) ListTile(title: Text(a[0] as String), selected: a[0] == _city, onTap: () => Navigator.pop(c, a[0] as String)),
       ]),
     );
@@ -144,7 +145,7 @@ class _HomeScreenState extends State<HomeScreen> {
               title: Row(children: [
                 ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.asset('assets/icon.png', width: 28, height: 28)),
                 const SizedBox(width: 7),
-                Text(widget.favsOnly ? 'المفضلة' : 'أجرلي',
+                Text((widget.favsOnly ? 'المفضلة' : 'أجرلي').tr,
                     style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: dark ? kYellow : const Color(0xFF7A6200))),
               ]),
               actions: [
@@ -161,7 +162,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
                   decoration: const BoxDecoration(color: kYellow, borderRadius: BorderRadius.vertical(bottom: Radius.circular(26))),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(name.isEmpty ? 'هلا بيك' : 'هلا $name', style: const TextStyle(fontSize: 13, color: Color(0xFF3A3200))),
+                    Text(name.isEmpty ? 'هلا بيك'.tr : '${'هلا'.tr} $name', style: const TextStyle(fontSize: 13, color: Color(0xFF3A3200))),
                     const SizedBox(height: 14),
                     Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 10, children: [
                       InkWell(
@@ -169,7 +170,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
                           const Icon(Icons.location_on_outlined, size: 18, color: Color(0xFF121212)),
                           const SizedBox(width: 5),
-                          Text(_gov.isEmpty ? 'كل المحافظات' : _gov,
+                          Text((_gov.isEmpty ? 'كل المحافظات' : _gov).tr,
                               style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 17, fontWeight: FontWeight.w700, color: const Color(0xFF121212))),
                           const Icon(Icons.keyboard_arrow_down, size: 18, color: Color(0xFF121212)),
                         ]),
@@ -197,8 +198,8 @@ class _HomeScreenState extends State<HomeScreen> {
                             Expanded(
                               child: TextField(
                                 style: const TextStyle(fontSize: 15, color: Color(0xFF121212)),
-                                decoration: const InputDecoration(
-                                  hintText: 'دوّر على منطقة أو نوع عقار',
+                                decoration: InputDecoration(
+                                  hintText: 'دوّر على منطقة أو نوع عقار'.tr,
                                   hintStyle: TextStyle(color: Color(0xFF8A8A8A)),
                                   filled: false,
                                   border: InputBorder.none,
@@ -248,7 +249,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               height: 44,
                               alignment: Alignment.center,
                               decoration: BoxDecoration(color: _purpose == m[0] ? const Color(0xFF121212) : Colors.transparent, borderRadius: BorderRadius.circular(12)),
-                              child: Text(m[1],
+                              child: Text(m[1].tr,
                                   style: GoogleFonts.notoKufiArabic(fontSize: 16, fontWeight: FontWeight.w800, color: _purpose == m[0] ? kYellow : muted)),
                             ),
                           ),
@@ -286,7 +287,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                   ],
-                  _heading(_type.isEmpty ? (_purpose == 'rent' ? 'عقارات للإيجار' : 'عقارات للبيع') : '${_plural[_type]} ${_purpose == 'rent' ? 'للإيجار' : 'للبيع'}',
+                  _heading(_type.isEmpty ? (_purpose == 'rent' ? 'عقارات للإيجار' : 'عقارات للبيع') : '${_plural[_type]!.tr} ${(_purpose == 'rent' ? 'للإيجار' : 'للبيع').tr}',
                       trailing: '${list.length}'),
                 ]),
               ),
@@ -320,7 +321,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _heading(String t, {String? trailing}) => Padding(
         padding: const EdgeInsets.fromLTRB(2, 28, 2, 12),
         child: Row(children: [
-          Expanded(child: Text(t, style: GoogleFonts.notoKufiArabic(fontSize: 19, fontWeight: FontWeight.w700))),
+          Expanded(child: Text(t.tr, style: GoogleFonts.notoKufiArabic(fontSize: 19, fontWeight: FontWeight.w700))),
           if (trailing != null) Text(trailing, style: TextStyle(color: Theme.of(context).hintColor, fontSize: 13)),
         ]),
       );
@@ -340,8 +341,8 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         child: Stack(children: [
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(_plural[t]!, style: GoogleFonts.notoKufiArabic(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white)),
-            Text(n == 0 ? 'كن أول من ينشر' : '$n إعلان', style: const TextStyle(fontSize: 13, color: Color(0xBFFFFFFF))),
+            Text(_plural[t]!.tr, style: GoogleFonts.notoKufiArabic(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white)),
+            Text(n == 0 ? 'كن أول من ينشر'.tr : '$n ${'إعلان'.tr}', style: const TextStyle(fontSize: 13, color: Color(0xBFFFFFFF))),
           ]),
           PositionedDirectional(
             end: -6,
@@ -375,8 +376,8 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Icon(_tileIcons[t], color: Colors.white, size: 22),
           ),
           const SizedBox(height: 4),
-          Text(_plural[t]!, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700)),
-          Text(n == 0 ? '+ أضف' : '$n', style: const TextStyle(color: Color(0xD9FFFFFF), fontSize: 11, fontWeight: FontWeight.w700)),
+          Text(_plural[t]!.tr, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700)),
+          Text(n == 0 ? '+ ${'أضف'.tr}' : '$n', style: const TextStyle(color: Color(0xD9FFFFFF), fontSize: 11, fontWeight: FontWeight.w700)),
         ]),
       ),
     );
@@ -403,7 +404,7 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 2, 4, 10),
-          child: Text('خدمات أجرلي', style: GoogleFonts.notoKufiArabic(fontSize: 17, fontWeight: FontWeight.w800, color: const Color(0xFF1D1D1D))),
+          child: Text('خدمات أجرلي'.tr, style: GoogleFonts.notoKufiArabic(fontSize: 17, fontWeight: FontWeight.w800, color: const Color(0xFF1D1D1D))),
         ),
         GridView.count(
           crossAxisCount: 3,
@@ -431,7 +432,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: Icon(it.$3, color: Colors.white, size: 18),
                     ),
                     const SizedBox(height: 8),
-                    Text(it.$1, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700)),
+                    Text(it.$1.tr, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700)),
                   ]),
                 ),
               ),
@@ -458,7 +459,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(8)),
-                    child: const Text('مميز', style: TextStyle(color: Color(0xFF121212), fontSize: 11, fontWeight: FontWeight.w700)),
+                    child: Text('مميز'.tr, style: TextStyle(color: Color(0xFF121212), fontSize: 11, fontWeight: FontWeight.w700)),
                   ),
                 ),
               ]),

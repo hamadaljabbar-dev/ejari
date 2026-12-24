@@ -4,6 +4,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
+import 'core/i18n.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
@@ -13,6 +14,7 @@ import 'core/favs.dart';
 import 'core/theme.dart';
 import 'screens/detail.dart';
 import 'screens/home.dart';
+import 'screens/lang.dart';
 import 'screens/stories.dart';
 import 'screens/me.dart';
 import 'screens/post.dart';
@@ -26,10 +28,11 @@ Future<void> main() async {
   final b = WidgetsFlutterBinding.ensureInitialized();
   FlutterNativeSplash.preserve(widgetsBinding: b);
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(statusBarColor: Colors.transparent));
-  await Future.wait([Api.init(), Favs.instance.load(), loadThemeMode()]);
+  await Future.wait([Api.init(), Favs.instance.load(), loadThemeMode(), L.init()]);
   if (Api.signedIn) Social.instance.loadMe().then((_) => Favs.instance.mergeAccount()).catchError((_) {});
   Api.onSignIn = () => Social.instance.loadMe().then((_) => Favs.instance.mergeAccount()).catchError((_) {});
   Social.instance.loadUsers().catchError((_) {});
+  home = () => const Root();
   runApp(const AjarliApp());
   FlutterNativeSplash.remove();
   _push();
@@ -39,19 +42,20 @@ Future<void> main() async {
 class AjarliApp extends StatelessWidget {
   const AjarliApp({super.key});
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder(
-      valueListenable: themeMode,
-      builder: (_, mode, __) => MaterialApp(
-        themeMode: mode,
-        title: 'أجرلي',
+  Widget build(BuildContext context) => ListenableBuilder(
+      listenable: Listenable.merge([themeMode, L.lang]),
+      builder: (_, __) => MaterialApp(
+        key: ValueKey(L.lang.value),
+        themeMode: themeMode.value,
+        title: 'أجرلي'.tr,
         navigatorKey: navKey,
         debugShowCheckedModeBanner: false,
         theme: appTheme(Brightness.light),
         darkTheme: appTheme(Brightness.dark),
-        locale: const Locale('ar'),
-        supportedLocales: const [Locale('ar')],
+        locale: Locale(L.lang.value == 'ku' ? 'ar' : L.lang.value),
+        supportedLocales: const [Locale('ar'), Locale('tr'), Locale('en')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        home: const Root(),
+        home: L.chosen ? const Root() : const LangScreen(),
       ));
 }
 
@@ -72,7 +76,7 @@ class _RootState extends State<Root> {
     if (i == 2) {
       if (!Api.signedIn) {
         setState(() => _tab = 3);
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('سجّل دخولك حتى تنشر إعلان')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('سجّل دخولك حتى تنشر إعلان'.tr)));
         return;
       }
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PostScreen()));
@@ -94,7 +98,7 @@ class _RootState extends State<Root> {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Icon(icon, size: add ? 30 : 26, color: add ? on : (sel ? on : off)),
             const SizedBox(height: 2),
-            Text(label, style: TextStyle(fontSize: 12, fontWeight: sel || add ? FontWeight.w700 : FontWeight.w500, color: add ? on : (sel ? on : off))),
+            Text(label.tr, style: TextStyle(fontSize: 12, fontWeight: sel || add ? FontWeight.w700 : FontWeight.w500, color: add ? on : (sel ? on : off))),
           ]),
         ),
       );
@@ -143,7 +147,7 @@ void openLink(Uri u) {
     }
   }
   final path = u.hasQuery ? '?${u.query}' : '';
-  nav.push(MaterialPageRoute(builder: (_) => WebPage(path: path, title: 'أجرلي')));
+  nav.push(MaterialPageRoute(builder: (_) => WebPage(path: path, title: 'أجرلي'.tr)));
 }
 
 Future<void> _links() async {
