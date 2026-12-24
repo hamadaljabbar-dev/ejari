@@ -56,6 +56,7 @@ dependencies:
   video_player: ^2.14.1
   flutter_map: ^8.4.0
   latlong2: ^0.10.1
+  google_fonts: ^9.0.0
 
 dev_dependencies:
   flutter_test:

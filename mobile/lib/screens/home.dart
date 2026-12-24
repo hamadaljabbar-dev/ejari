@@ -1,8 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../core/api.dart';
 import '../core/favs.dart';
 import '../core/models.dart';
+import '../core/places.dart';
+import '../core/social.dart';
+import '../core/theme.dart';
+import 'detail.dart';
+import 'more_sections.dart';
+import 'sections.dart';
+import 'settings.dart';
 import 'stories.dart';
 import 'widgets.dart';
 
@@ -35,9 +43,31 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
+// Colours and icons of the home tiles, copied from the site (HXC_, HXI_, C).
+const _tileColors = {
+  'house': [0xFFFF9A3C, 0xFFF2662B], 'apt': [0xFFB57BEA, 0xFF8A4FD3], 'annex': [0xFFF78FB3, 0xFFD94F8A], 'shop': [0xFF4FA3F7, 0xFF2266D6],
+  'store': [0xFF7C8DB5, 0xFF4A5878], 'farm': [0xFF4CC27A, 0xFF1E8E4E], 'land': [0xFFD9A15B, 0xFFA8652A], 'mall': [0xFF2EC4C4, 0xFF14858F],
+  'complex': [0xFF5BC0EB, 0xFF1F7FB8],
+};
+const _tileIcons = {
+  'annex': Icons.cottage_outlined, 'shop': Icons.storefront_outlined, 'store': Icons.warehouse_outlined, 'farm': Icons.grass,
+  'land': Icons.map_outlined, 'mall': Icons.local_mall_outlined, 'complex': Icons.apartment,
+};
+const _typesByPurpose = {
+  'rent': ['house', 'apt', 'annex', 'shop', 'store', 'farm', 'complex', 'mall'],
+  'sale': ['house', 'apt', 'land', 'farm', 'shop', 'store', 'complex', 'mall'],
+};
+const _plural = {
+  'apt': 'شقق', 'annex': 'مشتملات', 'house': 'بيوت', 'farm': 'مزارع', 'shop': 'محلات', 'store': 'مخازن', 'land': 'أراضي',
+  'mall': 'مجمعات تجارية', 'complex': 'مجمعات سكنية',
+};
+
+LinearGradient grad(List<int> c) => LinearGradient(begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd, colors: [Color(c[0]), Color(c[1])]);
+
 class _HomeScreenState extends State<HomeScreen> {
-  String _purpose = ''; // '', rent, sale
+  String _purpose = 'rent';
   String _type = '';
+  String _gov = '';
   String _city = '';
   String _q = '';
 
@@ -48,88 +78,233 @@ class _HomeScreenState extends State<HomeScreen> {
     if (l.all.isEmpty && !l.loading) l.load();
   }
 
+  bool _place(Prop p) => (_gov.isEmpty || p.gov == _gov) && (_city.isEmpty || p.city == _city);
+
   List<Prop> _filtered(List<Prop> all) => all.where((p) {
         if (!p.visible) return false;
-        if (widget.favsOnly && !Favs.instance.has(p.id)) return false;
-        if (_purpose.isNotEmpty && p.purpose != _purpose) return false;
+        if (widget.favsOnly) return Favs.instance.has(p.id);
+        if (p.purpose != _purpose) return false;
         if (_type.isNotEmpty && p.type != _type) return false;
-        if (_city.isNotEmpty && p.city != _city) return false;
-        if (_q.isNotEmpty && !('${p.title} ${p.city} ${p.desc}').contains(_q)) return false;
+        if (!_place(p)) return false;
+        if (_q.isNotEmpty && !('${p.title} ${p.city} ${p.desc} ${kTypeNames[p.type] ?? ''}').contains(_q)) return false;
         return true;
       }).toList();
+
+  int _count(List<Prop> all, String t) => all.where((p) => p.visible && p.purpose == _purpose && p.type == t && _place(p)).length;
+
+  void _push(Widget w) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
+
+  Future<void> _pickGov() async {
+    final v = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (c) => ListView(children: [
+        ListTile(title: const Text('كل المحافظات'), onTap: () => Navigator.pop(c, '')),
+        for (final g in kGovs.keys) ListTile(title: Text(g), selected: g == _gov, onTap: () => Navigator.pop(c, g)),
+      ]),
+    );
+    if (v != null) setState(() {
+      _gov = v;
+      _city = '';
+    });
+  }
+
+  Future<void> _pickArea() async {
+    final v = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (c) => ListView(children: [
+        ListTile(title: const Text('كل المناطق'), onTap: () => Navigator.pop(c, '')),
+        for (final a in kAreas) ListTile(title: Text(a[0] as String), selected: a[0] == _city, onTap: () => Navigator.pop(c, a[0] as String)),
+      ]),
+    );
+    if (v != null) setState(() => _city = v);
+  }
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([Listings.instance, Favs.instance]),
+      listenable: Listenable.merge([Listings.instance, Favs.instance, Social.instance]),
       builder: (context, _) {
         final l = Listings.instance;
         final list = _filtered(l.all);
-        final cities = {for (final p in l.all) if (p.city.isNotEmpty) p.city}.toList()..sort();
+        final dark = Theme.of(context).brightness == Brightness.dark;
+        final card = dark ? const Color(0xFF1C1C1C) : Colors.white;
+        final muted = dark ? const Color(0xFF9DA7B8) : const Color(0xFF5C636E);
+        final pins = l.all.where((p) => p.visible && p.pinned && _place(p)).toList();
+        final name = '${Social.instance.me['name'] ?? ''}'.split(' ').first;
+        final types = _typesByPurpose[_purpose]!;
         return RefreshIndicator(
           onRefresh: l.load,
           child: CustomScrollView(slivers: [
             SliverAppBar(
-              floating: true,
-              snap: true,
+              pinned: true,
+              toolbarHeight: 52,
+              titleSpacing: 12,
               title: Row(children: [
-                Image.asset('assets/icon.png', width: 30, height: 30),
-                const SizedBox(width: 8),
-                Text(widget.favsOnly ? 'المفضلة' : 'أجرلي', style: const TextStyle(fontWeight: FontWeight.w800)),
+                ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.asset('assets/icon.png', width: 28, height: 28)),
+                const SizedBox(width: 7),
+                Text(widget.favsOnly ? 'المفضلة' : 'أجرلي',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: dark ? kYellow : const Color(0xFF7A6200))),
               ]),
               actions: [
-                if (!widget.favsOnly)
-                  IconButton(
-                    tooltip: 'ريلز',
-                    icon: const Icon(Icons.slow_motion_video),
-                    onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ReelsScreen())),
-                  ),
+                IconButton(
+                  onPressed: () => themeMode.value = dark ? ThemeMode.light : ThemeMode.dark,
+                  icon: Icon(dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined, size: 20),
+                ),
               ],
             ),
-            if (!widget.favsOnly) const SliverToBoxAdapter(child: StoryRow()),
-            if (!widget.favsOnly)
+            if (!widget.favsOnly) ...[
               SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                  child: TextField(
-                    decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'دوّر على منطقة أو نوع عقار'),
-                    onChanged: (v) => setState(() => _q = v.trim()),
+                child: Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 12),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+                  decoration: const BoxDecoration(color: kYellow, borderRadius: BorderRadius.vertical(bottom: Radius.circular(26))),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(name.isEmpty ? 'هلا بيك' : 'هلا $name', style: const TextStyle(fontSize: 13, color: Color(0xFF3A3200))),
+                    const SizedBox(height: 14),
+                    Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 10, children: [
+                      InkWell(
+                        onTap: _pickGov,
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          const Icon(Icons.location_on_outlined, size: 18, color: Color(0xFF121212)),
+                          const SizedBox(width: 5),
+                          Text(_gov.isEmpty ? 'كل المحافظات' : _gov,
+                              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 17, fontWeight: FontWeight.w700, color: const Color(0xFF121212))),
+                          const Icon(Icons.keyboard_arrow_down, size: 18, color: Color(0xFF121212)),
+                        ]),
+                      ),
+                      if (_gov == 'كركوك')
+                        InkWell(
+                          onTap: _pickArea,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(color: const Color(0x73FFFFFF), borderRadius: BorderRadius.circular(8)),
+                            child: Text('${_city.isEmpty ? 'كل المناطق' : _city} ⌄', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF121212))),
+                          ),
+                        ),
+                    ]),
+                    const SizedBox(height: 14),
+                    Row(children: [
+                      Expanded(
+                        child: Container(
+                          height: 52,
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+                          child: Row(children: [
+                            const Icon(Icons.search, color: Color(0xFF6B6B6B)),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: TextField(
+                                style: const TextStyle(fontSize: 15, color: Color(0xFF121212)),
+                                decoration: const InputDecoration(
+                                  hintText: 'دوّر على منطقة أو نوع عقار',
+                                  hintStyle: TextStyle(color: Color(0xFF8A8A8A)),
+                                  filled: false,
+                                  border: InputBorder.none,
+                                  isCollapsed: true,
+                                ),
+                                onChanged: (v) => setState(() => _q = v.trim()),
+                              ),
+                            ),
+                          ]),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      InkWell(
+                        onTap: () => setState(() {
+                          _type = '';
+                          _q = '';
+                        }),
+                        child: Container(
+                          width: 52,
+                          height: 52,
+                          decoration: BoxDecoration(color: const Color(0xFF121212), borderRadius: BorderRadius.circular(16)),
+                          child: const Icon(Icons.filter_list, color: kYellow),
+                        ),
+                      ),
+                    ]),
+                  ]),
+                ),
+              ),
+              const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.only(top: 12), child: StoryRow())),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                sliver: SliverList.list(children: [
+                  // rent / sale
+                  Container(
+                    padding: const EdgeInsets.all(5),
+                    decoration: BoxDecoration(color: card, borderRadius: BorderRadius.circular(16)),
+                    child: Row(children: [
+                      for (final m in const [['rent', 'للإيجار'], ['sale', 'للبيع']])
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () => setState(() {
+                              _purpose = m[0];
+                              _type = '';
+                            }),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              height: 44,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(color: _purpose == m[0] ? const Color(0xFF121212) : Colors.transparent, borderRadius: BorderRadius.circular(12)),
+                              child: Text(m[1],
+                                  style: GoogleFonts.notoKufiArabic(fontSize: 16, fontWeight: FontWeight.w800, color: _purpose == m[0] ? kYellow : muted)),
+                            ),
+                          ),
+                        ),
+                    ]),
                   ),
-                ),
-              ),
-            if (!widget.favsOnly)
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  height: 48,
-                  child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12), children: [
-                    for (final e in const [['', 'الكل'], ['rent', 'للإيجار'], ['sale', 'للبيع']])
-                      _chip(e[1], _purpose == e[0], () => setState(() => _purpose = e[0])),
-                    const VerticalDivider(width: 16, indent: 12, endIndent: 12),
-                    for (final e in kTypeNames.entries)
-                      _chip(e.value, _type == e.key, () => setState(() => _type = _type == e.key ? '' : e.key)),
+                  const SizedBox(height: 10),
+                  Row(children: [
+                    for (final t in types.take(2)) ...[
+                      Expanded(child: _bigTile(t, _count(l.all, t))),
+                      if (t == types.first) const SizedBox(width: 12),
+                    ],
                   ]),
-                ),
+                  const SizedBox(height: 10),
+                  GridView.count(
+                    crossAxisCount: 3,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    mainAxisSpacing: 10,
+                    crossAxisSpacing: 10,
+                    childAspectRatio: 1.2,
+                    padding: EdgeInsets.zero,
+                    children: [for (final t in types.skip(2)) _smallTile(t, _count(l.all, t))],
+                  ),
+                  _services(),
+                  if (pins.isNotEmpty) ...[
+                    _heading('إعلانات مميزة'),
+                    SizedBox(
+                      height: 196,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: pins.length,
+                        separatorBuilder: (_, __) => const SizedBox(width: 12),
+                        itemBuilder: (_, i) => _featured(pins[i], card, muted),
+                      ),
+                    ),
+                  ],
+                  _heading(_type.isEmpty ? (_purpose == 'rent' ? 'عقارات للإيجار' : 'عقارات للبيع') : '${_plural[_type]} ${_purpose == 'rent' ? 'للإيجار' : 'للبيع'}',
+                      trailing: '${list.length}'),
+                ]),
               ),
-            if (!widget.favsOnly && cities.isNotEmpty)
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  height: 48,
-                  child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12), children: [
-                    _chip('كل المناطق', _city.isEmpty, () => setState(() => _city = '')),
-                    for (final c in cities) _chip(c, _city == c, () => setState(() => _city = _city == c ? '' : c)),
-                  ]),
-                ),
-              ),
+            ],
             if (l.loading && l.all.isEmpty)
               const SliverFillRemaining(child: Center(child: CircularProgressIndicator()))
             else if (l.error != null && l.all.isEmpty)
               SliverFillRemaining(child: Center(child: Text(l.error!)))
             else if (list.isEmpty)
-              SliverFillRemaining(
-                  child: Center(child: Text(widget.favsOnly ? 'ما حفظت أي إعلان بعد. اضغط ♡ على أي إعلان' : 'ماكو إعلانات بهذا البحث')))
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.all(40),
+                  child: Center(child: Text(widget.favsOnly ? 'ما حفظت أي إعلان بعد. اضغط ♡ على أي إعلان' : 'ماكو إعلانات بهذا البحث')),
+                ),
+              )
             else
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 100),
                 sliver: SliverList.separated(
                   itemCount: list.length,
                   separatorBuilder: (_, __) => const SizedBox(height: 14),
@@ -142,8 +317,187 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _chip(String label, bool on, VoidCallback tap) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-        child: ChoiceChip(label: Text(label), selected: on, onSelected: (_) => tap(), showCheckmark: false),
+  Widget _heading(String t, {String? trailing}) => Padding(
+        padding: const EdgeInsets.fromLTRB(2, 28, 2, 12),
+        child: Row(children: [
+          Expanded(child: Text(t, style: GoogleFonts.notoKufiArabic(fontSize: 19, fontWeight: FontWeight.w700))),
+          if (trailing != null) Text(trailing, style: TextStyle(color: Theme.of(context).hintColor, fontSize: 13)),
+        ]),
       );
+
+  Widget _bigTile(String t, int n) {
+    final sel = _type == t;
+    return GestureDetector(
+      onTap: () => setState(() => _type = sel ? '' : t),
+      child: Container(
+        height: 128,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          gradient: grad(_tileColors[t]!),
+          borderRadius: BorderRadius.circular(16),
+          border: sel ? Border.all(color: Theme.of(context).colorScheme.onSurface, width: 3) : null,
+          boxShadow: const [BoxShadow(color: Color(0x1F000000), blurRadius: 14, offset: Offset(0, 6))],
+        ),
+        child: Stack(children: [
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(_plural[t]!, style: GoogleFonts.notoKufiArabic(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white)),
+            Text(n == 0 ? 'كن أول من ينشر' : '$n إعلان', style: const TextStyle(fontSize: 13, color: Color(0xBFFFFFFF))),
+          ]),
+          PositionedDirectional(
+            end: -6,
+            bottom: -12,
+            child: CustomPaint(
+              size: const Size(84, 70),
+              painter: _HousePainter(t == 'apt' ? const Color(0xFF3E1C70) : const Color(0xFF7A2E05), t == 'apt' ? kYellow : const Color(0xFFFFE3C2)),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  Widget _smallTile(String t, int n) {
+    final sel = _type == t;
+    return GestureDetector(
+      onTap: () => setState(() => _type = sel ? '' : t),
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: grad(_tileColors[t]!),
+          borderRadius: BorderRadius.circular(16),
+          border: sel ? Border.all(color: Theme.of(context).colorScheme.onSurface, width: 3) : null,
+          boxShadow: const [BoxShadow(color: Color(0x1F000000), blurRadius: 14, offset: Offset(0, 6))],
+        ),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(color: const Color(0x33FFFFFF), borderRadius: BorderRadius.circular(12)),
+            child: Icon(_tileIcons[t], color: Colors.white, size: 22),
+          ),
+          const SizedBox(height: 4),
+          Text(_plural[t]!, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700)),
+          Text(n == 0 ? '+ أضف' : '$n', style: const TextStyle(color: Color(0xD9FFFFFF), fontSize: 11, fontWeight: FontWeight.w700)),
+        ]),
+      ),
+    );
+  }
+
+  Widget _services() {
+    final items = <(String, List<int>, IconData, VoidCallback)>[
+      ('طلبات سكن', [0xFFFF6B6B, 0xFFD92D20], Icons.search, () => _push(const WantsScreen())),
+      ('سوق الجمعة', [0xFFB26BFF, 0xFF6A2FD6], Icons.shopping_bag_outlined, () => _push(const ItemsScreen(kind: 'm'))),
+      ('سيارتي', [0xFFFF8A3D, 0xFFD9480F], Icons.directions_car_outlined, () => _push(const ItemsScreen(kind: 'c'))),
+      ('وظّفني', [0xFF8B5CF6, 0xFF5B21B6], Icons.work_outline, () => _push(const ItemsScreen(kind: 'j'))),
+      ('صيانة ونقل', [0xFF2EC4C4, 0xFF14858F], Icons.build_outlined, () => _push(const ServicesScreen())),
+      ('منزلي', [0xFF22B07D, 0xFF0E7A55], Icons.home_outlined, () => _push(const SectionsScreen())),
+    ];
+    return Container(
+      margin: const EdgeInsets.only(top: 28),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(colors: [kYellow, Color(0xFFFFC933)]),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xFFC99700), width: 1.5),
+        boxShadow: const [BoxShadow(color: Color(0x40F5B800), blurRadius: 28, offset: Offset(0, 10))],
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 2, 4, 10),
+          child: Text('خدمات أجرلي', style: GoogleFonts.notoKufiArabic(fontSize: 17, fontWeight: FontWeight.w800, color: const Color(0xFF1D1D1D))),
+        ),
+        GridView.count(
+          crossAxisCount: 3,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 10,
+          crossAxisSpacing: 10,
+          childAspectRatio: 1.3,
+          padding: EdgeInsets.zero,
+          children: [
+            for (final it in items)
+              GestureDetector(
+                onTap: it.$4,
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: grad(it.$2),
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 14, offset: Offset(0, 6))],
+                  ),
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0x2EFFFFFF), border: Border.all(color: const Color(0x59FFFFFF), width: 1.5)),
+                      child: Icon(it.$3, color: Colors.white, size: 18),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(it.$1, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700)),
+                  ]),
+                ),
+              ),
+          ],
+        ),
+      ]),
+    );
+  }
+
+  Widget _featured(Prop p, Color card, Color muted) => GestureDetector(
+        onTap: () => _push(DetailScreen(p)),
+        child: Container(
+          width: 196,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(color: card, borderRadius: BorderRadius.circular(16)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            SizedBox(
+              height: 116,
+              child: Stack(fit: StackFit.expand, children: [
+                Container(color: const Color(0xFFD9D2BF), child: Img(p.thumb)),
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(8)),
+                    child: const Text('مميز', style: TextStyle(color: Color(0xFF121212), fontSize: 11, fontWeight: FontWeight.w700)),
+                  ),
+                ),
+              ]),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(money(p.price), style: GoogleFonts.notoKufiArabic(fontSize: 15, fontWeight: FontWeight.w800)),
+                Text('${kTypeNames[p.type] ?? ''} · ${p.city.isEmpty ? p.gov : p.city}',
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: muted)),
+              ]),
+            ),
+          ]),
+        ),
+      );
+}
+
+class _HousePainter extends CustomPainter {
+  final Color fg, wall;
+  _HousePainter(this.fg, this.wall);
+  @override
+  void paint(Canvas c, Size s) {
+    final k = s.width / 96;
+    c.scale(k, k);
+    c.drawRRect(RRect.fromLTRBR(14, 34, 76, 76, const Radius.circular(4)), Paint()..color = wall);
+    c.drawPath(
+      Path()
+        ..moveTo(6, 40)
+        ..lineTo(45, 8)
+        ..lineTo(84, 40),
+      Paint()
+        ..color = fg
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 6
+        ..strokeJoin = StrokeJoin.round,
+    );
+    c.drawRRect(RRect.fromLTRBR(38, 50, 54, 76, const Radius.circular(2)), Paint()..color = fg);
+  }
+
+  @override
+  bool shouldRepaint(_) => false;
 }

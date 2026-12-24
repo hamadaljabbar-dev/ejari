@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 const kYellow = Color(0xFFF5B800);
 const kBlack = Color(0xFF111111);
@@ -10,9 +11,22 @@ ThemeData appTheme(Brightness b) {
     onPrimary: kBlack,
     surface: dark ? const Color(0xFF121212) : const Color(0xFFF5F5F2),
   );
+  final base = ThemeData(useMaterial3: true, colorScheme: scheme, brightness: b);
+  // Same fonts as the site: IBM Plex Sans Arabic for text, Noto Kufi Arabic for headings.
+  final body = base.textTheme.apply(fontFamily: GoogleFonts.ibmPlexSansArabic().fontFamily);
+  final head = base.textTheme.apply(fontFamily: GoogleFonts.notoKufiArabic().fontFamily);
+  final text = body.copyWith(
+    displayLarge: head.displayLarge, displayMedium: head.displayMedium, displaySmall: head.displaySmall,
+    headlineLarge: head.headlineLarge, headlineMedium: head.headlineMedium, headlineSmall: head.headlineSmall,
+    titleLarge: head.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+  ).apply(bodyColor: dark ? const Color(0xFFF6F4EE) : const Color(0xFF121212), displayColor: dark ? const Color(0xFFF6F4EE) : const Color(0xFF121212));
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
+    textTheme: text,
+    fontFamily: GoogleFonts.ibmPlexSansArabic().fontFamily,
+    dividerColor: dark ? const Color(0xFF2C2C2C) : const Color(0xFFE4E2DA),
+    hintColor: dark ? const Color(0xFF9DA7B8) : const Color(0xFF5C636E),
     scaffoldBackgroundColor: scheme.surface,
     appBarTheme: AppBarTheme(
       backgroundColor: scheme.surface,
@@ -24,7 +38,10 @@ ThemeData appTheme(Brightness b) {
       color: dark ? const Color(0xFF1C1C1C) : Colors.white,
       elevation: 0,
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: dark ? const Color(0xFF2C2C2C) : const Color(0xFFE4E2DA)),
+      ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
@@ -32,7 +49,7 @@ ThemeData appTheme(Brightness b) {
         foregroundColor: kBlack,
         minimumSize: const Size.fromHeight(48),
         textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
     ),
     chipTheme: ChipThemeData(
@@ -41,6 +58,7 @@ ThemeData appTheme(Brightness b) {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
+      fillColor: dark ? const Color(0xFF1A1A1A) : const Color(0xFFF2F3F5),
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
     ),
   );

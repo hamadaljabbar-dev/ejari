@@ -4,7 +4,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/api.dart';
 import '../core/favs.dart';
 import '../core/social.dart';
+import 'home.dart';
 import 'mine.dart';
+import 'sections.dart';
 import 'settings.dart';
 import 'signup.dart';
 import 'social_screens.dart';
@@ -117,6 +119,12 @@ class _AccountState extends State<_Account> {
             const Divider(height: 1),
             ListTile(leading: const Icon(Icons.storefront_outlined), title: const Text('صفحتي'), onTap: () => push(ProfileScreen(phone: s.phone))),
             ListTile(leading: const Icon(Icons.list_alt), title: const Text('إعلاناتي'), onTap: () => push(const MineScreen())),
+            ListTile(
+              leading: const Icon(Icons.favorite_border),
+              title: const Text('المفضلة'),
+              onTap: () => push(const Scaffold(body: HomeScreen(favsOnly: true))),
+            ),
+            ListTile(leading: const Icon(Icons.apps), title: const Text('كل الأقسام'), onTap: () => push(const SectionsScreen())),
             ListTile(leading: const Icon(Icons.chat_bubble_outline), title: const Text('الرسائل'), onTap: () => push(const InboxScreen())),
             ListTile(leading: const Icon(Icons.notifications_outlined), title: const Text('الإشعارات'), onTap: () => push(const NotifsScreen())),
             ListTile(leading: const Icon(Icons.settings_outlined), title: const Text('الإعدادات'), onTap: () => push(const SettingsScreen())),

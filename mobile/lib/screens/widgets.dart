@@ -1,5 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/favs.dart';
 import '../core/models.dart';
@@ -47,37 +49,102 @@ class PropCard extends StatelessWidget {
   const PropCard(this.p, {super.key});
   @override
   Widget build(BuildContext context) {
-    final th = Theme.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final muted = dark ? const Color(0xFF9DA7B8) : const Color(0xFF5C636E);
+    final line = dark ? const Color(0xFF2C2C2C) : const Color(0xFFE4E2DA);
+    final wa = p.phone.replaceFirst(RegExp('^0'), '');
+    Widget pill(Widget child, {Color? bg, Color? border}) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999), border: border == null ? null : Border.all(color: border)),
+          child: child,
+        );
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailScreen(p))),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           AspectRatio(
-            aspectRatio: 16 / 10,
+            aspectRatio: 4 / 3,
             child: Stack(fit: StackFit.expand, children: [
               Hero(tag: 'p${p.id}', child: Img(p.thumb)),
-              Positioned(top: 8, left: 8, child: FavButton(p.id)),
+              Positioned(top: 12, left: 12, child: FavButton(p.id)),
               Positioned(
-                top: 10,
-                right: 10,
-                child: _Tag(p.typeLabel),
+                top: 14,
+                right: 14,
+                child: pill(Text(p.typeLabel, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12)), bg: const Color(0xCC121212)),
               ),
-              if (p.pinned) const Positioned(bottom: 10, right: 10, child: _Tag('مميز')),
+              if (p.pinned) Positioned(top: 50, right: 14, child: pill(const Text('مميز', style: TextStyle(color: Color(0xFF121212), fontWeight: FontWeight.w700, fontSize: 11)), bg: kYellow)),
+              Positioned(
+                bottom: 12,
+                right: 12,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(12), boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 10)]),
+                  child: Text.rich(TextSpan(children: [
+                    TextSpan(text: money(p.price), style: GoogleFonts.notoKufiArabic(fontSize: 16, fontWeight: FontWeight.w800, color: const Color(0xFF121212))),
+                    TextSpan(
+                      text: '${p.isRent ? ' / شهرياً' : ''}${p.negotiable ? ' · قابل للتفاوض' : ''}',
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF121212)),
+                    ),
+                  ])),
+                ),
+              ),
+              if (p.photos.length > 1)
+                Positioned(
+                  bottom: 14,
+                  left: 12,
+                  child: pill(
+                    Row(mainAxisSize: MainAxisSize.min, children: [
+                      Text('${p.photos.length}', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+                      const SizedBox(width: 3),
+                      const Icon(Icons.photo_camera_outlined, size: 13, color: Colors.white),
+                    ]),
+                    bg: const Color(0xB3121212),
+                  ),
+                ),
             ]),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(money(p.price) + (p.isRent ? ' / شهرياً' : ''),
-                  style: th.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-              const SizedBox(height: 4),
-              Text(p.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: th.textTheme.bodyLarge),
-              const SizedBox(height: 6),
-              Wrap(spacing: 12, runSpacing: 4, children: [
-                _Meta(Icons.place_outlined, p.city.isEmpty ? p.gov : p.city),
-                if (p.rooms.isNotEmpty && p.rooms != '0') _Meta(Icons.bed_outlined, '${p.rooms} غرف'),
-                if (p.size.isNotEmpty && p.size != '0') _Meta(Icons.square_foot, '${p.size} م²'),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(children: [
+                if (p.city.isNotEmpty)
+                  pill(
+                    Row(mainAxisSize: MainAxisSize.min, children: [
+                      const Icon(Icons.location_on_outlined, size: 14, color: kYellow),
+                      const SizedBox(width: 3),
+                      Text(p.city, style: const TextStyle(color: kYellow, fontWeight: FontWeight.w700, fontSize: 13)),
+                    ]),
+                    bg: const Color(0xFF121212),
+                  ),
+                const Spacer(),
+                if (p.size.isNotEmpty && p.size != '0') _Meta(Icons.straighten, '${p.size} م²'),
+                if (p.rooms.isNotEmpty && p.rooms != '0') ...[const SizedBox(width: 12), _Meta(Icons.bed_outlined, p.rooms)],
+                if (p.baths.isNotEmpty && p.baths != '0') ...[const SizedBox(width: 12), _Meta(Icons.bathtub_outlined, p.baths)],
+              ]),
+              const SizedBox(height: 8),
+              Text(p.title.isEmpty ? (kTypeNames[p.type] ?? '') : p.title,
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.notoKufiArabic(fontSize: 16, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, runSpacing: 6, children: [
+                if (p.publisher.isNotEmpty)
+                  pill(Text(p.publisher, style: const TextStyle(color: Color(0xFF2266D6), fontSize: 12, fontWeight: FontWeight.w700)),
+                      bg: const Color(0x1A2266D6), border: const Color(0x552266D6)),
+                if (p.isRent && (p.water.isNotEmpty || p.power.isNotEmpty))
+                  pill(Text('الماء والكهرباء: ${p.water.isNotEmpty ? p.water : p.power}', style: TextStyle(fontSize: 12, color: muted, fontWeight: FontWeight.w600)),
+                      border: line),
+              ]),
+              const SizedBox(height: 12),
+              Row(children: [
+                Expanded(
+                  child: _Btn('اتصال', Icons.call_outlined, const LinearGradient(colors: [kYellow, Color(0xFFE0B000)]), const Color(0xFF121212),
+                      () => launchUrl(Uri.parse('tel:${p.phone}'))),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _Btn('واتساب', Icons.chat, const LinearGradient(colors: [Color(0xFF25D366), Color(0xFF1EBE5A)]), Colors.white,
+                      () => launchUrl(Uri.parse('https://wa.me/964$wa'), mode: LaunchMode.externalApplication)),
+                ),
               ]),
             ]),
           ),
@@ -87,14 +154,31 @@ class PropCard extends StatelessWidget {
   }
 }
 
-class _Tag extends StatelessWidget {
-  final String text;
-  const _Tag(this.text);
+class _Btn extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final Gradient g;
+  final Color fg;
+  final VoidCallback onTap;
+  const _Btn(this.label, this.icon, this.g, this.fg, this.onTap);
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(20)),
-        child: Text(text, style: const TextStyle(color: kBlack, fontWeight: FontWeight.w700, fontSize: 12)),
+  Widget build(BuildContext context) => Material(
+        borderRadius: BorderRadius.circular(12),
+        clipBehavior: Clip.antiAlias,
+        child: Ink(
+          decoration: BoxDecoration(gradient: g),
+          child: InkWell(
+            onTap: onTap,
+            child: SizedBox(
+              height: 46,
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(icon, size: 18, color: fg),
+                const SizedBox(width: 6),
+                Text(label, style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 15)),
+              ]),
+            ),
+          ),
+        ),
       );
 }
 

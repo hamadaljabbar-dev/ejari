@@ -1,6 +1,8 @@
 import 'package:app_links/app_links.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -11,9 +13,9 @@ import 'core/favs.dart';
 import 'core/theme.dart';
 import 'screens/detail.dart';
 import 'screens/home.dart';
+import 'screens/stories.dart';
 import 'screens/me.dart';
 import 'screens/post.dart';
-import 'screens/sections.dart';
 import 'screens/settings.dart';
 import 'core/social.dart';
 import 'screens/web_page.dart';
@@ -60,37 +62,72 @@ class Root extends StatefulWidget {
 }
 
 class _RootState extends State<Root> {
-  int _tab = 0;
-  static const _pages = [HomeScreen(), SectionsScreen(), HomeScreen(favsOnly: true), MeScreen()];
+  int _tab = 0; // 0 home, 3 profile (reels and add open on top, like the site)
+
+  void _tap(int i) {
+    if (i == 1) {
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ReelsScreen()));
+      return;
+    }
+    if (i == 2) {
+      if (!Api.signedIn) {
+        setState(() => _tab = 3);
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('سجّل دخولك حتى تنشر إعلان')));
+        return;
+      }
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PostScreen()));
+      return;
+    }
+    setState(() => _tab = i);
+  }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        body: IndexedStack(index: _tab, children: _pages),
-        floatingActionButton: _tab == 1 ? null : FloatingActionButton.extended(
-          backgroundColor: kYellow,
-          foregroundColor: kBlack,
-          icon: const Icon(Icons.add),
-          label: const Text('أضف إعلان', style: TextStyle(fontWeight: FontWeight.w700)),
-          onPressed: () {
-            if (!Api.signedIn) {
-              setState(() => _tab = 3);
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('سجّل دخولك حتى تنشر إعلان')));
-              return;
-            }
-            Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PostScreen()));
-          },
-        ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _tab,
-          onDestinationSelected: (i) => setState(() => _tab = i),
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'الرئيسية'),
-            NavigationDestination(icon: Icon(Icons.apps_outlined), selectedIcon: Icon(Icons.apps), label: 'الأقسام'),
-            NavigationDestination(icon: Icon(Icons.favorite_border), selectedIcon: Icon(Icons.favorite), label: 'المفضلة'),
-            NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'حسابي'),
-          ],
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final on = dark ? kYellow : const Color(0xFF7A6200);
+    final off = dark ? const Color(0xFF9DA7B8) : const Color(0xFF5C636E);
+    Widget item(int i, IconData icon, String label, {bool add = false}) {
+      final sel = _tab == i;
+      return Expanded(
+        child: InkResponse(
+          onTap: () => _tap(i),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, size: add ? 30 : 26, color: add ? on : (sel ? on : off)),
+            const SizedBox(height: 2),
+            Text(label, style: TextStyle(fontSize: 12, fontWeight: sel || add ? FontWeight.w700 : FontWeight.w500, color: add ? on : (sel ? on : off))),
+          ]),
         ),
       );
+    }
+
+    return Scaffold(
+      extendBody: true,
+      body: IndexedStack(index: _tab == 3 ? 1 : 0, children: const [HomeScreen(), MeScreen()]),
+      bottomNavigationBar: ClipRect(
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+          child: Container(
+            decoration: BoxDecoration(
+              color: dark ? const Color(0xE6141414) : const Color(0xE6FFFFFF),
+              border: Border(top: BorderSide(color: dark ? const Color(0xFF2C2C2C) : const Color(0xFFE4E2DA))),
+            ),
+            child: SafeArea(
+              top: false,
+              child: SizedBox(
+                height: 64,
+                child: Row(children: [
+                  item(0, _tab == 0 ? Icons.home : Icons.home_outlined, 'الرئيسية'),
+                  item(1, Icons.smart_display_outlined, 'ريلز'),
+                  item(2, Icons.add_circle_outline, 'أضف', add: true),
+                  item(3, _tab == 3 ? Icons.person : Icons.person_outline, 'ملفي'),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Opens an ejari.site link: a listing natively, anything else in the web section.
