@@ -412,7 +412,7 @@ class LinesScreen extends StatefulWidget {
 class _LinesScreenState extends State<LinesScreen> {
   List<Map<String, dynamic>> _l = [];
   bool _loading = true;
-  String _k = 'd', _area = '';
+  String _k = 'a', _area = '';
   final Map<String, String> _phones = {};
 
   static const _errs = {
@@ -453,7 +453,13 @@ class _LinesScreenState extends State<LinesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final l = _l.where((p) => p['k'] == _k && (_area.isEmpty || p['fa'] == _area)).toList();
+    final inArea = _l.where((p) => _area.isEmpty || p['fa'] == _area).toList();
+    final l = inArea.where((p) => _k == 'a' || p['k'] == _k).toList();
+    void post(String k) {
+      if (needLogin(context)) return;
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => LinePostScreen(kind: k))).then((_) => _load());
+    }
+
     return Scaffold(
       appBar: AppBar(title: Text('الخطوط'.tr), actions: [
         TextButton(
@@ -463,28 +469,48 @@ class _LinesScreenState extends State<LinesScreen> {
           child: Text('خطوطي'.tr),
         ),
       ]),
-      floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: kYellow,
-        foregroundColor: kBlack,
-        onPressed: () {
-          if (needLogin(context)) return;
-          Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LinePostScreen())).then((_) => _load());
-        },
-        icon: const Icon(Icons.add),
-        label: Text('انشر خط'.tr),
-      ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 100), children: [
           Text('كباتن عندهم خطوط يومية، وناس تدور توصيلة للدوام'.tr),
           SizedBox(height: 8),
-          SegmentedButton<String>(
-            segments: [ButtonSegment(value: 'd', label: Text('🚗 كباتن'.tr)), ButtonSegment(value: 's', label: Text('🙋 يدورون توصيلة'.tr))],
-            selected: {_k},
-            onSelectionChanged: (v) => setState(() => _k = v.first),
+          Container(
+            padding: const EdgeInsets.all(5),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: Theme.of(context).brightness == Brightness.dark ? Colors.white70 : const Color(0xFF121212), width: 1.5)),
+            child: Row(children: [
+              for (final e in [
+                ('a', 'الكل', inArea.length),
+                ('d', '🚗 كباتن', inArea.where((p) => p['k'] == 'd').length),
+                ('s', '🙋 زبائن', inArea.where((p) => p['k'] == 's').length),
+              ])
+                Expanded(
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () => setState(() => _k = e.$1),
+                    child: Container(
+                      height: 46,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(color: _k == e.$1 ? kYellow : null, borderRadius: BorderRadius.circular(14)),
+                      child: Text('${e.$2.tr} (${e.$3})', style: TextStyle(fontWeight: FontWeight.w700, color: _k == e.$1 ? const Color(0xFF121212) : null)),
+                    ),
+                  ),
+                ),
+            ]),
           ),
-          const SizedBox(height: 8),
-          areaDropdown(_area, (v) => setState(() => _area = v), label: 'من منطقة (الكل)'.tr),
+          const SizedBox(height: 10),
+          areaDropdown(_area, (v) => setState(() => _area = v), label: 'كل المناطق'.tr),
+          const SizedBox(height: 10),
+          Row(children: [
+            Expanded(child: FilledButton(onPressed: () => post('s'), child: Text('🙋 ${'أدوّر على كابتن'.tr}'))),
+            const SizedBox(width: 10),
+            Expanded(child: FilledButton(onPressed: () => post('d'), child: Text('🚗 ${'أنا كابتن'.tr}'))),
+          ]),
+          TextButton(
+            onPressed: () {
+              if (!needLogin(context)) Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LinesMineScreen())).then((_) => _load());
+            },
+            child: Text('${'خطوطي'.tr} ›', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF7A6200), fontSize: 16)),
+          ),
           if (_area.isNotEmpty) TextButton(onPressed: () => setState(() => _area = ''), child: Text('كل المناطق'.tr)),
           const SizedBox(height: 8),
           if (_loading)
@@ -568,13 +594,15 @@ class _LinesScreenState extends State<LinesScreen> {
 }
 
 class LinePostScreen extends StatefulWidget {
-  const LinePostScreen({super.key});
+  final String kind;
+  const LinePostScreen({super.key, this.kind = 'd'});
   @override
   State<LinePostScreen> createState() => _LinePostScreenState();
 }
 
 class _LinePostScreenState extends State<LinePostScreen> {
-  String _k = 'd', _fa = '';
+  late String _k = widget.kind;
+  String _fa = '';
   final _to = TextEditingController(), _ph = TextEditingController(text: Api.myPhone), _st = TextEditingController(text: '4'), _pr = TextEditingController();
   TimeOfDay? _hf, _ht;
   final Set<int> _dy = {0, 1, 2, 3, 4};
