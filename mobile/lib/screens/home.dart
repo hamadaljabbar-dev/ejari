@@ -134,6 +134,33 @@ class _HomeScreenState extends State<HomeScreen> {
   String _pt = '', _fWa = '', _fEl = '';
   int _minSz = 0;
 
+  Future<void> _saveSearch() async {
+    final me = Api.myPhone;
+    final name = [
+      if (_type.isNotEmpty) (_plural[_type] ?? _type),
+      _purpose == 'rent' ? 'للإيجار' : 'للبيع',
+      if (_city.isNotEmpty) _city else if (_gov.isNotEmpty) _gov,
+      if (_maxP > 0) 'أقصى ${money(_maxP)}',
+    ].join(' · ');
+    try {
+      final mine = await sb.from('searches').select('data').eq('data->>u', me);
+      if (mine.length >= 10) throw 'وصلت الحد (10 عمليات بحث محفوظة)';
+      if (mine.any((r) => (r['data'] as Map)['name'] == name)) throw 'هذا البحث محفوظ من قبل';
+      final id = '${DateTime.now().millisecondsSinceEpoch}${(DateTime.now().microsecond % 1000)}';
+      await sb.from('searches').insert({
+        'id': id,
+        'data': {
+          'id': id, 'u': me, 'ts': DateTime.now().millisecondsSinceEpoch, 'name': name,
+          'ft': _type, 'g': _gov, 'c': _city, 'max': _maxP > 0 ? '$_maxP' : '', 'min': _minP > 0 ? '$_minP' : '',
+          'sz': _minSz > 0 ? '$_minSz' : '', 'pt': _pt, 'wa': _fWa, 'el': _fEl, 'sd': '',
+        },
+      });
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تم الحفظ، راح ننبهك لما ينزل إعلان يطابق'.tr)));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e is String ? e.tr : 'تعذر الحفظ، تأكد من الإنترنت'.tr)));
+    }
+  }
+
   Future<void> _filters() async {
     final mn = TextEditingController(text: _minP > 0 ? '$_minP' : ''), mx = TextEditingController(text: _maxP > 0 ? '$_maxP' : '');
     var purpose = _purpose, type = _type, sz = _minSz, pt = _pt, wa = _fWa, el = _fEl;
@@ -495,6 +522,19 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                           ],
                         ),
+                        if (Api.signedIn && (_type.isNotEmpty || _gov.isNotEmpty || _city.isNotEmpty || _minP > 0 || _maxP > 0 || _minSz > 0 || _pt.isNotEmpty || _fWa.isNotEmpty || _fEl.isNotEmpty)) ...[
+                          const SizedBox(height: 14),
+                          SizedBox(
+                            width: double.infinity,
+                            height: 50,
+                            child: FilledButton.icon(
+                              style: FilledButton.styleFrom(backgroundColor: kBlack, foregroundColor: kYellow, shape: const StadiumBorder()),
+                              onPressed: _saveSearch,
+                              icon: const Icon(Icons.notifications_none),
+                              label: Text('نبّهني بإعلانات مثل هذي'.tr, style: const TextStyle(fontWeight: FontWeight.w800)),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
