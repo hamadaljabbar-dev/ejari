@@ -118,6 +118,10 @@ class _HomeScreenState extends State<HomeScreen> {
         if (_minP > 0 && p.price < _minP) return false;
         if (_maxP > 0 && p.price > _maxP) return false;
         if (_minRooms > 0 && (int.tryParse(p.rooms) ?? 0) < _minRooms) return false;
+        if (_minSz > 0 && (int.tryParse(p.size) ?? 0) < _minSz) return false;
+        if (_pt.isNotEmpty && p.raw['pt'] != _pt) return false;
+        if (_fWa.isNotEmpty && p.raw['wa'] != _fWa) return false;
+        if (_fEl.isNotEmpty && p.raw['el'] != _fEl) return false;
         return true;
       }).toList()..sort(
         (a, b) => switch (_sort) {
@@ -127,86 +131,175 @@ class _HomeScreenState extends State<HomeScreen> {
         },
       );
 
+  String _pt = '', _fWa = '', _fEl = '';
+  int _minSz = 0;
+
   Future<void> _filters() async {
     final mn = TextEditingController(text: _minP > 0 ? '$_minP' : ''), mx = TextEditingController(text: _maxP > 0 ? '$_maxP' : '');
-    var rooms = _minRooms, sort = _sort;
+    var purpose = _purpose, type = _type, sz = _minSz, pt = _pt, wa = _fWa, el = _fEl;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    int count() => Listings.instance.all.where((p) {
+          if (!p.visible || p.purpose != purpose || !_place(p)) return false;
+          if (type.isNotEmpty && p.type != type) return false;
+          final mi = int.tryParse(mn.text.trim()) ?? 0, ma = int.tryParse(mx.text.trim()) ?? 0;
+          if (mi > 0 && p.price < mi) return false;
+          if (ma > 0 && p.price > ma) return false;
+          if (sz > 0 && (int.tryParse(p.size) ?? 0) < sz) return false;
+          if (pt.isNotEmpty && p.raw['pt'] != pt) return false;
+          if (wa.isNotEmpty && p.raw['wa'] != wa) return false;
+          if (el.isNotEmpty && p.raw['el'] != el) return false;
+          return true;
+        }).length;
+    Widget label(String t) => Padding(padding: const EdgeInsets.only(top: 18, bottom: 8), child: Text(t.tr, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)));
+    Widget pill(String t, bool on, VoidCallback tap) => InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: tap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+            decoration: BoxDecoration(
+              color: on ? kYellow : kYellow.withValues(alpha: .12),
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: kYellow, width: 1.5),
+            ),
+            child: Text(t.tr, style: TextStyle(fontWeight: FontWeight.w700, color: on ? kBlack : null)),
+          ),
+        );
+    Widget seg(Map<String, String> m, String v, void Function(String) set) => Container(
+          padding: const EdgeInsets.all(5),
+          decoration: BoxDecoration(color: dark ? const Color(0xFF262626) : const Color(0xFFE6E8EC), borderRadius: BorderRadius.circular(18)),
+          child: Row(children: [
+            for (final e in m.entries)
+              Expanded(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => set(e.key),
+                  child: Container(
+                    height: 46,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: v == e.key ? kYellow : null, borderRadius: BorderRadius.circular(14)),
+                    child: Text(e.value.tr, style: TextStyle(fontWeight: FontWeight.w700, color: v == e.key ? kBlack : null)),
+                  ),
+                ),
+              ),
+          ]),
+        );
     final ok = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
+      showDragHandle: true,
       builder: (c) => StatefulBuilder(
-        builder: (c, set) => Padding(
-          padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.of(c).viewInsets.bottom),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('الفلاتر'.tr, style: GoogleFonts.notoKufiArabic(fontSize: 19, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: mn,
-                      keyboardType: TextInputType.number,
-                      decoration: InputDecoration(labelText: 'أقل سعر'.tr),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: TextField(
-                      controller: mx,
-                      keyboardType: TextInputType.number,
-                      decoration: InputDecoration(labelText: 'أعلى سعر'.tr),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Text('الغرف'.tr),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 8,
-                children: [
-                  for (final n in [0, 1, 2, 3, 4, 5])
-                    ChoiceChip(label: Text(n == 0 ? 'الكل'.tr : '$n+'), selected: rooms == n, showCheckmark: false, onSelected: (_) => set(() => rooms = n)),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Text('الترتيب'.tr),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 8,
-                children: [
-                  for (final e in const {'new': 'الأحدث', 'low': 'الأرخص', 'high': 'الأغلى'}.entries)
-                    ChoiceChip(label: Text(e.value.tr), selected: sort == e.key, showCheckmark: false, onSelected: (_) => set(() => sort = e.key)),
-                ],
-              ),
-              const SizedBox(height: 18),
-              Row(
-                children: [
+        builder: (c, set) => SizedBox(
+          height: MediaQuery.of(c).size.height * .8,
+          child: Column(children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              child: Row(children: [
+                Expanded(child: Text('تصفية الإعلانات'.tr, style: GoogleFonts.notoKufiArabic(fontSize: 22, fontWeight: FontWeight.w800))),
+                IconButton.filledTonal(onPressed: () => Navigator.pop(c), icon: const Icon(Icons.close)),
+              ]),
+            ),
+            Expanded(
+              child: ListView(padding: EdgeInsets.fromLTRB(18, 0, 18, 20 + MediaQuery.of(c).viewInsets.bottom), children: [
+                label('العرض'),
+                seg(const {'rent': 'للإيجار', 'sale': 'للبيع'}, purpose, (v) => set(() {
+                      purpose = v;
+                      if (!_typesByPurpose[v]!.contains(type)) type = '';
+                    })),
+                label('نوع العقار'),
+                GridView.count(
+                  crossAxisCount: 4,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  childAspectRatio: 1.5,
+                  children: [
+                    for (final t in ['', ..._typesByPurpose[purpose]!])
+                      InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () => set(() => type = t),
+                        child: Container(
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(16),
+                            border: type == t ? Border.all(color: kYellow, width: 3) : null,
+                            color: t.isEmpty ? kYellow : null,
+                            gradient: t.isEmpty
+                                ? null
+                                : LinearGradient(colors: [for (final x in _tileColors[t] ?? const [0xFF9AA5B8, 0xFF6B778C]) Color(x).withValues(alpha: .75)]),
+                          ),
+                          child: Text((t.isEmpty ? 'الكل' : _plural[t] ?? t).tr,
+                              textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w800, color: t.isEmpty ? kBlack : Colors.white)),
+                        ),
+                      ),
+                  ],
+                ),
+                label('السعر (د.ع)'),
+                Row(children: [
+                  Expanded(child: TextField(controller: mn, keyboardType: TextInputType.number, onChanged: (_) => set(() {}), decoration: InputDecoration(hintText: 'أقل سعر'.tr))),
+                  const Padding(padding: EdgeInsets.symmetric(horizontal: 10), child: Text('—')),
+                  Expanded(child: TextField(controller: mx, keyboardType: TextInputType.number, onChanged: (_) => set(() {}), decoration: InputDecoration(hintText: 'أعلى سعر'.tr))),
+                ]),
+                const SizedBox(height: 10),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final e in (purpose == 'rent'
+                          ? const {100000: 'أقصى 100 ألف', 200000: 'أقصى 200 ألف', 300000: 'أقصى 300 ألف', 500000: 'أقصى 500 ألف', 1000000: 'أقصى 1 مليون'}
+                          : const {50000000: 'أقصى 50 مليون', 100000000: 'أقصى 100 مليون', 200000000: 'أقصى 200 مليون', 500000000: 'أقصى 500 مليون'})
+                      .entries)
+                    pill(e.value, mx.text == '${e.key}', () => set(() => mx.text = mx.text == '${e.key}' ? '' : '${e.key}')),
+                ]),
+                label('المساحة (أقل شي)'),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final n in const [0, 100, 150, 200, 300, 500]) pill(n == 0 ? 'أي مساحة' : '$n م²', sz == n, () => set(() => sz = n)),
+                ]),
+                label('الناشر'),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final e in {'': 'الكل', ...kPublisher}.entries) pill(e.value, pt == e.key, () => set(() => pt = e.key)),
+                ]),
+                label('فاتورة الماء'),
+                seg({'': 'الكل', ...kUtil}, wa, (v) => set(() => wa = v)),
+                label('فاتورة الكهرباء'),
+                seg({'': 'الكل', ...kUtil}, el, (v) => set(() => el = v)),
+              ]),
+            ),
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(18, 6, 18, 10),
+                child: Row(children: [
                   Expanded(
                     flex: 2,
-                    child: OutlinedButton(
-                      onPressed: () {
-                        mn.clear();
-                        mx.clear();
-                        set(() {
-                          rooms = 0;
-                          sort = 'new';
-                        });
-                      },
-                      child: Text('مسح الفلتر'.tr),
+                    child: SizedBox(
+                      height: 54,
+                      child: FilledButton.tonal(
+                        onPressed: () {
+                          mn.clear();
+                          mx.clear();
+                          set(() {
+                            type = '';
+                            sz = 0;
+                            pt = wa = el = '';
+                          });
+                        },
+                        child: Text('مسح الكل'.tr, style: const TextStyle(fontSize: 17)),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     flex: 3,
-                    child: FilledButton(onPressed: () => Navigator.pop(c, true), child: Text('عرض النتائج'.tr)),
+                    child: SizedBox(
+                      height: 54,
+                      child: FilledButton(
+                        onPressed: () => Navigator.pop(c, true),
+                        child: Text('${'عرض النتائج'.tr} (${count()})', style: const TextStyle(fontSize: 17)),
+                      ),
+                    ),
                   ),
-                ],
+                ]),
               ),
-            ],
-          ),
+            ),
+          ]),
         ),
       ),
     );
@@ -214,8 +307,12 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() {
       _minP = int.tryParse(mn.text.trim()) ?? 0;
       _maxP = int.tryParse(mx.text.trim()) ?? 0;
-      _minRooms = rooms;
-      _sort = sort;
+      _purpose = purpose;
+      _type = type;
+      _minSz = sz;
+      _pt = pt;
+      _fWa = wa;
+      _fEl = el;
     });
   }
 

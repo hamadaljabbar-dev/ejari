@@ -274,15 +274,6 @@ class _StoryViewerState extends State<StoryViewer> with SingleTickerProviderStat
                         if (context.mounted) Navigator.of(context).pop();
                       },
                     )
-                  else if (Api.signedIn)
-                    IconButton(
-                      tooltip: 'إبلاغ'.tr,
-                      icon: const Icon(Icons.flag_outlined, color: Colors.white),
-                      onPressed: () async {
-                        await sb.rpc('story_report', params: {'p_id': s.id}).catchError((_) => null);
-                        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('شكراً، وصل البلاغ'.tr)));
-                      },
-                    ),
                   IconButton(icon: const Icon(Icons.close, color: Colors.white), onPressed: () => Navigator.of(context).pop()),
                 ]),
               ),
@@ -293,6 +284,34 @@ class _StoryViewerState extends State<StoryViewer> with SingleTickerProviderStat
                   padding: const EdgeInsets.all(16),
                   color: Colors.black45,
                   child: Text(s.caption, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 16)),
+                ),
+              if (!own)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                  child: Row(children: [
+                    Expanded(
+                      child: SizedBox(
+                        height: 56,
+                        child: FilledButton(
+                          onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ProfileScreen(phone: s.owner))),
+                          child: Text('شوف إعلاناته'.tr, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    SizedBox(
+                      height: 56,
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(backgroundColor: const Color(0xFF2A2A2A), foregroundColor: Colors.white),
+                        onPressed: () async {
+                          if (!Api.signedIn) return;
+                          await sb.rpc('story_report', params: {'p_id': s.id}).catchError((_) => null);
+                          if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('شكراً، وصل البلاغ'.tr)));
+                        },
+                        child: Text('إبلاغ'.tr, style: const TextStyle(fontSize: 17)),
+                      ),
+                    ),
+                  ]),
                 ),
             ]),
           ),
