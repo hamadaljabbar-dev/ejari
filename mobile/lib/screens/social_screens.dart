@@ -69,23 +69,23 @@ class _InboxScreenState extends State<InboxScreen> {
             final s = Social.instance, me = s.phone;
             return RefreshIndicator(
               onRefresh: _load,
-              child: ListView(children: [
+              child: ListView(padding: const EdgeInsets.all(16), children: [
                 for (final t in s.threads.isEmpty ? [Thread('support', [])] : s.threads)
                   if (t.support)
-                    ListTile(
+                    _Row(ListTile(
                       leading: const CircleAvatar(backgroundColor: kYellow, child: Icon(Icons.support_agent, color: kBlack)),
                       title: Text('خدمة العملاء'.tr, style: TextStyle(fontWeight: FontWeight.w700)),
-                      subtitle: Text(t.msgs.isEmpty ? 'راسلنا بأي وقت' : t.last.text, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      subtitle: Text(t.msgs.isEmpty ? 'راسلنا بأي وقت'.tr : t.last.text, maxLines: 1, overflow: TextOverflow.ellipsis),
                       onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ChatScreen(threadKey: 'support'))),
-                    )
+                    ))
                   else
-                    ListTile(
+                    _Row(ListTile(
                       leading: Avatar(s.photoOf(t.other(me))),
                       title: Text(s.nameOf(t.other(me))),
-                      subtitle: Text('${propById(t.propId)?.title ?? 'إعلان'} · ${t.last.text}', maxLines: 1, overflow: TextOverflow.ellipsis),
+                      subtitle: Text('${propById(t.propId)?.title ?? 'إعلان'.tr} · ${t.last.text}', maxLines: 1, overflow: TextOverflow.ellipsis),
                       trailing: Text(ago(t.last.ts), style: TextStyle(fontSize: 11, color: Theme.of(context).hintColor)),
                       onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChatScreen(threadKey: t.key))),
-                    ),
+                    )),
               ]),
             );
           },
@@ -410,14 +410,15 @@ class _NotifsScreenState extends State<NotifsScreen> {
               child: l.isEmpty
                   ? ListView(children: [SizedBox(height: 160), Center(child: Text('ماكو إشعارات'.tr))])
                   : ListView.separated(
+                      padding: const EdgeInsets.all(16),
                       itemCount: l.length,
-                      separatorBuilder: (_, __) => const Divider(height: 1),
+                      separatorBuilder: (_, __) => const SizedBox(height: 0),
                       itemBuilder: (_, i) {
                         final n = l[i], from = '${n['from'] ?? ''}', k = '${n['k']}';
                         final p = propById('${n['pid'] ?? ''}');
-                        final who = from == 'support' || from.isEmpty ? 'أجرلي' : s.nameOf(from);
-                        final txt = kNotifText[k] ?? '${n['t']}';
-                        return ListTile(
+                        final who = from == 'support' || from.isEmpty ? 'أجرلي'.tr : s.nameOf(from);
+                        final txt = kNotifText[k]?.tr ?? '${n['t']}';
+                        return _Row(ListTile(
                           leading: from == 'support' || from.isEmpty ? const CircleAvatar(backgroundColor: kYellow, child: Icon(Icons.notifications, color: kBlack)) : Avatar(s.photoOf(from)),
                           title: Text('$who $txt'),
                           subtitle: Text([if (p != null) p.title, ago(_t(n['ts']))].join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -434,7 +435,7 @@ class _NotifsScreenState extends State<NotifsScreen> {
                               nav.push(MaterialPageRoute(builder: (_) => DetailScreen(p)));
                             }
                           },
-                        );
+                        ));
                       },
                     ),
             );
@@ -443,4 +444,25 @@ class _NotifsScreenState extends State<NotifsScreen> {
       );
 
   int _t(Object? v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
+}
+
+
+/// A list row in the site's style: a white rounded card with a thin border.
+class _Row extends StatelessWidget {
+  final Widget child;
+  const _Row(this.child);
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: dark ? const Color(0xFF1C1C1C) : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: dark ? const Color(0xFF2C2C2C) : const Color(0xFFE4E2DA)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: child),
+    );
+  }
 }
