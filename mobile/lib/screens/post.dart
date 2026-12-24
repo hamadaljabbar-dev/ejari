@@ -44,6 +44,11 @@ class _PostScreenState extends State<PostScreen> {
   @override
   void initState() {
     super.initState();
+    for (final c in [_title, _price]) {
+      c.addListener(() {
+        if (mounted) setState(() {});
+      });
+    }
     final p = widget.edit;
     if (p == null) {
       _phone.text = Api.myPhone;
@@ -250,13 +255,50 @@ class _PostScreenState extends State<PostScreen> {
       ]);
 
   @override
+  Widget _steps() {
+    final done = [
+      _title.text.trim().isNotEmpty && _price.text.trim().isNotEmpty,
+      _lat != null && (_gov != 'كركوك' || _area.isNotEmpty),
+      _photos.isNotEmpty,
+      false,
+    ];
+    const names = ['المعلومات', 'الموقع', 'الصور', 'نشر الإعلان'];
+    final n = done.where((x) => x).length;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Column(children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(99),
+          child: LinearProgressIndicator(value: (n + 1) / 4, minHeight: 5, color: const Color(0xFF22B07D), backgroundColor: Colors.black12),
+        ),
+        const SizedBox(height: 8),
+        Row(children: [
+          for (var i = 0; i < 4; i++)
+            Expanded(
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                done[i]
+                    ? const Icon(Icons.check_circle, color: Color(0xFF22B07D), size: 20)
+                    : CircleAvatar(radius: 10, backgroundColor: i == n ? kYellow : Colors.black12, child: Text('${i + 1}', style: const TextStyle(fontSize: 11, color: kBlack))),
+                const SizedBox(width: 4),
+                Flexible(child: Text(names[i].tr, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, fontWeight: done[i] || i == n ? FontWeight.w800 : FontWeight.w400))),
+              ]),
+            ),
+        ]),
+      ]),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     final rent = _purpose == 'rent';
     final noRooms = const {'land', 'farm', 'shop', 'store'}.contains(_type);
     return PopScope(
       canPop: !_busy,
       child: Scaffold(
-        appBar: AppBar(title: Text((_editing ? 'تعديل الإعلان' : 'أضف إعلان').tr, style: GoogleFonts.notoKufiArabic(fontWeight: FontWeight.w800))),
+        appBar: AppBar(
+          title: Text((_editing ? 'تعديل المنشور' : 'أضف عقاراً').tr, style: GoogleFonts.notoKufiArabic(fontWeight: FontWeight.w800)),
+          bottom: PreferredSize(preferredSize: const Size.fromHeight(52), child: _steps()),
+        ),
         body: AbsorbPointer(
           absorbing: _busy,
           child: Form(

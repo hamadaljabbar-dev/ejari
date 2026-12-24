@@ -1222,6 +1222,16 @@ class _ServicesScreenState extends State<ServicesScreen> {
 
 const kWhen = {'now': 'هسة', 'month': 'خلال شهر', 'later': 'بعد أكثر من شهر'};
 
+const _wantColors = {
+  '': [0xFFFFD54A, 0xFFF5B800],
+  'apt': [0xFFB57BEA, 0xFF8A4FD3],
+  'annex': [0xFFF78FB3, 0xFFD94F8A],
+  'house': [0xFFFF9A3C, 0xFFF2662B],
+  'shop': [0xFF4FA3F7, 0xFF2266D6],
+  'store': [0xFF8E9AB0, 0xFF5C6780],
+  'farm': [0xFF6FD08C, 0xFF2FA65A],
+};
+
 class WantsScreen extends StatefulWidget {
   const WantsScreen({super.key});
   @override
@@ -1232,7 +1242,8 @@ class _WantsScreenState extends State<WantsScreen> {
   List<Map<String, dynamic>> _mine = [];
   bool _loading = true, _busy = false;
   final Set<String> _ty = {}, _cs = {};
-  String _wh = 'now', _g = 'كركوك';
+  String _wh = 'now', _g = 'كركوك', _bg = '';
+  int _aTab = 0;
   int _rm = 0;
   final _max = TextEditingController(), _note = TextEditingController();
 
@@ -1255,18 +1266,17 @@ class _WantsScreenState extends State<WantsScreen> {
   Future<void> _send() async {
     if (needLogin(context)) return;
     if (_mine.where((w) => '${w['rj']}' != '1').length >= 2) return snack(context, 'عندك طلبين فعّالين. احذف واحد حتى تضيف جديد');
-    if (_ty.isEmpty) return snack(context, 'اختار نوع العقار');
     final mx = _max.text.trim();
     if (mx.isNotEmpty && int.tryParse(mx) == null) return snack(context, 'اكتب الميزانية أرقام بس');
     setState(() => _busy = true);
     try {
-      final id = '${DateTime.now().millisecondsSinceEpoch}', ty = _ty.toList();
+      final id = '${DateTime.now().millisecondsSinceEpoch}', ty = _ty.isEmpty ? <String>['house', 'apt', 'annex'] : _ty.toList();
       await sb.from('wants').insert({
         'id': id,
         'data': {
           'id': id, 'u': Api.myPhone, 'ts': int.parse(id), 'ok': 0, 'pd': 1, 'rj': 0, 'rr': '', 'src': 'play',
           'g': _g, 'cs': _cs.toList(), 't': ty.first, 'ty': ty, 'max': mx.isEmpty ? '' : int.parse(mx), 'rm': _rm == 0 ? '' : _rm,
-          'wh': _wh, 'note': _note.text.trim(), 'ph': <String>[], 'bg': '',
+          'wh': _wh, 'note': _note.text.trim(), 'ph': <String>[], 'bg': _bg,
         }
       });
       if (mounted) {
@@ -1282,6 +1292,20 @@ class _WantsScreenState extends State<WantsScreen> {
     }
     if (mounted) setState(() => _busy = false);
   }
+
+  Widget _wLabel(String t) => Padding(padding: const EdgeInsets.only(top: 16, bottom: 8), child: Text(t.tr, style: const TextStyle(fontWeight: FontWeight.w700)));
+  Widget _wPill(String t, bool on, VoidCallback tap) => InkWell(
+        borderRadius: BorderRadius.circular(999),
+        onTap: tap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+          decoration: BoxDecoration(color: on ? kYellow : kYellow.withValues(alpha: .1), borderRadius: BorderRadius.circular(999), border: Border.all(color: kYellow, width: 1.5)),
+          child: Text(t.tr, style: TextStyle(fontWeight: FontWeight.w700, color: on ? kBlack : null)),
+        ),
+      );
+  Widget _areaWrap(List<String> l) => Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final n in l) _wPill(n, _cs.contains(n), () => setState(() => _cs.contains(n) ? _cs.remove(n) : (_cs.length < 5 ? _cs.add(n) : null))),
+      ]);
 
   String _state(Map<String, dynamic> w) => '${w['rj']}' == '1' ? 'مرفوض ${w['rr'] ?? ''}' : '${w['ok']}' == '1' ? 'منشور، المكاتب تشوفه' : 'بانتظار المراجعة';
 
@@ -1340,39 +1364,105 @@ class _WantsScreenState extends State<WantsScreen> {
                     const Divider(height: 28),
                   ],
                   const SizedBox(height: 8),
-                  Text('نوع العقار'.tr),
-                  Wrap(spacing: 6, children: [
-                    for (final t in const ['apt', 'annex', 'house', 'shop', 'store', 'farm'])
-                      FilterChip(label: Text((kTypeNames[t] ?? t).tr), selected: _ty.contains(t), onSelected: (v) => setState(() => v ? _ty.add(t) : _ty.remove(t))),
-                  ]),
-                  const SizedBox(height: 10),
+                  _wLabel('المحافظة'),
                   DropdownButtonFormField<String>(
                     initialValue: _g,
-                    decoration: InputDecoration(labelText: 'المحافظة'.tr),
                     items: [for (final g in kGovs.keys) DropdownMenuItem(value: g, child: Text(g))],
                     onChanged: (v) => setState(() => _g = v ?? _g),
                   ),
                   if (_g == 'كركوك') ...[
+                    _wLabel('المناطق (لحد 5، اتركها فاضية لأي منطقة)'),
+                    SegmentedButton<int>(
+                      showSelectedIcon: false,
+                      style: SegmentedButton.styleFrom(selectedBackgroundColor: kYellow, selectedForegroundColor: kBlack),
+                      segments: [ButtonSegment(value: 0, label: Text('مدينة كركوك'.tr)), ButtonSegment(value: 1, label: Text('الأقضية والنواحي'.tr))],
+                      selected: {_aTab},
+                      onSelectionChanged: (x) => setState(() => _aTab = x.first),
+                    ),
                     const SizedBox(height: 10),
-                    Text('المناطق (لحد 5) ${_cs.isEmpty ? '' : '· ${_cs.length}'}'),
-                    Wrap(spacing: 4, children: [
-                      for (final a in kAreas)
-                        FilterChip(
-                          label: Text(a[0] as String),
-                          selected: _cs.contains(a[0]),
-                          onSelected: (v) => setState(() => v ? (_cs.length < 5 ? _cs.add(a[0] as String) : null) : _cs.remove(a[0])),
-                        ),
-                    ]),
+                    if (_aTab == 0)
+                      _areaWrap([for (final a in kAreas) a[0] as String])
+                    else
+                      for (final e in kQada.entries) ...[
+                        Padding(padding: const EdgeInsets.only(top: 6, bottom: 6), child: Text(e.key.tr, style: TextStyle(color: Theme.of(context).hintColor, fontSize: 13))),
+                        _areaWrap(e.value),
+                      ],
                   ],
-                  const SizedBox(height: 10),
-                  TextField(controller: _max, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'الميزانية القصوى بالدينار (اختياري)'.tr)),
-                  const SizedBox(height: 10),
-                  Text('عدد الغرف'.tr),
-                  chips({for (var n = 0; n <= 5; n++) '$n': n == 0 ? 'مو مهم' : n == 5 ? '5+' : '$n'}, '$_rm', (v) => setState(() => _rm = int.parse(v))),
-                  const SizedBox(height: 10),
-                  Text('متى تحتاجه؟'.tr),
-                  chips(kWhen, _wh, (v) => setState(() => _wh = v)),
-                  const SizedBox(height: 10),
+                  _wLabel('نوع السكن'),
+                  Text('تقدر تختار أكثر من نوع'.tr, style: TextStyle(color: Theme.of(context).hintColor, fontSize: 13)),
+                  const SizedBox(height: 8),
+                  GridView.count(
+                    crossAxisCount: 3,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    mainAxisSpacing: 10,
+                    crossAxisSpacing: 10,
+                    childAspectRatio: 1.25,
+                    children: [
+                      for (final t in const ['', 'apt', 'annex', 'house', 'shop', 'store', 'farm'])
+                        Builder(builder: (_) {
+                          final on = t.isEmpty ? _ty.isEmpty : _ty.contains(t);
+                          final g = _wantColors[t]!;
+                          return InkWell(
+                            borderRadius: BorderRadius.circular(16),
+                            onTap: () => setState(() => t.isEmpty ? _ty.clear() : (on ? _ty.remove(t) : _ty.add(t))),
+                            child: Opacity(
+                              opacity: on ? 1 : .55,
+                              child: Container(
+                                decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), gradient: LinearGradient(colors: [Color(g[0]), Color(g[1])])),
+                                child: Stack(children: [
+                                  Center(
+                                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                                      Icon(t.isEmpty ? Icons.search : Icons.home_outlined, color: t.isEmpty ? kBlack : Colors.white, size: 26),
+                                      Text((t.isEmpty ? 'أي نوع' : kTypeNames[t] ?? t).tr,
+                                          style: TextStyle(color: t.isEmpty ? kBlack : Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
+                                    ]),
+                                  ),
+                                  if (on) const PositionedDirectional(top: 6, start: 6, child: Icon(Icons.check_circle, color: Colors.white, size: 20)),
+                                ]),
+                              ),
+                            ),
+                          );
+                        }),
+                    ],
+                  ),
+                  _wLabel('أعلى إيجار شهري (د.ع)'),
+                  TextField(controller: _max, keyboardType: TextInputType.number, onChanged: (_) => setState(() {}), decoration: InputDecoration(hintText: 'مثال: 300000'.tr)),
+                  const SizedBox(height: 8),
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    for (final e in const {200000: '200 ألف', 300000: '300 ألف', 500000: '500 ألف', 1000000: 'مليون'}.entries)
+                      _wPill(e.value, _max.text == '${e.key}', () => setState(() => _max.text = _max.text == '${e.key}' ? '' : '${e.key}')),
+                  ]),
+                  _wLabel('عدد الغرف (أقل شي)'),
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    for (var n = 0; n <= 5; n++) _wPill(n == 0 ? 'مو مهم' : n == 5 ? '+5' : '$n', _rm == n, () => setState(() => _rm = n)),
+                  ]),
+                  _wLabel('متى تحتاجه؟'),
+                  SegmentedButton<String>(
+                    showSelectedIcon: false,
+                    style: SegmentedButton.styleFrom(selectedBackgroundColor: kYellow, selectedForegroundColor: kBlack),
+                    segments: [for (final e in kWhen.entries) ButtonSegment(value: e.key, label: Text(e.value.tr, textAlign: TextAlign.center))],
+                    selected: {_wh},
+                    onSelectionChanged: (x) => setState(() => _wh = x.first),
+                  ),
+                  _wLabel('لون خلفية الطلب'),
+                  Wrap(spacing: 10, children: [
+                    for (final c in const ['', '#F5B800', '#D9480F', '#7B2FF7', '#1E9E5A', '#1F5FE0', '#C8102E'])
+                      InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: () => setState(() => _bg = c),
+                        child: Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: c.isEmpty ? Colors.white : Color(int.parse('FF${c.substring(1)}', radix: 16)),
+                            border: Border.all(color: _bg == c ? kBlack : Colors.black12, width: _bg == c ? 3 : 1),
+                          ),
+                        ),
+                      ),
+                  ]),
+                  const SizedBox(height: 14),
                   TextField(controller: _note, maxLength: 200, maxLines: 3, decoration: InputDecoration(hintText: 'ملاحظة (اختياري)'.tr)),
                 ]),
               ),
