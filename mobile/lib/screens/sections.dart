@@ -262,15 +262,14 @@ class _ItemsScreenState extends State<ItemsScreen> {
             else
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(12, 6, 12, 100),
-                sliver: SliverGrid.builder(
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: .72),
+                sliver: SliverList.builder(
                   itemCount: _l.length + (_more ? 1 : 0),
                   itemBuilder: (_, i) {
                     if (i == _l.length) {
                       if (!_loading) _load(more: true);
                       return const Center(child: CircularProgressIndicator());
                     }
-                    return _ItemCard(_l[i]);
+                    return Padding(padding: const EdgeInsets.only(bottom: 14), child: _ItemCard(_l[i]));
                   },
                 ),
               ),
@@ -285,50 +284,55 @@ class _ItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ph = it.photos;
+    Widget pill(Widget c, Color bg, {Color? border}) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999), border: border == null ? null : Border.all(color: border, width: 1.5)),
+          child: c,
+        );
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ItemDetail(it))),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Expanded(
+          AspectRatio(
+            aspectRatio: 4 / 3,
             child: Stack(fit: StackFit.expand, children: [
               ph.isEmpty
-                  ? Container(color: kYellow.withValues(alpha: .25), child: Icon(it.kind == 'j' ? Icons.work_outline : Icons.image_outlined, size: 40))
+                  ? Container(color: kYellow.withValues(alpha: .18), child: Icon(it.kind == 'j' ? Icons.work_outline : Icons.image_outlined, size: 48))
                   : Img(ph.first),
               if (it.badge.isNotEmpty)
-                Positioned(
-                  top: 6,
-                  right: 6,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(12)),
-                    child: Text(it.badge.tr, style: const TextStyle(color: kBlack, fontSize: 11, fontWeight: FontWeight.w700)),
-                  ),
-                ),
+                Positioned(top: 14, right: 14, child: pill(Text(it.badge.tr, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)), const Color(0xCC121212))),
               if (it.sold)
+                Positioned(top: 14, left: 14, child: pill(Text('تم البيع'.tr, style: const TextStyle(color: Colors.white, fontSize: 12)), Colors.blueGrey)),
+              if (it.price.isNotEmpty)
                 Positioned(
-                  bottom: 6,
-                  right: 6,
+                  bottom: 12,
+                  right: 12,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(color: Colors.blueGrey, borderRadius: BorderRadius.circular(12)),
-                    child: Text('تم البيع'.tr, style: TextStyle(color: Colors.white, fontSize: 11)),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(12), boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 10)]),
+                    child: Text.rich(TextSpan(children: [
+                      TextSpan(text: it.price, style: GoogleFonts.notoKufiArabic(fontSize: 16, fontWeight: FontWeight.w800, color: const Color(0xFF121212))),
+                      if (it.negotiable) TextSpan(text: ' · ${'قابل للتفاوض'.tr}', style: const TextStyle(fontSize: 12, color: Color(0xFF121212))),
+                    ])),
                   ),
                 ),
             ]),
           ),
           Padding(
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(it.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
-              if (it.price.isNotEmpty)
-                Container(
-                  margin: const EdgeInsets.symmetric(vertical: 4),
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(8)),
-                  child: Text(it.price, maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF121212))),
-                ),
-              Text((it.place.isEmpty ? 'كركوك' : it.place).tr, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
+              pill(
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.location_on_outlined, size: 15, color: kYellow),
+                  const SizedBox(width: 4),
+                  Text((it.place.isEmpty ? 'كركوك' : it.place).tr, style: const TextStyle(color: kYellow, fontWeight: FontWeight.w800)),
+                ]),
+                const Color(0xFF121212),
+                border: kYellow,
+              ),
+              const SizedBox(height: 8),
+              Text(it.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: GoogleFonts.notoKufiArabic(fontSize: 18, fontWeight: FontWeight.w800)),
             ]),
           ),
         ]),
@@ -336,8 +340,6 @@ class _ItemCard extends StatelessWidget {
     );
   }
 }
-
-// ---------------- detail
 
 class ItemDetail extends StatelessWidget {
   final Item it;

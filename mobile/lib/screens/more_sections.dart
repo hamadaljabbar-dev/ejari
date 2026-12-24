@@ -1092,12 +1092,36 @@ class _ServicesScreenState extends State<ServicesScreen> {
                 ],
                 const Divider(height: 28),
               ],
-              Text('شنو تحتاج؟'.tr, style: TextStyle(fontWeight: FontWeight.w800)),
+              Text('الخدمات المطلوبة (تقدر تختار أكثر من وحدة)'.tr, style: TextStyle(color: Theme.of(context).hintColor)),
               const SizedBox(height: 6),
-              Wrap(spacing: 6, runSpacing: 4, children: [
-                for (final e in kServices.entries)
-                  FilterChip(label: Text(e.value), selected: _ks.contains(e.key), onSelected: (v) => setState(() => v ? _ks.add(e.key) : _ks.remove(e.key))),
-              ]),
+              GridView.count(
+                crossAxisCount: 3,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                mainAxisSpacing: 10,
+                crossAxisSpacing: 10,
+                childAspectRatio: .95,
+                children: [
+                  for (final e in kServices.entries)
+                    Builder(builder: (context) {
+                      final on = _ks.contains(e.key), sp = e.value.indexOf(' ');
+                      final dark = Theme.of(context).brightness == Brightness.dark;
+                      return Material(
+                        color: on ? kYellow.withValues(alpha: .25) : (dark ? const Color(0xFF242424) : const Color(0xFFE6E9ED)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: on ? kYellow : Colors.transparent, width: 2)),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(18),
+                          onTap: () => setState(() => on ? _ks.remove(e.key) : _ks.add(e.key)),
+                          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                            Text(e.value.substring(0, sp), style: const TextStyle(fontSize: 30)),
+                            const SizedBox(height: 6),
+                            Text(e.value.substring(sp + 1).tr, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                          ]),
+                        ),
+                      );
+                    }),
+                ],
+              ),
               if (_needVh) ...[const SizedBox(height: 10), Text('نوع السيارة'.tr), chips(kVehicles, _vh, (v) => setState(() => _vh = v))],
               const SizedBox(height: 12),
               OutlinedButton.icon(
