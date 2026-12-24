@@ -92,6 +92,69 @@ class _DetailScreenState extends State<DetailScreen> {
     ]);
   }
 
+  bool get _private {
+    final v = widget.p.raw['pv'];
+    return (v == true || v == 1 || v == '1') && widget.p.owner != Api.myPhone;
+  }
+
+  static const _inc = ['أقل من 500 ألف', '500 – 750 ألف', '750 ألف – مليون', 'أكثر من مليون'];
+
+  Future<void> _apply() async {
+    if (!Api.signedIn) return _msg('سجّل دخولك حتى تقدّم طلب');
+    final n = TextEditingController(text: Social.instance.name), f = TextEditingController(), j = TextEditingController(), ph = TextEditingController(text: Api.myPhone);
+    var sal = 0;
+    var agree = false;
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => Padding(
+          padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.of(c).viewInsets.bottom),
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text('تقديم طلب'.tr, style: GoogleFonts.notoKufiArabic(fontSize: 18, fontWeight: FontWeight.w800)),
+              Text('رقم المؤجر ما يظهر. طلبك يوصله هو، وبعدها يختار ويتواصل ويّاك.'.tr, style: TextStyle(color: Theme.of(c).hintColor)),
+              const SizedBox(height: 10),
+              TextField(controller: n, decoration: InputDecoration(labelText: 'الاسم'.tr)),
+              const SizedBox(height: 8),
+              TextField(controller: f, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'عدد أفراد العائلة'.tr)),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<int>(
+                initialValue: sal,
+                decoration: InputDecoration(labelText: 'الراتب الشهري'.tr),
+                items: [for (var k = 0; k < _inc.length; k++) DropdownMenuItem(value: k, child: Text(_inc[k].tr))],
+                onChanged: (v) => set(() => sal = v ?? 0),
+              ),
+              const SizedBox(height: 8),
+              TextField(controller: j, decoration: InputDecoration(labelText: 'مكان العمل'.tr, hintText: 'مثال: معلم - مديرية تربية كركوك'.tr)),
+              const SizedBox(height: 8),
+              TextField(controller: ph, keyboardType: TextInputType.phone, textDirection: TextDirection.ltr, decoration: InputDecoration(labelText: 'رقم الموبايل'.tr)),
+              CheckboxListTile(value: agree, onChanged: (v) => set(() => agree = v ?? false), title: Text('أوافق أن تُعرض بياناتي للمؤجر'.tr), contentPadding: EdgeInsets.zero),
+              FilledButton(onPressed: () => Navigator.pop(c, true), child: Text('إرسال الطلب'.tr)),
+            ]),
+          ),
+        ),
+      ),
+    );
+    if (ok != true) return;
+    final fam = int.tryParse(f.text.trim()) ?? 0;
+    if (n.text.trim().isEmpty || fam < 1 || j.text.trim().isEmpty || !RegExp(r'^07\d{9}$').hasMatch(ph.text.trim())) return _msg('أكمل كل الحقول بشكل صحيح');
+    if (!agree) return _msg('لازم توافق على عرض بياناتك للمؤجر');
+    final id = '${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}${Api.myPhone.hashCode.toRadixString(36)}';
+    try {
+      await sb.from('apps').insert({
+        'id': id,
+        'data': {
+          'id': id, 'pid': _pid, 'u': Api.myPhone, 'lo': widget.p.owner, 'name': n.text.trim(), 'fam': fam, 'sal': sal,
+          'job': j.text.trim(), 'ph': ph.text.trim(), 'st': 'new', 'ts': DateTime.now().millisecondsSinceEpoch,
+        },
+      });
+      _msg('وصل طلبك للمؤجر');
+    } catch (_) {
+      _msg('صار خطأ، حاول مرة ثانية');
+    }
+  }
+
   static const _reasons = ['إعلان وهمي أو نصب', 'معلومات أو سعر غلط', 'العقار مو متوفر', 'صور أو محتوى مسيء', 'غير ذلك'];
 
   Future<void> _report() async {
@@ -364,7 +427,9 @@ class _DetailScreenState extends State<DetailScreen> {
               child: SafeArea(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-                  child: Row(children: [
+                  child: _private
+                      ? _gradBtn(Icons.person_outline, 'قدّم طلب (عائلة خاصة)', const [Color(0xFF25D366), Color(0xFF1EBE5A)], Colors.white, _apply)
+                      : Row(children: [
                     Expanded(child: _gradBtn(Icons.call_outlined, 'اتصال', const [kYellow, Color(0xFFE0B000)], const Color(0xFF121212), () => _go(Uri.parse('tel:${p.phone}')))),
                     if (Api.signedIn && p.owner.isNotEmpty && p.owner != Api.myPhone) ...[
                       const SizedBox(width: 10),

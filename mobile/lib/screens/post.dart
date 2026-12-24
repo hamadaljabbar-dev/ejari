@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import '../core/theme.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../core/i18n.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -194,16 +196,26 @@ class _PostScreenState extends State<PostScreen> {
   }
 
   Widget _sec(String t) => Padding(
-        padding: const EdgeInsets.only(top: 18, bottom: 8),
-        child: Text(t, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        padding: const EdgeInsets.only(top: 22, bottom: 10),
+        child: Row(children: [
+          Container(width: 4, height: 20, decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(4))),
+          const SizedBox(width: 8),
+          Text(t.tr, style: GoogleFonts.notoKufiArabic(fontSize: 17, fontWeight: FontWeight.w800)),
+        ]),
       );
 
   Widget _chips(Map<String, String> m, String v, ValueChanged<String> on) => Wrap(spacing: 8, runSpacing: 4, children: [
-        for (final e in m.entries) ChoiceChip(label: Text(e.value), selected: v == e.key, showCheckmark: false, onSelected: (_) => setState(() => on(e.key))),
+        for (final e in m.entries) ChoiceChip(
+            label: Text(e.value.tr),
+            selected: v == e.key,
+            showCheckmark: false,
+            selectedColor: kYellow,
+            labelStyle: TextStyle(fontWeight: FontWeight.w700, color: v == e.key ? const Color(0xFF121212) : null),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), onSelected: (_) => setState(() => on(e.key))),
       ]);
 
   Widget _counter(String label, int v, ValueChanged<int> on) => Row(children: [
-        Expanded(child: Text(label)),
+        Expanded(child: Text(label.tr)),
         IconButton(onPressed: v > 0 ? () => setState(() => on(v - 1)) : null, icon: const Icon(Icons.remove_circle_outline)),
         SizedBox(width: 28, child: Text('$v', textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
         IconButton(onPressed: v < 20 ? () => setState(() => on(v + 1)) : null, icon: const Icon(Icons.add_circle_outline)),
@@ -216,7 +228,7 @@ class _PostScreenState extends State<PostScreen> {
     return PopScope(
       canPop: !_busy,
       child: Scaffold(
-        appBar: AppBar(title: Text(_editing ? 'تعديل الإعلان' : 'أضف إعلان')),
+        appBar: AppBar(title: Text((_editing ? 'تعديل الإعلان' : 'أضف إعلان').tr, style: GoogleFonts.notoKufiArabic(fontWeight: FontWeight.w800))),
         body: AbsorbPointer(
           absorbing: _busy,
           child: Form(
@@ -245,20 +257,20 @@ class _PostScreenState extends State<PostScreen> {
               OutlinedButton.icon(
                 onPressed: _video == null ? _pickVideo : () => setState(() => _video = null),
                 icon: Icon(_video == null ? Icons.videocam_outlined : Icons.delete_outline),
-                label: Text(_video == null ? 'أضف فيديو (اختياري، أقل من دقيقة)' : 'شيل الفيديو'),
+                label: Text((_video == null ? 'أضف فيديو (اختياري، أقل من دقيقة)' : 'شيل الفيديو').tr),
               ),
               _sec('المعلومات'),
               TextFormField(
                 controller: _title,
                 maxLength: 80,
                 decoration: InputDecoration(labelText: 'عنوان الإعلان'.tr, hintText: 'مثال: بيت 200 متر حي الواسطي'.tr),
-                validator: (v) => (v ?? '').trim().isEmpty ? 'اكتب عنوان' : null,
+                validator: (v) => (v ?? '').trim().isEmpty ? 'اكتب عنوان'.tr.tr : null,
               ),
               TextFormField(
                 controller: _price,
                 keyboardType: TextInputType.number,
-                decoration: InputDecoration(labelText: rent ? 'الإيجار الشهري (دينار)' : 'السعر (دينار)', hintText: 'مثال: 200000'.tr),
-                validator: (v) => (int.tryParse((v ?? '').trim()) ?? 0) > 0 ? null : 'اكتب السعر بالأرقام',
+                decoration: InputDecoration(labelText: (rent ? 'الإيجار الشهري (دينار)' : 'السعر (دينار)').tr, hintText: 'مثال: 200000'.tr),
+                validator: (v) => (int.tryParse((v ?? '').trim()) ?? 0) > 0 ? null : 'اكتب السعر بالأرقام'.tr,
                 onChanged: (_) => setState(() {}),
               ),
               if ((int.tryParse(_price.text) ?? 0) > 0)
@@ -291,7 +303,7 @@ class _PostScreenState extends State<PostScreen> {
               DropdownButtonFormField<String>(
                 initialValue: _gov,
                 decoration: InputDecoration(labelText: 'المحافظة'.tr),
-                items: [for (final g in kGovs.keys) DropdownMenuItem(value: g, child: Text(g))],
+                items: [for (final g in kGovs.keys) DropdownMenuItem(value: g, child: Text(g.tr))],
                 onChanged: (v) => setState(() {
                   _gov = v ?? _gov;
                   _area = '';
@@ -302,8 +314,8 @@ class _PostScreenState extends State<PostScreen> {
                 DropdownButtonFormField<String>(
                   initialValue: _area.isEmpty ? null : _area,
                   decoration: InputDecoration(labelText: 'المنطقة'.tr),
-                  items: [for (final a in kAreas) DropdownMenuItem(value: a[0] as String, child: Text(a[0] as String))],
-                  validator: (v) => (v ?? '').isEmpty ? 'اختار المنطقة' : null,
+                  items: [for (final a in kAreas) DropdownMenuItem(value: a[0] as String, child: Text((a[0] as String).tr))],
+                  validator: (v) => (v ?? '').isEmpty ? 'اختار المنطقة'.tr.tr : null,
                   onChanged: (v) => setState(() {
                     _area = v ?? '';
                     final a = kAreas.firstWhere((e) => e[0] == _area);
@@ -314,7 +326,7 @@ class _PostScreenState extends State<PostScreen> {
                   }),
                 )
               else
-                TextFormField(controller: _city, decoration: InputDecoration(labelText: 'المنطقة / الحي'.tr), validator: (v) => (v ?? '').trim().isEmpty ? 'اكتب المنطقة' : null),
+                TextFormField(controller: _city, decoration: InputDecoration(labelText: 'المنطقة / الحي'.tr), validator: (v) => (v ?? '').trim().isEmpty ? 'اكتب المنطقة'.tr.tr : null),
               const SizedBox(height: 8),
               OutlinedButton.icon(
                 onPressed: _locate,
@@ -329,7 +341,7 @@ class _PostScreenState extends State<PostScreen> {
                 keyboardType: TextInputType.phone,
                 textDirection: TextDirection.ltr,
                 decoration: InputDecoration(labelText: 'رقم التواصل'.tr, hintText: '07XXXXXXXXX'),
-                validator: (v) => RegExp(r'^07\d{9}$').hasMatch((v ?? '').trim()) ? null : 'رقم عراقي غير صالح',
+                validator: (v) => RegExp(r'^07\d{9}$').hasMatch((v ?? '').trim()) ? null : 'رقم عراقي غير صالح'.tr,
               ),
               const SizedBox(height: 10),
               Text('صفتك'.tr),
@@ -353,7 +365,7 @@ class _PostScreenState extends State<PostScreen> {
                       const SizedBox(width: 10),
                       Text(_progress),
                     ])
-                  : Text(_editing ? 'حفظ التعديل' : 'انشر الإعلان'),
+                  : Text((_editing ? 'حفظ التعديل' : 'انشر الإعلان').tr, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
             ),
           ),
         ),

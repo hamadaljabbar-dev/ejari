@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../core/i18n.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -99,6 +100,11 @@ Future<List<Item>> loadItems(String kind, {String? cat, String? q, int off = 0})
 class SectionsScreen extends StatelessWidget {
   const SectionsScreen({super.key});
 
+  static const _grad = [
+    [0xFFFF8A3D, 0xFFD9480F], [0xFFB26BFF, 0xFF6A2FD6], [0xFF8B5CF6, 0xFF5B21B6], [0xFF2EC4C4, 0xFF14858F], [0xFF4FA3F7, 0xFF2266D6],
+    [0xFF7C8DB5, 0xFF4A5878], [0xFF4CC27A, 0xFF1E8E4E], [0xFFFF6B6B, 0xFFD92D20], [0xFFF78FB3, 0xFFD94F8A],
+  ];
+
   @override
   Widget build(BuildContext context) {
     void push(Widget w) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
@@ -114,7 +120,7 @@ class SectionsScreen extends StatelessWidget {
       ('ريلز العقارات', Icons.slow_motion_video, () => push(const ReelsScreen())),
     ];
     return Scaffold(
-      appBar: AppBar(title: Text('الأقسام'.tr, style: TextStyle(fontWeight: FontWeight.w800))),
+      appBar: AppBar(title: Text('الأقسام'.tr, style: GoogleFonts.notoKufiArabic(fontWeight: FontWeight.w800))),
       body: GridView.count(
         crossAxisCount: 2,
         padding: const EdgeInsets.all(16),
@@ -122,16 +128,25 @@ class SectionsScreen extends StatelessWidget {
         crossAxisSpacing: 12,
         childAspectRatio: 1.35,
         children: [
-          for (final t in tiles)
-            Card(
-              child: InkWell(
-                borderRadius: BorderRadius.circular(18),
-                onTap: t.$3,
-                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  CircleAvatar(radius: 26, backgroundColor: kYellow, child: Icon(t.$2, color: kBlack, size: 28)),
-                  const SizedBox(height: 10),
-                  Text(t.$1, style: const TextStyle(fontWeight: FontWeight.w700)),
-                ]),
+          for (var i = 0; i < tiles.length; i++)
+            Material(
+              borderRadius: BorderRadius.circular(20),
+              clipBehavior: Clip.antiAlias,
+              child: Ink(
+                decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(_grad[i % _grad.length][0]), Color(_grad[i % _grad.length][1])])),
+                child: InkWell(
+                  onTap: tiles[i].$3,
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0x33FFFFFF), border: Border.all(color: const Color(0x66FFFFFF), width: 1.5)),
+                      child: Icon(tiles[i].$2, color: Colors.white, size: 26),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(tiles[i].$1.tr, textAlign: TextAlign.center, style: GoogleFonts.notoKufiArabic(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+                  ]),
+                ),
               ),
             ),
         ],
