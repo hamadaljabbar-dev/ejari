@@ -9,11 +9,13 @@ import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/models.dart';
+import '../core/recent.dart';
 import '../core/api.dart';
 import '../core/social.dart';
 import '../core/theme.dart';
 import 'social_screens.dart';
 import 'widgets.dart';
+import 'home.dart' show Listings;
 
 class DetailScreen extends StatefulWidget {
   final Prop p;
@@ -35,6 +37,7 @@ class _DetailScreenState extends State<DetailScreen> {
   void initState() {
     super.initState();
     _loadRatings();
+    Recent.instance.add(widget.p.id);
   }
 
   Future<void> _loadRatings() async {
@@ -428,6 +431,11 @@ class _DetailScreenState extends State<DetailScreen> {
             label: Text('إبلاغ عن الإعلان'.tr),
             onPressed: _report,
           ),
+        MiniStrip('عقارات مشابهة', () {
+              final l = Listings.instance.all.where((x) => x.visible && x.id != p.id && x.type == p.type && x.isRent == p.isRent && x.gov == p.gov).toList()
+                ..sort((a, b) => ((a.price - p.price).abs()).compareTo((b.price - p.price).abs()));
+              return l.take(10).toList();
+            }()),
       ]),
       bottomNavigationBar: p.phone.isEmpty
           ? null

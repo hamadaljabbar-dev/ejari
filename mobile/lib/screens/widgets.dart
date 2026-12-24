@@ -253,3 +253,56 @@ class EmptyState extends StatelessWidget {
         ]),
       );
 }
+
+
+/// A small horizontal card: photo, price, title. Used for "recently viewed" and "similar".
+class MiniCard extends StatelessWidget {
+  final Prop p;
+  const MiniCard(this.p, {super.key});
+  @override
+  Widget build(BuildContext context) => Pressable(
+        child: GestureDetector(
+          onTap: () {
+            Fx.tap();
+            Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailScreen(p)));
+          },
+          child: Container(
+            width: 150,
+            margin: const EdgeInsetsDirectional.only(end: 10),
+            decoration: BoxDecoration(color: Theme.of(context).cardTheme.color, borderRadius: BorderRadius.circular(14)),
+            clipBehavior: Clip.antiAlias,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              SizedBox(height: 96, width: 150, child: Img(p.thumb)),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(money(p.price), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                  Text(p.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      );
+}
+
+/// A titled horizontal strip of [MiniCard]s; nothing when [list] is empty.
+class MiniStrip extends StatelessWidget {
+  final String title;
+  final List<Prop> list;
+  const MiniStrip(this.title, this.list, {super.key});
+  @override
+  Widget build(BuildContext context) => list.isEmpty
+      ? const SizedBox.shrink()
+      : Padding(
+          padding: const EdgeInsets.only(top: 14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Text(title.tr, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 150,
+              child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [for (final p in list) FadeIn(child: MiniCard(p))]),
+            ),
+          ]),
+        );
+}

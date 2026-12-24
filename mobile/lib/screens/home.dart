@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/fx.dart';
+import '../core/recent.dart';
 import '../core/i18n.dart';
 
 import 'package:google_fonts/google_fonts.dart';
@@ -417,7 +418,10 @@ class _HomeScreenState extends State<HomeScreen> {
         final name = '${Social.instance.me['name'] ?? ''}'.split(' ').first;
         final types = _typesByPurpose[_purpose]!;
         return RefreshIndicator(
-          onRefresh: l.load,
+          onRefresh: () {
+            Fx.tap();
+            return l.load();
+          },
           child: CustomScrollView(
             slivers: [
               SliverAppBar(
@@ -567,6 +571,16 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Padding(padding: EdgeInsets.only(top: 12), child: StoryRow()),
                 ),
                 SliverToBoxAdapter(child: _renew()),
+                if (!widget.favsOnly)
+                  SliverToBoxAdapter(
+                    child: ListenableBuilder(
+                      listenable: Recent.instance,
+                      builder: (_, __) => MiniStrip('شاهدتها مؤخراً', [
+                        for (final id in Recent.instance.ids)
+                          if (l.all.where((p) => p.id == id && p.visible).firstOrNull case final p?) p,
+                      ]),
+                    ),
+                  ),
                 if (!widget.favsOnly)
                   SliverToBoxAdapter(
                     child: Padding(
