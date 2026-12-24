@@ -194,6 +194,9 @@ class _ItemsScreenState extends State<ItemsScreen> {
     if (mounted) setState(() => _loading = false);
   }
 
+  bool _vid = false;
+  List<Item> get _view => _vid ? _l.where((e) => e.video.isNotEmpty).toList() : _l;
+
   void _add() {
     if (!Api.signedIn) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('سجّل دخولك من «حسابي» حتى تنشر'.tr)));
@@ -226,6 +229,33 @@ class _ItemsScreenState extends State<ItemsScreen> {
                 ]),
               ),
             ),
+            if (widget.kind == 'm')
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                  child: Material(
+                    color: kYellow,
+                    borderRadius: BorderRadius.circular(22),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(22),
+                      onTap: () => setState(() => _vid = !_vid),
+                      child: Padding(
+                        padding: const EdgeInsets.all(18),
+                        child: Row(children: [
+                          Icon(_vid ? Icons.close : Icons.videocam_outlined, color: const Color(0xFF121212), size: 28),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text('ريلز سوق الجمعة'.tr, style: GoogleFonts.notoKufiArabic(fontWeight: FontWeight.w800, fontSize: 17, color: const Color(0xFF121212))),
+                              Text((_vid ? 'رجوع لكل الإعلانات' : 'شاهد فيديوهات المعروضات').tr, style: const TextStyle(color: Color(0xFF121212))),
+                            ]),
+                          ),
+                        ]),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
@@ -263,19 +293,19 @@ class _ItemsScreenState extends State<ItemsScreen> {
               const SliverFillRemaining(child: Center(child: CircularProgressIndicator()))
             else if (_err != null && _l.isEmpty)
               SliverFillRemaining(child: Center(child: Text(_err!)))
-            else if (_l.isEmpty)
+            else if (_view.isEmpty)
               SliverFillRemaining(child: Center(child: Text('ماكو إعلانات هنا بعد'.tr)))
             else
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(12, 6, 12, 100),
                 sliver: SliverList.builder(
-                  itemCount: _l.length + (_more ? 1 : 0),
+                  itemCount: _view.length + (_more && !_vid ? 1 : 0),
                   itemBuilder: (_, i) {
-                    if (i == _l.length) {
+                    if (i == _view.length) {
                       if (!_loading) _load(more: true);
                       return const Center(child: CircularProgressIndicator());
                     }
-                    return Padding(padding: const EdgeInsets.only(bottom: 14), child: _ItemCard(_l[i]));
+                    return Padding(padding: const EdgeInsets.only(bottom: 14), child: _ItemCard(_view[i]));
                   },
                 ),
               ),
