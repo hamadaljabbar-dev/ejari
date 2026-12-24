@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:share_plus/share_plus.dart';
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -368,11 +369,32 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   bool _busy = false;
+  String _seen = '';
+
+  Future<void> _loadSeen() async {
+    try {
+      final r = await sb.rpc('seen_get', params: {'p_phones': [widget.phone]});
+      final ls = r is Map ? (r[widget.phone] as num?)?.toInt() ?? 0 : 0;
+      if (ls == 0) return;
+      final d = DateTime.now().millisecondsSinceEpoch - ls, m = d ~/ 60000, h = m ~/ 60, dd = h ~/ 24;
+      final t = d < 300000
+          ? '🟢 ${'نشط الآن'.tr}'
+          : m < 60
+              ? '${'آخر ظهور قبل'.tr} $m ${'دقيقة'.tr}'
+              : h < 24
+                  ? '${'آخر ظهور قبل'.tr} $h ${'ساعة'.tr}'
+                  : dd < 30
+                      ? '${'آخر ظهور قبل'.tr} $dd ${'يوم'.tr}'
+                      : '';
+      if (mounted) setState(() => _seen = t);
+    } catch (_) {}
+  }
 
   @override
   void initState() {
     super.initState();
     if (Social.instance.users.isEmpty) Social.instance.loadUsers().catchError((_) {});
+    _loadSeen();
   }
 
   @override
@@ -387,32 +409,62 @@ class _ProfileScreenState extends State<ProfileScreen> {
           return Scaffold(
             appBar: AppBar(title: Text(s.nameOf(ph))),
             body: ListView(padding: const EdgeInsets.all(16), children: [
-              Center(child: Avatar('${u['photo'] ?? ''}', r: 44)),
-              const SizedBox(height: 10),
-              Center(child: Text('${u['name'] ?? 'معلن'}', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800))),
-              if (un.isNotEmpty) Center(child: Text('@$un', textDirection: TextDirection.ltr, style: TextStyle(color: Theme.of(context).hintColor))),
-              const SizedBox(height: 12),
-              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                _stat('${list.length}', 'إعلان'),
-                _stat('${s.followersOf(ph)}', 'متابع'),
-                _stat('${(u['fl'] as List? ?? const []).length}', 'يتابع'),
-              ]),
-              const SizedBox(height: 12),
-              if (!own && Api.signedIn)
-                FilledButton.icon(
-                  style: on ? FilledButton.styleFrom(backgroundColor: Theme.of(context).cardTheme.color, foregroundColor: null) : null,
-                  onPressed: _busy
-                      ? null
-                      : () async {
-                          setState(() => _busy = true);
-                          try {
-                            await s.toggleFollow(ph);
-                          } catch (_) {}
-                          if (mounted) setState(() => _busy = false);
-                        },
-                  icon: Icon(on ? Icons.check : Icons.person_add_alt),
-                  label: Text(on ? 'تتابعه' : 'متابعة'),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Column(children: [
+                    Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: const BoxDecoration(shape: BoxShape.circle, color: kYellow),
+                      child: Avatar('${u['photo'] ?? ''}', r: 44),
+                    ),
+                    const SizedBox(height: 10),
+                    Text('${u['name'] ?? 'معلن'}', style: GoogleFonts.notoKufiArabic(fontSize: 22, fontWeight: FontWeight.w800)),
+                    if (un.isNotEmpty) Text('@$un', textDirection: TextDirection.ltr, style: TextStyle(color: Theme.of(context).hintColor)),
+                    if (_seen.isNotEmpty) Text(_seen, style: TextStyle(color: Theme.of(context).hintColor, fontSize: 13)),
+                    const SizedBox(height: 14),
+                    Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+                      _stat('${(u['fl'] as List? ?? const []).length}', 'يتابع'),
+                      _stat('${s.followersOf(ph)}', 'المتابعون'),
+                      _stat('${list.length}', 'الإعلانات'),
+                    ]),
+                    const SizedBox(height: 14),
+                    if (!own && Api.signedIn)
+                      SizedBox(
+                        width: double.infinity,
+                        height: 50,
+                        child: FilledButton(
+                          style: on ? FilledButton.styleFrom(backgroundColor: Theme.of(context).dividerColor.withValues(alpha: .25), foregroundColor: Theme.of(context).colorScheme.onSurface) : null,
+                          onPressed: _busy
+                              ? null
+                              : () async {
+                                  setState(() => _busy = true);
+                                  try {
+                                    await s.toggleFollow(ph);
+                                  } catch (_) {}
+                                  if (mounted) setState(() => _busy = false);
+                                },
+                          child: Text((on ? 'إلغاء المتابعة' : 'تابع').tr, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                        ),
+                      ),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: FilledButton.tonalIcon(
+                        onPressed: () => SharePlus.instance.share(ShareParams(text: '${'تصفح إعلاناتي على أجرلي'.tr}: https://ejari.site/?u=${un.isNotEmpty ? un : ph}')),
+                        icon: const Icon(Icons.share_outlined),
+                        label: Text('شارك الصفحة'.tr, style: const TextStyle(fontSize: 17)),
+                      ),
+                    ),
+                  ]),
                 ),
+              ),
+              const SizedBox(height: 14),
+              Row(children: [
+                Expanded(child: Text('الإعلانات'.tr, style: GoogleFonts.notoKufiArabic(fontSize: 18, fontWeight: FontWeight.w800))),
+                CircleAvatar(radius: 13, backgroundColor: Theme.of(context).dividerColor.withValues(alpha: .3), child: Text('${list.length}', style: const TextStyle(fontSize: 12))),
+              ]),
               const SizedBox(height: 16),
               for (final p in list) Padding(padding: const EdgeInsets.only(bottom: 14), child: PropCard(p)),
               if (list.isEmpty) Padding(padding: EdgeInsets.all(32), child: Center(child: Text('ماكو إعلانات حالياً'.tr))),
@@ -423,7 +475,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _stat(String n, String l) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 18),
-        child: Column(children: [Text(n, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)), Text(l)]),
+        child: Column(children: [Text(n, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Color(0xFF7A6200))), Text(l.tr)]),
       );
 }
 

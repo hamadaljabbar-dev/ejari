@@ -57,6 +57,7 @@ dependencies:
   flutter_map: ^8.4.0
   latlong2: ^0.10.1
   google_fonts: ^9.0.0
+  share_plus: ^13.3.1
 
 dev_dependencies:
   flutter_test:

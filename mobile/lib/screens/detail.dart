@@ -1,4 +1,7 @@
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:share_plus/share_plus.dart';
 import '../core/i18n.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -252,7 +255,7 @@ class _DetailScreenState extends State<DetailScreen> {
       if (p.power.isNotEmpty) (Icons.bolt_outlined, 'فاتورة الكهرباء', p.power),
       if (p.deed.isNotEmpty) (Icons.description_outlined, 'السند', p.deed),
     ];
-    final share = () => _go(Uri.parse('https://wa.me/?text=${Uri.encodeComponent('${p.title}\nhttps://ejari.site/?p=${p.id}')}'));
+    final share = () => shareCard(context, p);
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 52,
@@ -482,4 +485,94 @@ class _DetailScreenState extends State<DetailScreen> {
           ),
         ),
       );
+}
+
+
+/// «بطاقة العقار»: a picture of the listing to share, plus the plain link.
+Future<void> shareCard(BuildContext context, Prop p) async {
+  final key = GlobalKey();
+  final link = 'https://ejari.site/?p=${p.id}';
+  Future<void> shot() async {
+    try {
+      final b = key.currentContext!.findRenderObject() as RenderRepaintBoundary;
+      final img = await b.toImage(pixelRatio: 3);
+      final d = await img.toByteData(format: ui.ImageByteFormat.png);
+      await SharePlus.instance.share(ShareParams(text: '${p.title}\n$link', files: [XFile.fromData(d!.buffer.asUint8List(), mimeType: 'image/png', name: 'ajarli.png')]));
+    } catch (_) {
+      await SharePlus.instance.share(ShareParams(text: '${p.title}\n$link'));
+    }
+  }
+
+  await showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (c) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Expanded(child: Text('بطاقة العقار'.tr, style: GoogleFonts.notoKufiArabic(fontSize: 20, fontWeight: FontWeight.w800))),
+            IconButton.filledTonal(onPressed: () => Navigator.pop(c), icon: const Icon(Icons.close)),
+          ]),
+          const SizedBox(height: 8),
+          RepaintBoundary(
+            key: key,
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFE4E2DA))),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: AspectRatio(
+                    aspectRatio: 4 / 3,
+                    child: Stack(fit: StackFit.expand, children: [
+                      Img(p.thumb),
+                      PositionedDirectional(
+                        top: 8,
+                        start: 8,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(8)),
+                          child: Text((p.isRent ? 'للإيجار' : 'للبيع').tr, style: const TextStyle(color: kBlack, fontSize: 11, fontWeight: FontWeight.w800)),
+                        ),
+                      ),
+                    ]),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(p.title, style: const TextStyle(color: kBlack, fontSize: 18, fontWeight: FontWeight.w800)),
+                Text('${p.city}، ${p.gov.isEmpty ? 'كركوك' : p.gov}', style: const TextStyle(color: Colors.black54, fontSize: 12)),
+                const SizedBox(height: 6),
+                Text.rich(TextSpan(children: [
+                  TextSpan(text: money(p.price), style: const TextStyle(color: kBlack, fontSize: 24, fontWeight: FontWeight.w900)),
+                  if (p.isRent) TextSpan(text: ' / ${'شهرياً'.tr}', style: const TextStyle(color: Colors.black54, fontSize: 12)),
+                ])),
+                if (p.size.isNotEmpty) Text('${p.size} م²', style: const TextStyle(color: Colors.black87, fontSize: 13)),
+                const Divider(height: 20),
+                Row(children: [
+                  const Expanded(child: Text('ejari.site', style: TextStyle(color: Colors.black54, fontWeight: FontWeight.w700, fontSize: 12))),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(8)),
+                    child: Image.asset('assets/logo.png', height: 16),
+                  ),
+                ]),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(height: 52, child: FilledButton(onPressed: shot, child: Text('مشاركة الصورة'.tr, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)))),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 48,
+            child: FilledButton.tonal(
+              onPressed: () => SharePlus.instance.share(ShareParams(text: '${p.title}\n$link')),
+              child: Text('مشاركة رابط الإعلان'.tr),
+            ),
+          ),
+        ]),
+      ),
+    ),
+  );
 }
