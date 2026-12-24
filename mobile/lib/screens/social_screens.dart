@@ -64,6 +64,24 @@ class _InboxScreenState extends State<InboxScreen> {
     } catch (_) {}
   }
 
+  List<Object> _sections(Social s) {
+    final prop = <Thread>[], want = <Thread>[], other = <Thread>[];
+    for (final t in s.threads.where((t) => !t.support)) {
+      if (propById(t.propId) != null) {
+        prop.add(t);
+      } else if (t.msgs.any((m) => m.d['w'] != null)) {
+        want.add(t);
+      } else {
+        other.add(t);
+      }
+    }
+    return [
+      if (prop.isNotEmpty) ...['رسائل العقارات', ...prop],
+      if (want.isNotEmpty) ...['طلبات السكن', ...want],
+      if (other.isNotEmpty) ...['رسائل التوصيل والسوق', ...other],
+    ];
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text('الرسائل'.tr), automaticallyImplyLeading: !widget.tab),
@@ -102,8 +120,15 @@ class _InboxScreenState extends State<InboxScreen> {
                   ),
                 ),
                 const SizedBox(height: 14),
-                for (final t in s.threads.where((t) => !t.support))
+                for (final x in _sections(s))
+                  if (x is String)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10, top: 4),
+                      child: Text(x.tr, style: GoogleFonts.notoKufiArabic(fontSize: 18, fontWeight: FontWeight.w800, color: const Color(0xFF7A6200))),
+                    )
+                  else
                   Builder(builder: (context) {
+                    final t = x as Thread;
                     final dark = Theme.of(context).brightness == Brightness.dark;
                     final o = t.other(me), name = s.nameOf(o), photo = s.photoOf(o), prop = propById(t.propId);
                     return Padding(

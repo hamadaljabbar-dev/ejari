@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../core/api.dart';
 import '../core/models.dart';
+import 'social_screens.dart' show Avatar;
 import '../core/places.dart';
 import '../core/theme.dart';
 import 'map_pick.dart';
@@ -1072,6 +1073,24 @@ class _ServicesScreenState extends State<ServicesScreen> {
   double? _la, _lo;
   bool _busy = false;
   List<Map<String, dynamic>> _mine = [];
+  bool _pickMode = false;
+  List<Map<String, dynamic>>? _techs;
+  String _pick = '', _pn = '';
+
+  Future<void> _loadTechs() async {
+    if (_la == null || _ks.isEmpty) {
+      setState(() => _techs = null);
+      return snack(context, 'اختار الخدمة وحدد موقعك أول');
+    }
+    try {
+      final r = await sb.rpc('tc_list', params: {'p_la': _la, 'p_lo': _lo, 'p_k': _ks.first, 'p_vh': _needVh ? _vh : ''});
+      _techs = [for (final x in (r as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
+    } catch (_) {
+      _techs = [];
+      if (mounted) snack(context, 'تعذر تحميل الفنيين');
+    }
+    if (mounted) setState(() {});
+  }
 
   bool get _needVh => _ks.contains('mv') || _ks.contains('rb');
 
@@ -1099,6 +1118,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
     if (_la == null) return snack(context, 'حدّد موقعك');
     if (_addr.text.trim().isEmpty) return snack(context, 'اكتب العنوان');
     if (!_phoneRe.hasMatch(_ph.text.trim())) return snack(context, 'رقم الهاتف غير صحيح');
+    if (_pickMode && _pick.isEmpty) return snack(context, 'اختار فني من القائمة أو ارجع لخيار أقرب فني');
     setState(() => _busy = true);
     try {
       final id = _rid(), ks = _ks.toList();
@@ -1106,7 +1126,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
         'id': id,
         'data': {
           'id': id, 'u': Api.myPhone, 't': ks.first, 'ks': ks, 'la': _la, 'lo': _lo, 'addr': _addr.text.trim(), 'ph': _ph.text.trim(),
-          'note': _note.text.trim(), if (_needVh) 'vh': _vh, 'md': [], 'st': 'new', 'ts': DateTime.now().millisecondsSinceEpoch,
+          'note': _note.text.trim(), if (_needVh) 'vh': _vh, 'md': [], if (_pickMode && _pick.isNotEmpty) 'pick': _pick, if (_pickMode && _pick.isNotEmpty) 'pn': _pn, 'st': 'new', 'ts': DateTime.now().millisecondsSinceEpoch,
         }
       });
       if (mounted) {
@@ -1210,7 +1230,56 @@ class _ServicesScreenState extends State<ServicesScreen> {
               const SizedBox(height: 10),
               TextField(controller: _note, maxLines: 3, decoration: InputDecoration(hintText: 'اشرح المشكلة (اختياري)'.tr)),
               const SizedBox(height: 6),
-              Text('الطلب يروح لأقرب فني متاح، ويوصلك إشعار لما يقبل.'.tr, style: TextStyle(fontSize: 12)),
+              Text('من ينفذ الطلب؟'.tr, style: const TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 6),
+              SegmentedButton<bool>(
+                showSelectedIcon: false,
+                style: SegmentedButton.styleFrom(selectedBackgroundColor: kYellow, selectedForegroundColor: kBlack),
+                segments: [
+                  ButtonSegment(value: false, icon: const Icon(Icons.place_outlined), label: Text('أقرب فني'.tr)),
+                  ButtonSegment(value: true, icon: const Icon(Icons.person_outline), label: Text('أختار فني بنفسي'.tr)),
+                ],
+                selected: {_pickMode},
+                onSelectionChanged: (v) {
+                  setState(() {
+                    _pickMode = v.first;
+                    _pick = '';
+                    _pn = '';
+                  });
+                  if (_pickMode) _loadTechs();
+                },
+              ),
+              const SizedBox(height: 8),
+              if (!_pickMode)
+                Text('الطلب يروح لأقرب فني متاح، ويوصلك إشعار لما يقبل.'.tr, style: const TextStyle(fontSize: 12))
+              else ...[
+                if (_pick.isNotEmpty) ListTile(leading: const Icon(Icons.check_circle, color: Colors.green), title: Text('${'الفني المختار'.tr}: $_pn')),
+                if (_techs == null)
+                  Text('اضغط «حدّث القائمة» بعد اختيار الخدمة والموقع'.tr, style: const TextStyle(fontSize: 12))
+                else if (_techs!.isEmpty)
+                  Text('ماكو فنيين متاحين هسة بمنطقتك لهذي الخدمة. تكدر ترجع لخيار «أقرب فني»'.tr, style: const TextStyle(fontSize: 12))
+                else
+                  for (final t in _techs!)
+                    Card(
+                      child: ListTile(
+                        leading: Avatar('${t['pic'] ?? ''}', r: 22),
+                        title: Text('${t['n'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                        subtitle: Text([
+                          (t['rt'] is Map && (num.tryParse('${t['rt']['n']}') ?? 0) > 0)
+                              ? '★ ${((num.tryParse('${t['rt']['s']}') ?? 0) / (num.tryParse('${t['rt']['n']}') ?? 1)).toStringAsFixed(1)}'
+                              : 'جديد'.tr,
+                          '${t['jobs'] ?? 0} ${'عمل'.tr}',
+                          '${t['km'] ?? '?'} ${'كم'.tr}',
+                        ].join(' · ')),
+                        trailing: Icon(_pick == '${t['u'] ?? ''}' ? Icons.radio_button_checked : Icons.radio_button_off, color: kYellow),
+                        onTap: () => setState(() {
+                          _pick = '${t['u'] ?? ''}';
+                          _pn = '${t['n'] ?? ''}';
+                        }),
+                      ),
+                    ),
+                TextButton.icon(onPressed: _loadTechs, icon: const Icon(Icons.refresh), label: Text('حدّث القائمة'.tr)),
+              ],
             ]),
           ),
         ),
