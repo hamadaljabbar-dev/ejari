@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/api.dart';
 import '../core/favs.dart';
 import '../core/models.dart';
+import 'stories.dart';
 import 'widgets.dart';
 
 /// Listings, loaded once and filtered on the phone (the web app does the same).
@@ -76,7 +77,16 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(width: 8),
                 Text(widget.favsOnly ? 'المفضلة' : 'أجرلي', style: const TextStyle(fontWeight: FontWeight.w800)),
               ]),
+              actions: [
+                if (!widget.favsOnly)
+                  IconButton(
+                    tooltip: 'ريلز',
+                    icon: const Icon(Icons.slow_motion_video),
+                    onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ReelsScreen())),
+                  ),
+              ],
             ),
+            if (!widget.favsOnly) const SliverToBoxAdapter(child: StoryRow()),
             if (!widget.favsOnly)
               SliverToBoxAdapter(
                 child: Padding(

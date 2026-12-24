@@ -2,6 +2,7 @@ import 'package:app/core/api.dart';
 import 'package:app/core/models.dart';
 import 'package:app/core/social.dart';
 import 'package:app/screens/sections.dart';
+import 'package:app/screens/stories.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -49,5 +50,12 @@ void main() {
     expect(c.price, r'$15,500');
     expect(c.badge, 'بنزين');
     expect(Item('m', {'p': 50000, 'c': 'elec', 'ph': ['x']}).price, '50,000 د.ع');
+  });
+  test('stories: unseen owners come first', () {
+    final st = Stories.instance;
+    st.all = [Story({'id': '1', 'u': 'a', 'ts': 5}), Story({'id': '2', 'u': 'b', 'ts': 3})];
+    st.seen.add('1');
+    expect(st.owners, ['b', 'a']);
+    expect(Story({'k': 'v'}).video, true);
   });
 }

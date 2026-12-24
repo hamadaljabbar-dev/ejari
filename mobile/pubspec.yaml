@@ -53,6 +53,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   geolocator: ^14.0.1
+  video_player: ^2.14.1
 
 dev_dependencies:
   flutter_test:

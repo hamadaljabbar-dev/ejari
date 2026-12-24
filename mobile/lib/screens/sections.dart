@@ -6,6 +6,7 @@ import '../core/api.dart';
 import '../core/models.dart';
 import '../core/places.dart';
 import '../core/theme.dart';
+import 'stories.dart';
 import 'web_page.dart';
 import 'widgets.dart';
 
@@ -110,6 +111,7 @@ class SectionsScreen extends StatelessWidget {
       ('الخطوط', Icons.route_outlined, () => web('ln', 'الخطوط')),
       ('24 ساعة', Icons.schedule_outlined, () => web('m24', '24 ساعة')),
       ('طلبات السكن', Icons.house_outlined, () => web('wants', 'طلبات السكن')),
+      ('ريلز العقارات', Icons.slow_motion_video, () => push(const ReelsScreen())),
     ];
     return Scaffold(
       appBar: AppBar(title: const Text('الأقسام', style: TextStyle(fontWeight: FontWeight.w800))),
