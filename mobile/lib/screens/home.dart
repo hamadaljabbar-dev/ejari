@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/fx.dart';
 import '../core/i18n.dart';
 
 import 'package:google_fonts/google_fonts.dart';
@@ -704,7 +705,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ],
               if (l.loading && l.all.isEmpty)
-                const SliverFillRemaining(child: Center(child: CircularProgressIndicator()))
+                SliverList.builder(itemCount: 3, itemBuilder: (_, __) => const CardSkeleton())
               else if (l.error != null && l.all.isEmpty)
                 SliverFillRemaining(child: Center(child: Text(l.error!)))
               else if (list.isEmpty)

@@ -123,3 +123,128 @@ class _FadeInState extends State<FadeIn> with SingleTickerProviderStateMixin {
     return FadeTransition(opacity: a, child: SlideTransition(position: Tween(begin: const Offset(0, .06), end: Offset.zero).animate(a), child: widget.child));
   }
 }
+
+/// A burst of coloured paper over the screen, for a published ad or a payment.
+void celebrate(BuildContext context) {
+  final o = Overlay.maybeOf(context, rootOverlay: true);
+  if (o == null) return;
+  Fx.ok();
+  late OverlayEntry e;
+  e = OverlayEntry(builder: (_) => _Confetti(onDone: () => e.remove()));
+  o.insert(e);
+}
+
+class _Confetti extends StatefulWidget {
+  final VoidCallback onDone;
+  const _Confetti({required this.onDone});
+  @override
+  State<_Confetti> createState() => _ConfettiState();
+}
+
+class _ConfettiState extends State<_Confetti> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2200))
+    ..forward().whenComplete(widget.onDone);
+  final _r = Random();
+  late final _bits = List.generate(90, (_) => (
+        x: _r.nextDouble(),
+        vx: (_r.nextDouble() - .5) * .6,
+        vy: -(.9 + _r.nextDouble() * .7),
+        spin: (_r.nextDouble() - .5) * 14,
+        size: 6 + _r.nextDouble() * 7,
+        color: const [Color(0xFFF5B800), Color(0xFFF2662B), Color(0xFF22B07D), Color(0xFF2266D6), Color(0xFF8A4FD3), Color(0xFFE53935)][_r.nextInt(6)],
+      ));
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+        child: AnimatedBuilder(
+          animation: _c,
+          builder: (_, __) => CustomPaint(size: MediaQuery.sizeOf(context), painter: _ConfettiPainter(_bits, _c.value)),
+        ),
+      );
+}
+
+class _ConfettiPainter extends CustomPainter {
+  final List<({double x, double vx, double vy, double spin, double size, Color color})> bits;
+  final double t;
+  _ConfettiPainter(this.bits, this.t);
+  @override
+  void paint(Canvas canvas, Size s) {
+    final p = Paint();
+    for (final b in bits) {
+      final x = (b.x + b.vx * t) * s.width, y = s.height * (1.0 + b.vy * t + 1.6 * t * t);
+      p.color = b.color.withValues(alpha: t > .8 ? (1 - t) / .2 : 1);
+      canvas.save();
+      canvas.translate(x, y);
+      canvas.rotate(b.spin * t);
+      canvas.drawRect(Rect.fromCenter(center: Offset.zero, width: b.size, height: b.size * .55), p);
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ConfettiPainter o) => o.t != t;
+}
+
+/// Grey card shapes that shine while the listings load.
+class Shimmer extends StatefulWidget {
+  final Widget child;
+  const Shimmer({super.key, required this.child});
+  @override
+  State<Shimmer> createState() => _ShimmerState();
+}
+
+class _ShimmerState extends State<Shimmer> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1300))..repeat();
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final base = dark ? const Color(0xFF242424) : const Color(0xFFE9E7E0), hi = dark ? const Color(0xFF363636) : const Color(0xFFF7F6F2);
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (_, child) => ShaderMask(
+        blendMode: BlendMode.srcATop,
+        shaderCallback: (r) => LinearGradient(
+          colors: [base, hi, base],
+          stops: const [.35, .5, .65],
+          begin: Alignment(-1.5 + 3 * _c.value, -.3),
+          end: Alignment(-.5 + 3 * _c.value, .3),
+        ).createShader(r),
+        child: child,
+      ),
+      child: widget.child,
+    );
+  }
+}
+
+class CardSkeleton extends StatelessWidget {
+  const CardSkeleton({super.key});
+  @override
+  Widget build(BuildContext context) {
+    Widget box(double h, [double? w]) => Container(height: h, width: w, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)));
+    return Shimmer(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          box(190),
+          const SizedBox(height: 10),
+          box(18, 180),
+          const SizedBox(height: 8),
+          box(14, 120),
+          const SizedBox(height: 8),
+          Row(children: [box(30, 90), const SizedBox(width: 8), box(30, 90)]),
+        ]),
+      ),
+    );
+  }
+}

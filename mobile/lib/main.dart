@@ -37,7 +37,11 @@ Future<void> main() async {
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(statusBarColor: Colors.transparent));
   await Future.wait([Api.init(), Favs.instance.load(), loadThemeMode(), L.init()]);
   if (Api.signedIn) Social.instance.loadMe().then((_) => Favs.instance.mergeAccount()).catchError((_) {});
-  Api.onSignIn = () => Social.instance.loadMe().then((_) => Favs.instance.mergeAccount()).catchError((_) {});
+  if (Api.signedIn) Social.instance.startLive().catchError((_) {});
+  Api.onSignIn = () {
+    Social.instance.loadMe().then((_) => Favs.instance.mergeAccount()).catchError((_) {});
+    Social.instance.startLive().catchError((_) {});
+  };
   Social.instance.loadUsers().catchError((_) {});
   home = () => const Root();
   runApp(const AjarliApp());
@@ -218,7 +222,19 @@ class _RootState extends State<Root> {
                   item(0, Icons.home_outlined, 'الرئيسية'),
                   item(1, Icons.smart_display_outlined, 'ريلز'),
                   item(2, Icons.add_circle_outline, 'أضف', add: true),
-                  item(3, Icons.chat_bubble_outline, 'الرسائل'),
+                  item(3, Icons.chat_bubble_outline, 'الرسائل',
+                      custom: ListenableBuilder(
+                        listenable: Social.instance,
+                        builder: (_, __) {
+                          final n = Social.instance.unread;
+                          return Badge(
+                            isLabelVisible: n > 0,
+                            backgroundColor: const Color(0xFFE53935),
+                            label: Text(n > 99 ? '99+' : '$n', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Colors.white)),
+                            child: Icon(Icons.chat_bubble_outline, size: 24, color: _tab == 3 ? on : off),
+                          );
+                        },
+                      )),
                   item(4, Icons.person_outline, 'ملفي',
                       custom: photo.isEmpty && name.isEmpty
                           ? null

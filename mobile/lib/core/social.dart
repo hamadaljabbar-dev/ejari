@@ -1,5 +1,8 @@
 import 'dart:math';
 
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show RealtimeChannel, PostgresChangeEvent;
 import 'fx.dart';
 import 'package:flutter/foundation.dart';
 
@@ -157,7 +160,81 @@ class Social extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ---------- live messages and unread counts
+  RealtimeChannel? _live;
+  Map<String, int> _read = {};
+  String? openThread; // the chat on screen, read as messages arrive
+
+  Future<void> _loadRead() async {
+    final p = await SharedPreferences.getInstance();
+    try {
+      _read = {for (final e in (jsonDecode(p.getString('ejari_read') ?? '{}') as Map).entries) '${e.key}': (e.value as num).toInt()};
+    } catch (_) {}
+  }
+
+  int unreadIn(Thread t) {
+    final r = _read[t.key] ?? 0, me = phone;
+    return t.msgs.where((m) => m.ts > r && m.from != me && !(t.support && m.from == 'u')).length;
+  }
+
+  int get unread => threads.fold(0, (n, t) => n + unreadIn(t));
+
+  Future<void> markRead(String key) async {
+    final t = threads.where((x) => x.key == key).firstOrNull;
+    if (t == null || t.msgs.isEmpty) return;
+    _read[key] = t.last.ts;
+    notifyListeners();
+    (await SharedPreferences.getInstance()).setString('ejari_read', jsonEncode(_read));
+  }
+
+  /// Starts once signed in: loads the chats and listens for new messages, so they arrive at once.
+  Future<void> startLive() async {
+    if (!Api.signedIn || _live != null) return;
+    await _loadRead();
+    final first = _read.isEmpty;
+    try {
+      await loadChats();
+    } catch (_) {}
+    if (first) {
+      // first run: what is already there counts as read, only new messages get a badge
+      for (final t in threads) {
+        if (t.msgs.isNotEmpty) _read[t.key] = t.last.ts;
+      }
+      _read['_'] = 1;
+      (await SharedPreferences.getInstance()).setString('ejari_read', jsonEncode(_read));
+      notifyListeners();
+    }
+    void onRow(String table, Map<String, dynamic> row) {
+      final d = row['data'];
+      if (d is! Map) return;
+      final m = Map<String, dynamic>.from(d), me = phone;
+      if (table == 'dms') {
+        final k = '${m['k'] ?? ''}';
+        if (k.isEmpty || (m['a'] != me && m['b'] != me) || m['f'] == me) return;
+        _append(k, m);
+      } else {
+        if (m['th'] != me || m['f'] == 'u') return;
+        _append('support', m);
+      }
+      _seen++;
+      Fx.msg();
+      final k = table == 'dms' ? '${m['k']}' : 'support';
+      if (openThread == k) markRead(k);
+    }
+
+    _live = sb.channel('live-$phone')
+      ..onPostgresChanges(event: PostgresChangeEvent.insert, schema: 'public', table: 'dms', callback: (x) => onRow('dms', x.newRecord))
+      ..onPostgresChanges(event: PostgresChangeEvent.insert, schema: 'public', table: 'msgs', callback: (x) => onRow('msgs', x.newRecord))
+      ..subscribe();
+  }
+
+  void stopLive() {
+    if (_live != null) sb.removeChannel(_live!);
+    _live = null;
+  }
+
   void clear() {
+    stopLive();
     me = {};
     threads = [];
     notifs = [];

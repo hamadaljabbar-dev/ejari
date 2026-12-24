@@ -154,7 +154,7 @@ class _InboxScreenState extends State<InboxScreen> {
                               Expanded(
                                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                   Text(name, style: GoogleFonts.notoKufiArabic(fontSize: 18, fontWeight: FontWeight.w800)),
-                                  Text(t.last.text, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Theme.of(context).hintColor, fontSize: 15)),
+                                  Text(t.last.text, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: s.unreadIn(t) > 0 ? null : Theme.of(context).hintColor, fontSize: 15, fontWeight: s.unreadIn(t) > 0 ? FontWeight.w700 : null)),
                                   if (prop != null) ...[
                                     const SizedBox(height: 6),
                                     Container(
@@ -172,7 +172,16 @@ class _InboxScreenState extends State<InboxScreen> {
                                   ],
                                 ]),
                               ),
-                              Text(ago(t.last.ts), style: TextStyle(fontSize: 13, color: Theme.of(context).hintColor)),
+                              Column(mainAxisSize: MainAxisSize.min, children: [
+                                Text(ago(t.last.ts), style: TextStyle(fontSize: 13, color: Theme.of(context).hintColor)),
+                                if (s.unreadIn(t) > 0)
+                                  Container(
+                                    margin: const EdgeInsets.only(top: 6),
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                    decoration: BoxDecoration(color: const Color(0xFFE53935), borderRadius: BorderRadius.circular(10)),
+                                    child: Text('${s.unreadIn(t)}', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
+                                  ),
+                              ]),
                             ]),
                           ),
                         ),
@@ -206,11 +215,15 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   void initState() {
     super.initState();
-    _poll = Timer.periodic(const Duration(seconds: 8), (_) => Social.instance.loadChats().catchError((_) {}));
+    Social.instance.openThread = widget.threadKey;
+    Social.instance.markRead(widget.threadKey);
+    _poll = Timer.periodic(const Duration(seconds: 20), (_) => Social.instance.loadChats().then((_) => Social.instance.markRead(widget.threadKey)).catchError((_) {}));
   }
 
   @override
   void dispose() {
+    if (Social.instance.openThread == widget.threadKey) Social.instance.openThread = null;
+    Social.instance.markRead(widget.threadKey);
     _poll?.cancel();
     super.dispose();
   }

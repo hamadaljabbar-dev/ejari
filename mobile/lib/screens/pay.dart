@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
 import '../core/api.dart';
+import '../core/fx.dart';
 import '../core/i18n.dart';
 import 'home.dart';
 import '../core/models.dart';
@@ -140,6 +141,7 @@ Future<bool> pay(BuildContext context, {String pid = '', required String kind, M
   if (r['wallet'] != null && r['wallet'] != false && r['wallet'] != 0) {
     Wallet.bal = num.tryParse('${r['bal']}') ?? Wallet.bal;
     await Listings.instance.load();
+    if (context.mounted) celebrate(context);
     say('${'تم الدفع من رصيدك ✓'.tr} ${(_done[kind] ?? '').tr}');
     return true;
   }
@@ -172,6 +174,7 @@ Future<void> payCheck(BuildContext context) async {
     await Listings.instance.load();
     await Wallet.load();
     if (context.mounted) {
+      celebrate(context);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${'تم استلام الدفع ✓'.tr} ${(_done['${r['kind'] ?? o['kind']}'] ?? '').tr}')));
     }
   } else if (r['error'] == 'not_found' || DateTime.now().millisecondsSinceEpoch - ((o['ts'] as num?) ?? 0) > 3 * 3600000) {

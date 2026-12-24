@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import '../core/fx.dart';
 import '../core/theme.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../core/i18n.dart';
@@ -185,6 +186,7 @@ class _PostScreenState extends State<PostScreen> {
       }
       Listings.instance.load();
       if (!mounted) return;
+      if (!_editing) celebrate(context);
       await showDialog(
         context: context,
         builder: (c) => AlertDialog(
