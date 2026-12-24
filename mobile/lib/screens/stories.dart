@@ -285,8 +285,7 @@ class _StoryViewerState extends State<StoryViewer> with SingleTickerProviderStat
                   color: Colors.black45,
                   child: Text(s.caption, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 16)),
                 ),
-              if (!own)
-                Padding(
+              Padding(
                   padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
                   child: Row(children: [
                     Expanded(
@@ -294,15 +293,15 @@ class _StoryViewerState extends State<StoryViewer> with SingleTickerProviderStat
                         height: 56,
                         child: FilledButton(
                           onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ProfileScreen(phone: s.owner))),
-                          child: Text('شوف إعلاناته'.tr, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                          child: Text((own ? 'شوف إعلاناتي' : 'شوف إعلاناته').tr, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                         ),
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    SizedBox(
+                    if (!own) const SizedBox(width: 10),
+                    if (!own) SizedBox(
                       height: 56,
                       child: FilledButton(
-                        style: FilledButton.styleFrom(backgroundColor: const Color(0xFF2A2A2A), foregroundColor: Colors.white),
+                        style: FilledButton.styleFrom(backgroundColor: const Color(0xFF2A2A2A), foregroundColor: Colors.white, minimumSize: const Size(96, 56)),
                         onPressed: () async {
                           if (!Api.signedIn) return;
                           await sb.rpc('story_report', params: {'p_id': s.id}).catchError((_) => null);
