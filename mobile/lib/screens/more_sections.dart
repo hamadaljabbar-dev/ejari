@@ -380,7 +380,14 @@ class _LinesScreenState extends State<LinesScreen> {
   Widget build(BuildContext context) {
     final l = _l.where((p) => p['k'] == _k && (_area.isEmpty || p['fa'] == _area)).toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('الخطوط')),
+      appBar: AppBar(title: const Text('الخطوط'), actions: [
+        TextButton(
+          onPressed: () {
+            if (!needLogin(context)) Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LinesMineScreen())).then((_) => _load());
+          },
+          child: const Text('خطوطي'),
+        ),
+      ]),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: kYellow,
         foregroundColor: kBlack,
@@ -746,7 +753,6 @@ class _ProviderScreenState extends State<ProviderScreen> {
   };
 
   Future<void> _order() async {
-    final items = _items;
     final sel = [for (final e in _q.entries) if (e.value > 0) {'i': e.key, 'q': e.value}];
     if (sel.isEmpty) return snack(context, 'اختار شي من القائمة');
     if (_area.isEmpty) return snack(context, 'اختار منطقتك');
@@ -1014,5 +1020,227 @@ class _ServicesScreenState extends State<ServicesScreen> {
           ),
         ),
         bottomNavigationBar: _Bottom('اطلب فني', _busy, _send),
+      );
+}
+
+// ======================= housing requests (wants)
+
+const kWhen = {'now': 'هسة', 'month': 'خلال شهر', 'later': 'بعد أكثر من شهر'};
+
+class WantsScreen extends StatefulWidget {
+  const WantsScreen({super.key});
+  @override
+  State<WantsScreen> createState() => _WantsScreenState();
+}
+
+class _WantsScreenState extends State<WantsScreen> {
+  List<Map<String, dynamic>> _mine = [];
+  bool _loading = true, _busy = false;
+  final Set<String> _ty = {}, _cs = {};
+  String _wh = 'now', _g = 'كركوك';
+  int _rm = 0;
+  final _max = TextEditingController(), _note = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    if (Api.signedIn) {
+      try {
+        final r = await sb.from('wants').select('data').eq('data->>u', Api.myPhone);
+        _mine = [for (final x in r) Map<String, dynamic>.from(x['data'] as Map)]..sort((a, b) => (b['ts'] as num? ?? 0).compareTo(a['ts'] as num? ?? 0));
+      } catch (_) {}
+    }
+    if (mounted) setState(() => _loading = false);
+  }
+
+  Future<void> _send() async {
+    if (needLogin(context)) return;
+    if (_mine.where((w) => '${w['rj']}' != '1').length >= 2) return snack(context, 'عندك طلبين فعّالين. احذف واحد حتى تضيف جديد');
+    if (_ty.isEmpty) return snack(context, 'اختار نوع العقار');
+    final mx = _max.text.trim();
+    if (mx.isNotEmpty && int.tryParse(mx) == null) return snack(context, 'اكتب الميزانية أرقام بس');
+    setState(() => _busy = true);
+    try {
+      final id = '${DateTime.now().millisecondsSinceEpoch}', ty = _ty.toList();
+      await sb.from('wants').insert({
+        'id': id,
+        'data': {
+          'id': id, 'u': Api.myPhone, 'ts': int.parse(id), 'ok': 0, 'pd': 1, 'rj': 0, 'rr': '', 'src': 'play',
+          'g': _g, 'cs': _cs.toList(), 't': ty.first, 'ty': ty, 'max': mx.isEmpty ? '' : int.parse(mx), 'rm': _rm == 0 ? '' : _rm,
+          'wh': _wh, 'note': _note.text.trim(), 'ph': <String>[], 'bg': '',
+        }
+      });
+      if (mounted) {
+        snack(context, 'وصل طلبك وراح يتراجع، وبعدها المكاتب تتواصل وياك');
+        _ty.clear();
+        _cs.clear();
+        _note.clear();
+        _max.clear();
+      }
+      await _load();
+    } catch (_) {
+      if (mounted) snack(context, 'تعذر إرسال الطلب، تأكد من الإنترنت');
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
+  String _state(Map<String, dynamic> w) => '${w['rj']}' == '1' ? 'مرفوض ${w['rr'] ?? ''}' : '${w['ok']}' == '1' ? 'منشور، المكاتب تشوفه' : 'بانتظار المراجعة';
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('طلبات السكن')),
+        body: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : AbsorbPointer(
+                absorbing: _busy,
+                child: ListView(padding: const EdgeInsets.all(16), children: [
+                  const Text('اكتب شنو تدور عليه، والمكاتب اللي عدهم شي يناسبك يتواصلون وياك'),
+                  if (_mine.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    const Text('طلباتي', style: TextStyle(fontWeight: FontWeight.w800)),
+                    for (final w in _mine)
+                      Card(
+                        margin: const EdgeInsets.symmetric(vertical: 4),
+                        child: ListTile(
+                          title: Text([for (final t in (w['ty'] as List? ?? [w['t']])) kTypeNames['$t'] ?? '$t'].join('، ')),
+                          subtitle: Text([_state(w), if ((w['cs'] as List? ?? const []).isNotEmpty) (w['cs'] as List).join('، ')].join(' · ')),
+                          trailing: IconButton(
+                            icon: const Icon(Icons.delete_outline),
+                            onPressed: () async {
+                              try {
+                                await sb.from('wants').delete().eq('id', '${w['id']}');
+                              } catch (_) {}
+                              _load();
+                            },
+                          ),
+                        ),
+                      ),
+                    const Divider(height: 28),
+                  ],
+                  const SizedBox(height: 8),
+                  const Text('نوع العقار'),
+                  Wrap(spacing: 6, children: [
+                    for (final t in const ['apt', 'annex', 'house', 'shop', 'store', 'farm'])
+                      FilterChip(label: Text(kTypeNames[t] ?? t), selected: _ty.contains(t), onSelected: (v) => setState(() => v ? _ty.add(t) : _ty.remove(t))),
+                  ]),
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<String>(
+                    initialValue: _g,
+                    decoration: const InputDecoration(labelText: 'المحافظة'),
+                    items: [for (final g in kGovs.keys) DropdownMenuItem(value: g, child: Text(g))],
+                    onChanged: (v) => setState(() => _g = v ?? _g),
+                  ),
+                  if (_g == 'كركوك') ...[
+                    const SizedBox(height: 10),
+                    Text('المناطق (لحد 5) ${_cs.isEmpty ? '' : '· ${_cs.length}'}'),
+                    Wrap(spacing: 4, children: [
+                      for (final a in kAreas)
+                        FilterChip(
+                          label: Text(a[0] as String),
+                          selected: _cs.contains(a[0]),
+                          onSelected: (v) => setState(() => v ? (_cs.length < 5 ? _cs.add(a[0] as String) : null) : _cs.remove(a[0])),
+                        ),
+                    ]),
+                  ],
+                  const SizedBox(height: 10),
+                  TextField(controller: _max, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'الميزانية القصوى بالدينار (اختياري)')),
+                  const SizedBox(height: 10),
+                  const Text('عدد الغرف'),
+                  chips({for (var n = 0; n <= 5; n++) '$n': n == 0 ? 'مو مهم' : n == 5 ? '5+' : '$n'}, '$_rm', (v) => setState(() => _rm = int.parse(v))),
+                  const SizedBox(height: 10),
+                  const Text('متى تحتاجه؟'),
+                  chips(kWhen, _wh, (v) => setState(() => _wh = v)),
+                  const SizedBox(height: 10),
+                  TextField(controller: _note, maxLength: 200, maxLines: 3, decoration: const InputDecoration(hintText: 'ملاحظة (اختياري)')),
+                ]),
+              ),
+        bottomNavigationBar: _Bottom('أرسل الطلب', _busy, _send),
+      );
+}
+
+class LinesMineScreen extends StatefulWidget {
+  const LinesMineScreen({super.key});
+  @override
+  State<LinesMineScreen> createState() => _LinesMineScreenState();
+}
+
+class _LinesMineScreenState extends State<LinesMineScreen> {
+  List<Map<String, dynamic>> _mine = [], _inc = [];
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  List<Map<String, dynamic>> _list(dynamic r) => [for (final x in (r as List? ?? const [])) if (x is Map) Map<String, dynamic>.from(x)];
+
+  Future<void> _load() async {
+    try {
+      _mine = _list(await sb.rpc('ln_mine'))..sort((a, b) => (b['ts'] as num? ?? 0).compareTo(a['ts'] as num? ?? 0));
+      _inc = _list(await sb.rpc('ln_inbox')).where((r) => r['role'] == 'in' && r['st'] == 'w').toList();
+    } catch (_) {}
+    if (mounted) setState(() => _loading = false);
+  }
+
+  Future<void> _do(String rpc, Map<String, dynamic> p, String ok) async {
+    try {
+      await sb.rpc(rpc, params: p);
+      if (mounted) snack(context, ok);
+    } catch (_) {
+      if (mounted) snack(context, 'صار خطأ، جرب مرة ثانية');
+    }
+    _load();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('خطوطي')),
+        body: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : RefreshIndicator(
+                onRefresh: _load,
+                child: ListView(padding: const EdgeInsets.all(16), children: [
+                  for (final r in _inc)
+                    Card(
+                      color: kYellow.withValues(alpha: .15),
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          const Text('🔔 كابتن يطلب رقمك لإعلانك', style: TextStyle(fontWeight: FontWeight.w800)),
+                          Row(children: [
+                            FilledButton(onPressed: () => _do('ln_answer', {'p_req': r['id'], 'p_yes': true}, 'تم، يكدر يشوف رقمك'), child: const Text('أوافق')),
+                            const SizedBox(width: 8),
+                            OutlinedButton(onPressed: () => _do('ln_answer', {'p_req': r['id'], 'p_yes': false}, 'تم الرفض'), child: const Text('ارفض')),
+                          ]),
+                        ]),
+                      ),
+                    ),
+                  if (_mine.isEmpty) const Padding(padding: EdgeInsets.all(40), child: Center(child: Text('ما نشرت أي خط بعد'))),
+                  for (final p in _mine)
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('${p['fa']} ← ${p['to']}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                          Text('${p['rj']}' == '1'
+                              ? '⛔ موقوف ${p['rr'] ?? ''}'
+                              : '${p['ok']}' == '1'
+                                  ? ((p['ex'] as num? ?? 0) > DateTime.now().millisecondsSinceEpoch ? '✅ منشور' : '⏳ منتهي، جدّده')
+                                  : '⏳ بانتظار الموافقة'),
+                          Row(children: [
+                            TextButton(onPressed: () => _do('ln_renew', {'p_id': p['id']}, 'تم التجديد 10 أيام'), child: const Text('تجديد')),
+                            TextButton(onPressed: () => _do('ln_del', {'p_id': p['id']}, 'تم الحذف'), child: const Text('حذف')),
+                          ]),
+                        ]),
+                      ),
+                    ),
+                ]),
+              ),
       );
 }

@@ -49,6 +49,16 @@ class Api {
     return null;
   }
 
+  /// Uses a returned session (signup) the same way login does.
+  static Future<String?> useSession(Map<String, dynamic> r) async {
+    if (r['error'] != null) return errMsg(r['error'].toString());
+    final s = r['session'];
+    if (s is! Map || s['refresh_token'] == null) return errMsg('network');
+    await sb.auth.setSession(s['refresh_token'] as String);
+    onSignIn?.call();
+    return null;
+  }
+
   static Future<void> logout() => sb.auth.signOut();
 
   static Future<List<Prop>> props() async {
@@ -122,6 +132,14 @@ class Api {
         'banned': 'هذا الحساب موقوف. تواصل ويّا خدمة العملاء',
         'bot': 'تعذر التحقق. جرّب مرة ثانية',
         'network': 'ماكو اتصال بالإنترنت أو السيرفر ما يرد',
+        'bad_phone': 'رقم الهاتف غير صحيح (07XXXXXXXXX)',
+        'short_pw': 'كلمة السر قصيرة (8 أحرف على الأقل)',
+        'weak_pw': 'كلمة السر ضعيفة، خليها أصعب',
+        'no_name': 'اكتب اسمك',
+        'exists': 'هذا الرقم مسجّل من قبل. سجّل دخول',
+        'bad_code': 'رمز التحقق غلط أو منتهي',
+        'not_found': 'هذا الرقم مو مسجّل',
+        'rate': 'طلبات كثيرة، انتظر شوية وجرّب',
       }[e] ??
       'صار خطأ ($e)';
 }

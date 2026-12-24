@@ -8,7 +8,6 @@ import '../core/places.dart';
 import '../core/theme.dart';
 import 'more_sections.dart';
 import 'stories.dart';
-import 'web_page.dart';
 import 'widgets.dart';
 
 // Labels copied from the web app (MKC, MKS, CRF, CRG, CRC, CRPL, CROG, JTY, JWT).
@@ -102,7 +101,6 @@ class SectionsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     void push(Widget w) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
-    void web(String a, String t) => push(WebPage(path: '?a=$a', title: t));
     final tiles = <(String, IconData, VoidCallback)>[
       ('السيارات', Icons.directions_car_outlined, () => push(const ItemsScreen(kind: 'c'))),
       ('السوق', Icons.storefront_outlined, () => push(const ItemsScreen(kind: 'm'))),
@@ -111,7 +109,7 @@ class SectionsScreen extends StatelessWidget {
       ('التوصيل', Icons.delivery_dining_outlined, () => push(const DeliveryScreen())),
       ('الخطوط', Icons.route_outlined, () => push(const LinesScreen())),
       ('24 ساعة', Icons.schedule_outlined, () => push(const Places24Screen())),
-      ('طلبات السكن', Icons.house_outlined, () => web('wants', 'طلبات السكن')),
+      ('طلبات السكن', Icons.house_outlined, () => push(const WantsScreen())),
       ('ريلز العقارات', Icons.slow_motion_video, () => push(const ReelsScreen())),
     ];
     return Scaffold(

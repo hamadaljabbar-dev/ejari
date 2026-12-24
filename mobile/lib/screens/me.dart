@@ -6,8 +6,8 @@ import '../core/favs.dart';
 import '../core/social.dart';
 import 'mine.dart';
 import 'settings.dart';
+import 'signup.dart';
 import 'social_screens.dart';
-import 'web_page.dart';
 
 class MeScreen extends StatelessWidget {
   const MeScreen({super.key});
@@ -70,8 +70,12 @@ class _LoginFormState extends State<LoginForm> {
           FilledButton(onPressed: _busy ? null : _go, child: _busy ? const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2.5)) : const Text('دخول')),
           const SizedBox(height: 12),
           TextButton(
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WebPage(path: '?a=signup', title: 'حساب جديد'))),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SignupScreen())),
             child: const Text('ما عندك حساب؟ سجّل هنا'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SignupScreen(reset: true))),
+            child: const Text('نسيت كلمة السر؟'),
           ),
         ]),
       );
