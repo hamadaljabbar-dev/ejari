@@ -6,6 +6,7 @@ import '../core/api.dart';
 import '../core/models.dart';
 import '../core/places.dart';
 import '../core/theme.dart';
+import 'more_sections.dart';
 import 'stories.dart';
 import 'web_page.dart';
 import 'widgets.dart';
@@ -33,7 +34,7 @@ class Item {
   String get title => kind == 'c' ? [_s(d['mk']), _s(d['md']), _s(d['yr'])].where((e) => e.isNotEmpty).join(' ') : _s(d['t']);
   String get desc => _s(d['d']);
   String get owner => _s(d['u']);
-  String get phone => _s(d['ph2']).isNotEmpty ? _s(d['ph2']) : owner;
+  String get phone => _s(d['cp']).isNotEmpty ? _s(d['cp']) : _s(d['ph2']).isNotEmpty ? _s(d['ph2']) : owner;
   List<String> get photos => kind == 'j' ? [if (_s(d['cover']).isNotEmpty) _s(d['cover'])] : _photos(d);
   String get video => _s(d['vd']);
   bool get sold => _s(d['st']) == 's';
@@ -106,10 +107,10 @@ class SectionsScreen extends StatelessWidget {
       ('السيارات', Icons.directions_car_outlined, () => push(const ItemsScreen(kind: 'c'))),
       ('السوق', Icons.storefront_outlined, () => push(const ItemsScreen(kind: 'm'))),
       ('الوظائف', Icons.work_outline, () => push(const ItemsScreen(kind: 'j'))),
-      ('الخدمات والفنيين', Icons.handyman_outlined, () => web('svc', 'الخدمات والفنيين')),
-      ('التوصيل', Icons.delivery_dining_outlined, () => web('dlv', 'التوصيل')),
-      ('الخطوط', Icons.route_outlined, () => web('ln', 'الخطوط')),
-      ('24 ساعة', Icons.schedule_outlined, () => web('m24', '24 ساعة')),
+      ('الخدمات والفنيين', Icons.handyman_outlined, () => push(const ServicesScreen())),
+      ('التوصيل', Icons.delivery_dining_outlined, () => push(const DeliveryScreen())),
+      ('الخطوط', Icons.route_outlined, () => push(const LinesScreen())),
+      ('24 ساعة', Icons.schedule_outlined, () => push(const Places24Screen())),
       ('طلبات السكن', Icons.house_outlined, () => web('wants', 'طلبات السكن')),
       ('ريلز العقارات', Icons.slow_motion_video, () => push(const ReelsScreen())),
     ];
@@ -186,7 +187,9 @@ class _ItemsScreenState extends State<ItemsScreen> {
     }
     final w = widget.kind == 'm'
         ? const MarketPostScreen()
-        : WebPage(path: widget.kind == 'c' ? '?a=car' : '?a=jobs', title: widget.kind == 'c' ? 'السيارات' : 'الوظائف');
+        : widget.kind == 'c'
+            ? const CarPostScreen()
+            : const JobPostScreen();
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => w)).then((_) => _load());
   }
 
