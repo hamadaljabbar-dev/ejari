@@ -473,7 +473,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(name.isEmpty ? 'هلا بيك'.tr : '${'هلا'.tr} $name', style: const TextStyle(fontSize: 13, color: Color(0xFF3A3200))),
+                        Text(() {
+                          final h = DateTime.now().hour;
+                          final g = (h >= 4 && h < 12 ? 'صباح الخير' : h < 17 ? 'هلا بيك' : 'مساء الخير').tr;
+                          final e = h >= 4 && h < 12 ? '☀️' : h < 17 ? '👋' : '🌙';
+                          return name.isEmpty ? '$g $e' : '$g $name $e';
+                        }(), style: const TextStyle(fontSize: 13, color: Color(0xFF3A3200))),
                         const SizedBox(height: 14),
                         Wrap(
                           crossAxisAlignment: WrapCrossAlignment.center,

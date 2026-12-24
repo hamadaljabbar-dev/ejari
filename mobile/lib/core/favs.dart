@@ -18,6 +18,28 @@ class Favs extends ChangeNotifier {
   }
 
   bool has(String id) => _ids.contains(id);
+
+  // price when it was saved, to spot a drop ("نزل السعر")
+  Map<String, num> get _fp {
+    final m = <String, num>{};
+    for (final x in _p?.getStringList('ejari_fp') ?? const <String>[]) {
+      final i = x.indexOf('=');
+      if (i > 0) m[x.substring(0, i)] = num.tryParse(x.substring(i + 1)) ?? 0;
+    }
+    return m;
+  }
+
+  /// Notes the price of a saved listing the first time it is seen; returns how much it dropped since (0 if not).
+  num dropOf(String id, num price) {
+    if (!has(id) || price <= 0 || _p == null) return 0;
+    final m = _fp, was = m[id];
+    if (was == null) {
+      m[id] = price;
+      _p!.setStringList('ejari_fp', [for (final e in m.entries) '${e.key}=${e.value}']);
+      return 0;
+    }
+    return was > price ? was - price : 0;
+  }
   Set<String> get ids => _ids;
 
   /// After sign-in: join the phone's list with the account's and save both.

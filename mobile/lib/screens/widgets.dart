@@ -103,6 +103,14 @@ class PropCard extends StatelessWidget {
                 right: 14,
                 child: pill(Text(p.typeLabel.tr, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12)), bg: const Color(0xCC121212)),
               ),
+              if (Favs.instance.dropOf(p.id, p.price) > 0)
+                Positioned(
+                  bottom: 58,
+                  right: 12,
+                  child: pill(Text('🔻 ${'نزل السعر'.tr} ${money(Favs.instance.dropOf(p.id, p.price))}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 11)), bg: const Color(0xFF22B07D)),
+                ),
+              if (!p.pinned && p.postedAt > 0 && DateTime.now().millisecondsSinceEpoch - p.postedAt < 86400000)
+                Positioned(top: 50, right: 14, child: pill(const Text('✨ جديد', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 11)), bg: const Color(0xFFF2662B))),
               if (p.pinned) Positioned(top: 50, right: 14, child: pill(Text('مميز'.tr, style: TextStyle(color: Color(0xFF121212), fontWeight: FontWeight.w700, fontSize: 11)), bg: kYellow)),
               Positioned(
                 bottom: 12,
