@@ -96,6 +96,19 @@ class Api {
     return sb.storage.from('media').getPublicUrl(path);
   }
 
+  /// Private upload (ID photo, profile picture) to [bucket]; returns the stored path, not a URL.
+  static Future<String> uploadPrivate(String bucket, Uint8List bytes) async {
+    final path = '$myId/${DateTime.now().millisecondsSinceEpoch}.jpg';
+    final tok = sb.auth.currentSession?.accessToken ?? '';
+    try {
+      final r = await http.post(Uri.parse('https://ejari.site/api/up?b=$bucket&p=${Uri.encodeComponent(path)}'),
+          headers: {'Authorization': 'Bearer $tok', 'Content-Type': 'image/jpeg'}, body: bytes);
+      if (r.statusCode >= 200 && r.statusCode < 300) return path;
+    } catch (_) {}
+    await sb.storage.from(bucket).uploadBinary(path, bytes, fileOptions: const FileOptions(contentType: 'image/jpeg'));
+    return path;
+  }
+
   /// New listing: waits for review (ok 0, pd 1), like pub0() on the web for a free post.
   static Future<void> addProp(Map<String, dynamic> d) async {
     final id = DateTime.now().millisecondsSinceEpoch;

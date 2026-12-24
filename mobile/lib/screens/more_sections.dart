@@ -269,9 +269,10 @@ class JobPostScreen extends StatefulWidget {
 class _JobPostScreenState extends State<JobPostScreen> {
   final _t = TextEditingController(), _co = TextEditingController(), _cat = TextEditingController(), _sal = TextEditingController();
   final _d = TextEditingController(), _cp = TextEditingController();
-  String _ty = 'f', _wt = '', _g = 'كركوك', _ar = '';
+  String _ty = 'f', _wt = '', _g = 'كركوك', _ar = '', _theme = 'gold';
   double? _la, _lo;
   bool _busy = false;
+  XFile? _cover;
 
   Future<void> _send() async {
     if (_t.text.trim().length < 3 || _d.text.trim().length < 10) return snack(context, 'اكتب المسمى والتفاصيل (10 أحرف على الأقل)');
@@ -282,7 +283,13 @@ class _JobPostScreenState extends State<JobPostScreen> {
         't': _t.text.trim(), 'co': _co.text.trim(), 'cat': _cat.text.trim(), 'g': _g, 'ar': _ar, 'ty': _ty, 'sal': _sal.text.trim(),
         'd': _d.text.trim(), 'cp': _cp.text.trim(), 'wt': _wt, if (_la != null) 'la': _la, if (_lo != null) 'lo': _lo,
       };
-      final r = await sb.rpc('jobs_add', params: {'p': o});
+      final r = _cover == null && _theme == 'gold'
+          ? await sb.rpc('jobs_add', params: {'p': o})
+          : await sb.rpc('jobs_add_card', params: {
+              'p': o,
+              'p_theme': _theme,
+              'p_cover': _cover == null ? '' : await Api.upload(await _cover!.readAsBytes(), 'jpg', 'image/jpeg'),
+            });
       final d = r is Map ? r : const {};
       if (d['ok'] == true) {
         if (mounted) {
@@ -339,6 +346,18 @@ class _JobPostScreenState extends State<JobPostScreen> {
             const SizedBox(height: 10),
             TextField(controller: _d, maxLines: 5, maxLength: 2000, decoration: const InputDecoration(hintText: 'تفاصيل الوظيفة والمتطلبات')),
             TextField(controller: _cp, keyboardType: TextInputType.phone, textDirection: TextDirection.ltr, decoration: const InputDecoration(labelText: 'رقم للتواصل (اختياري)', hintText: '07XXXXXXXXX')),
+            const SizedBox(height: 12),
+            const Text('تصميم بطاقة الوظيفة'),
+            chips(const {'gold': 'ذهبي', 'sea': 'بحري', 'plum': 'بنفسجي'}, _theme, (v) => setState(() => _theme = v)),
+            OutlinedButton.icon(
+              onPressed: () async {
+                final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1200, maxHeight: 675, imageQuality: 84);
+                setState(() => _cover = f);
+              },
+              icon: const Icon(Icons.image_outlined),
+              label: Text(_cover == null ? 'اختار صورة للبطاقة (اختياري)' : 'تم اختيار الصورة ✓ (اضغط للتغيير)'),
+            ),
+            const Text('الصورة تظهر للكل. اختار صورة ما بيها معلومات خاصة.', style: TextStyle(fontSize: 12)),
           ]),
         ),
         bottomNavigationBar: _Bottom('انشر', _busy, _send),
@@ -636,7 +655,14 @@ class _Places24ScreenState extends State<Places24Screen> {
   Widget build(BuildContext context) {
     final l = _l.where((p) => _c.isEmpty || p['c'] == _c).toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('24 ساعة')),
+      appBar: AppBar(title: const Text('24 ساعة'), actions: [
+        TextButton(
+          onPressed: () {
+            if (!needLogin(context)) Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PlaceAddScreen())).then((_) => _load());
+          },
+          child: const Text('أضف مكانك'),
+        ),
+      ]),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.all(16), children: [
@@ -715,6 +741,13 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
       ..sort((a, b) => ('${b['on']}' == '1' ? 1 : 0).compareTo('${a['on']}' == '1' ? 1 : 0));
     return Scaffold(
       appBar: AppBar(title: const Text('التوصيل'), actions: [
+        IconButton(
+          tooltip: 'سجّل كمزود',
+          onPressed: () {
+            if (!needLogin(context)) Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProviderJoinScreen()));
+          },
+          icon: const Icon(Icons.storefront_outlined),
+        ),
         TextButton(
           onPressed: () {
             if (!needLogin(context)) Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MyOrdersScreen()));
@@ -996,7 +1029,14 @@ class _ServicesScreenState extends State<ServicesScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('الخدمات والفنيين')),
+        appBar: AppBar(title: const Text('الخدمات والفنيين'), actions: [
+          TextButton(
+            onPressed: () {
+              if (!needLogin(context)) Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TechJoinScreen()));
+            },
+            child: const Text('سجّل كفني'),
+          ),
+        ]),
         body: RefreshIndicator(
           onRefresh: _load,
           child: AbsorbPointer(
@@ -1423,4 +1463,448 @@ Widget lnChat(String post, String title) {
       }
     },
   );
+}
+
+// ======================= join as technician / delivery provider / add a 24h place
+
+Future<Map<String, dynamic>?> _own(String table) async {
+  try {
+    final r = await sb.from(table).select('data').eq('data->>u', Api.myPhone);
+    return r.isEmpty ? null : Map<String, dynamic>.from(r.first['data'] as Map);
+  } catch (_) {
+    return null;
+  }
+}
+
+String reviewState(Map<String, dynamic>? d) => d == null
+    ? ''
+    : '${d['rj']}' == '1'
+        ? 'مرفوض: ${d['rr'] ?? ''}'
+        : '${d['ok']}' == '1'
+            ? 'مقبول ✓'
+            : 'بانتظار موافقة الإدارة';
+
+class TechJoinScreen extends StatefulWidget {
+  const TechJoinScreen({super.key});
+  @override
+  State<TechJoinScreen> createState() => _TechJoinScreenState();
+}
+
+class _TechJoinScreenState extends State<TechJoinScreen> {
+  Map<String, dynamic>? _me;
+  final _n = TextEditingController(), _bio = TextEditingController(), _rad = TextEditingController(text: '10');
+  final Set<String> _ks = {}, _vh = {};
+  double? _la, _lo;
+  String _pic = '', _doc = '';
+  bool _busy = false, _loading = true;
+
+  bool get _needVh => _ks.contains('mv') || _ks.contains('rb');
+
+  @override
+  void initState() {
+    super.initState();
+    _own('techs').then((d) {
+      if (!mounted) return;
+      setState(() {
+        _me = d;
+        _loading = false;
+        if (d != null) {
+          _n.text = '${d['n'] ?? ''}';
+          _bio.text = '${d['bio'] ?? ''}';
+          _rad.text = '${d['rad'] ?? 10}';
+          _ks.addAll([for (final k in (d['ks'] as List? ?? const [])) '$k']);
+          _vh.addAll([for (final k in (d['vh'] as List? ?? const [])) '$k']);
+          _la = (d['la'] as num?)?.toDouble();
+          _lo = (d['lo'] as num?)?.toDouble();
+          _pic = '${d['pic'] ?? ''}';
+          _doc = '${d['doc'] ?? ''}';
+        }
+      });
+    });
+  }
+
+  Future<void> _img(String bucket, void Function(String) set) async {
+    final f = await ImagePicker().pickImage(source: ImageSource.camera, maxWidth: 1280, maxHeight: 1280, imageQuality: 85);
+    if (f == null) return;
+    setState(() => _busy = true);
+    try {
+      final p = await Api.uploadPrivate(bucket, await f.readAsBytes());
+      setState(() => set(p));
+    } catch (_) {
+      if (mounted) snack(context, 'تعذر رفع الصورة');
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
+  Future<void> _send() async {
+    if (_n.text.trim().length < 3) return snack(context, 'اكتب اسمك');
+    if (_ks.isEmpty) return snack(context, 'اختار تخصص وحد على الأقل');
+    if (_needVh && _vh.isEmpty) return snack(context, 'اختار نوع سيارتك');
+    if (_la == null) return snack(context, 'حدّد موقعك على الخريطة');
+    if (_pic.isEmpty) return snack(context, 'صوّر صورتك الشخصية');
+    if (_doc.isEmpty) return snack(context, 'صوّر الهوية');
+    setState(() => _busy = true);
+    final ph = Api.myPhone;
+    final t = {
+      'id': ph, 'u': ph, 'n': _n.text.trim(), 'ks': _ks.toList(), 'vh': _needVh ? _vh.toList() : [], 'bio': _bio.text.trim(),
+      'la': _la, 'lo': _lo, 'rad': int.tryParse(_rad.text) ?? 10, 'doc': _doc, 'pic': _pic, 'on': 0, 'ok': 0, 'pd': 1, 'rj': 0, 'rr': '',
+    };
+    try {
+      if (_me == null) {
+        await sb.from('techs').insert({'id': ph, 'data': t});
+      } else {
+        await sb.from('techs').update({'data': {..._me!, ...t}}).eq('id', ph);
+      }
+      if (mounted) {
+        snack(context, 'وصل طلبك، الإدارة تراجعه');
+        Navigator.of(context).pop();
+      }
+      return;
+    } catch (_) {
+      if (mounted) snack(context, 'تعذر الإرسال، تأكد من الإنترنت');
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('سجّل كفني')),
+        body: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : AbsorbPointer(
+                absorbing: _busy,
+                child: ListView(padding: const EdgeInsets.all(16), children: [
+                  if (_me != null) ...[
+                    Text('حالة طلبك: ${reviewState(_me)}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                    if ('${_me!['ok']}' == '1')
+                      SwitchListTile(
+                        title: const Text('متاح لاستلام الطلبات'),
+                        value: '${_me!['on']}' == '1',
+                        onChanged: (v) async {
+                          final d = {..._me!, 'on': v ? 1 : 0};
+                          await sb.from('techs').update({'data': d}).eq('id', Api.myPhone);
+                          setState(() => _me = d);
+                        },
+                      ),
+                    const Divider(),
+                  ],
+                  TextField(controller: _n, decoration: const InputDecoration(labelText: 'اسمك الكامل')),
+                  const SizedBox(height: 10),
+                  const Text('تخصصك'),
+                  Wrap(spacing: 6, children: [
+                    for (final e in kServices.entries)
+                      FilterChip(label: Text(e.value), selected: _ks.contains(e.key), onSelected: (v) => setState(() => v ? _ks.add(e.key) : _ks.remove(e.key))),
+                  ]),
+                  if (_needVh) ...[
+                    const Text('سيارتك'),
+                    Wrap(spacing: 6, children: [
+                      for (final e in kVehicles.entries)
+                        FilterChip(label: Text(e.value), selected: _vh.contains(e.key), onSelected: (v) => setState(() => v ? _vh.add(e.key) : _vh.remove(e.key))),
+                    ]),
+                  ],
+                  const SizedBox(height: 10),
+                  TextField(controller: _bio, maxLength: 300, maxLines: 3, decoration: const InputDecoration(hintText: 'نبذة عن شغلك (اختياري)')),
+                  TextField(controller: _rad, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'تشتغل لحد كم كيلومتر من موقعك؟')),
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final p = await pickPoint(context);
+                      if (p != null) setState(() {
+                        _la = p.$1;
+                        _lo = p.$2;
+                      });
+                    },
+                    icon: const Icon(Icons.location_on_outlined),
+                    label: Text(_la == null ? 'حدد موقعك على الخريطة' : 'تم تحديد موقعك ✓'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () => _img('tpic', (p) => _pic = p),
+                    icon: const Icon(Icons.face),
+                    label: Text(_pic.isEmpty ? 'صوّر صورتك الشخصية' : 'تم رفع صورتك ✓'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () => _img('kyc', (p) => _doc = p),
+                    icon: const Icon(Icons.badge_outlined),
+                    label: Text(_doc.isEmpty ? 'صوّر الهوية' : 'تم رفع الهوية ✓'),
+                  ),
+                  const Text('صورة الهوية تشوفها الإدارة بس، للتحقق.', style: TextStyle(fontSize: 12)),
+                ]),
+              ),
+        bottomNavigationBar: _Bottom(_me == null ? 'أرسل للمراجعة' : 'حفظ', _busy, _send),
+      );
+}
+
+class ProviderJoinScreen extends StatefulWidget {
+  const ProviderJoinScreen({super.key});
+  @override
+  State<ProviderJoinScreen> createState() => _ProviderJoinScreenState();
+}
+
+class _ProviderJoinScreenState extends State<ProviderJoinScreen> {
+  Map<String, dynamic>? _me;
+  final _n = TextEditingController(), _wa = TextEditingController(), _fee = TextEditingController(text: '0');
+  final Set<String> _ks = {}, _ar = {};
+  final List<Map<String, dynamic>> _pr = [];
+  bool _h24 = true, _busy = false, _loading = true;
+  TimeOfDay? _hf, _ht;
+
+  @override
+  void initState() {
+    super.initState();
+    _own('dlv_providers').then((d) {
+      if (!mounted) return;
+      setState(() {
+        _me = d;
+        _loading = false;
+        if (d != null) {
+          _n.text = '${d['n'] ?? ''}';
+          _wa.text = '${d['wa'] ?? ''}';
+          _fee.text = '${d['fee'] ?? 0}';
+          _ks.addAll([for (final k in (d['ks'] as List? ?? const [])) '$k']);
+          _ar.addAll([for (final k in (d['ar'] as List? ?? const [])) '$k']);
+          _pr.addAll([for (final x in (d['pr'] as List? ?? const [])) if (x is Map) Map<String, dynamic>.from(x)]);
+          _h24 = '${d['h24']}' == '1';
+        }
+      });
+    });
+  }
+
+  String _fmt(TimeOfDay t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+  Future<void> _addItem() async {
+    final n = TextEditingController(), p = TextEditingController(), u = TextEditingController();
+    var k = _ks.isEmpty ? 'water' : _ks.first;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => AlertDialog(
+          title: const Text('منتج جديد'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            DropdownButton<String>(value: k, items: [for (final e in kDlvKinds.entries) DropdownMenuItem(value: e.key, child: Text(e.value))], onChanged: (v) => set(() => k = v ?? k)),
+            TextField(controller: n, decoration: const InputDecoration(labelText: 'الاسم')),
+            TextField(controller: p, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'السعر بالدينار')),
+            TextField(controller: u, decoration: const InputDecoration(labelText: 'الوحدة', hintText: 'قنينة، لتر، كيلو')),
+          ]),
+          actions: [TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('إضافة'))],
+        ),
+      ),
+    );
+    final price = int.tryParse(p.text.trim());
+    if (ok != true || n.text.trim().isEmpty || price == null || price <= 0) return;
+    setState(() {
+      _ks.add(k);
+      _pr.add({'k': k, 'n': n.text.trim(), 'p': price, 'u': u.text.trim(), if (k == 'groc') ...{'img': '', 'ic': 'other', 'off': 0}});
+    });
+  }
+
+  Future<void> _send() async {
+    if (_n.text.trim().length < 2) return snack(context, 'اكتب اسم المحل أو اسمك');
+    if (_ks.isEmpty || _pr.isEmpty) return snack(context, 'أضف منتج واحد على الأقل');
+    if (_ar.isEmpty) return snack(context, 'اختار المناطق اللي توصلها');
+    if (!_h24 && (_hf == null || _ht == null) && _me == null) return snack(context, 'حدّد ساعات العمل أو اختار 24 ساعة');
+    if (_wa.text.trim().isNotEmpty && !_phoneRe.hasMatch(_wa.text.trim())) return snack(context, 'رقم الواتساب غير صحيح');
+    final fee = int.tryParse(_fee.text.trim().isEmpty ? '0' : _fee.text.trim()) ?? -1;
+    if (fee < 0 || fee > 50000) return snack(context, 'رسوم التوصيل من 0 إلى 50000');
+    setState(() => _busy = true);
+    final ph = Api.myPhone;
+    final f = {
+      'n': _n.text.trim(), 'ks': _ks.toList(), 'ar': _ar.toList(), 'pr': _pr, 'fee': fee, 'h24': _h24 ? 1 : 0,
+      'hf': _h24 ? '' : (_hf == null ? '${_me?['hf'] ?? ''}' : _fmt(_hf!)), 'ht': _h24 ? '' : (_ht == null ? '${_me?['ht'] ?? ''}' : _fmt(_ht!)),
+      'wa': _wa.text.trim(), 'la': null, 'lo': null, 'ty': _ks.contains('oil') ? 'ps' : '', 'sch': null,
+    };
+    try {
+      if (_me == null) {
+        await sb.from('dlv_providers').insert({
+          'id': ph,
+          'data': {'id': ph, 'u': ph, 'on': 0, 'ok': 0, 'pd': 1, 'rj': 0, 'rr': '', 'rt': {'n': 0, 's': 0}, 'jobs': 0, ...f, 'ts': DateTime.now().millisecondsSinceEpoch},
+        });
+      } else {
+        await sb.from('dlv_providers').update({'data': {..._me!, ...f, 'ok': 0, 'pd': 1, 'rj': 0, 'rr': '', 'on': 0}}).eq('id', ph);
+      }
+      if (mounted) {
+        snack(context, 'تم الإرسال، بانتظار موافقة الإدارة');
+        Navigator.of(context).pop();
+      }
+      return;
+    } catch (_) {
+      if (mounted) snack(context, 'تعذر الإرسال، تأكد من الإنترنت');
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('سجّل كمزود توصيل')),
+        body: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : AbsorbPointer(
+                absorbing: _busy,
+                child: ListView(padding: const EdgeInsets.all(16), children: [
+                  if (_me != null) ...[
+                    Text('الحالة: ${reviewState(_me)}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                    if ('${_me!['ok']}' == '1')
+                      SwitchListTile(
+                        title: const Text('مفتوح لاستلام الطلبات'),
+                        value: '${_me!['on']}' == '1',
+                        onChanged: (v) async {
+                          final d = {..._me!, 'on': v ? 1 : 0};
+                          await sb.from('dlv_providers').update({'data': d}).eq('id', Api.myPhone);
+                          setState(() => _me = d);
+                        },
+                      ),
+                    const Text('تعديل الاسم أو المنتجات أو المناطق يرجّع الطلب للمراجعة.', style: TextStyle(fontSize: 12)),
+                    const Divider(),
+                  ],
+                  TextField(controller: _n, decoration: const InputDecoration(labelText: 'اسم المحل أو اسمك')),
+                  const SizedBox(height: 10),
+                  Row(children: [
+                    const Expanded(child: Text('المنتجات والأسعار', style: TextStyle(fontWeight: FontWeight.w800))),
+                    TextButton.icon(onPressed: _addItem, icon: const Icon(Icons.add), label: const Text('أضف')),
+                  ]),
+                  for (var i = 0; i < _pr.length; i++)
+                    ListTile(
+                      dense: true,
+                      title: Text('${kDlvKinds[_pr[i]['k']] ?? ''} · ${_pr[i]['n']}'),
+                      subtitle: Text('${money(_pr[i]['p'] as num)} / ${_pr[i]['u']}'),
+                      trailing: IconButton(icon: const Icon(Icons.close), onPressed: () => setState(() => _pr.removeAt(i))),
+                    ),
+                  const SizedBox(height: 10),
+                  Text('المناطق اللي توصلها (${_ar.length})'),
+                  Wrap(spacing: 4, children: [
+                    for (final a in kAreas)
+                      FilterChip(label: Text(a[0] as String), selected: _ar.contains(a[0]), onSelected: (v) => setState(() => v ? _ar.add(a[0] as String) : _ar.remove(a[0]))),
+                  ]),
+                  SwitchListTile(title: const Text('أشتغل 24 ساعة'), value: _h24, onChanged: (v) => setState(() => _h24 = v), contentPadding: EdgeInsets.zero),
+                  if (!_h24)
+                    Row(children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () async {
+                            final t = await showTimePicker(context: context, initialTime: const TimeOfDay(hour: 9, minute: 0));
+                            if (t != null) setState(() => _hf = t);
+                          },
+                          child: Text(_hf == null ? 'من ساعة' : 'من ${_fmt(_hf!)}'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () async {
+                            final t = await showTimePicker(context: context, initialTime: const TimeOfDay(hour: 21, minute: 0));
+                            if (t != null) setState(() => _ht = t);
+                          },
+                          child: Text(_ht == null ? 'لحد ساعة' : 'لحد ${_fmt(_ht!)}'),
+                        ),
+                      ),
+                    ]),
+                  const SizedBox(height: 10),
+                  TextField(controller: _fee, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'رسوم التوصيل بالدينار (0 = مجاني)')),
+                  const SizedBox(height: 10),
+                  TextField(controller: _wa, keyboardType: TextInputType.phone, textDirection: TextDirection.ltr, decoration: const InputDecoration(labelText: 'رقم الواتساب (اختياري)')),
+                ]),
+              ),
+        bottomNavigationBar: _Bottom(_me == null ? 'أرسل للمراجعة' : 'حفظ', _busy, _send),
+      );
+}
+
+class PlaceAddScreen extends StatefulWidget {
+  const PlaceAddScreen({super.key});
+  @override
+  State<PlaceAddScreen> createState() => _PlaceAddScreenState();
+}
+
+class _PlaceAddScreenState extends State<PlaceAddScreen> {
+  final _n = TextEditingController(), _ph = TextEditingController(text: Api.myPhone), _wa = TextEditingController();
+  String _c = 'ph';
+  bool _dv = false, _busy = false;
+  double? _la, _lo;
+  final List<XFile> _im = [];
+  List<Map<String, dynamic>> _mine = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final r = await sb.from('m24_places').select('id,data').eq('data->>u', Api.myPhone);
+      _mine = [for (final x in r) Map<String, dynamic>.from(x['data'] as Map)];
+      if (mounted) setState(() {});
+    } catch (_) {}
+  }
+
+  Future<void> _send() async {
+    if (_n.text.trim().length < 3) return snack(context, 'اكتب اسم المكان');
+    if (!_phoneRe.hasMatch(_ph.text.trim())) return snack(context, 'رقم الهاتف غير صحيح (07XXXXXXXXX)');
+    if (_wa.text.trim().isNotEmpty && !_phoneRe.hasMatch(_wa.text.trim())) return snack(context, 'رقم الواتساب غير صحيح');
+    if (_la == null) return snack(context, 'حدد موقع المكان على الخريطة');
+    if (_mine.length >= 5) return snack(context, 'تكدر تضيف 5 أماكن بالحد الأقصى');
+    setState(() => _busy = true);
+    try {
+      final im = [for (final f in _im) await Api.upload(await f.readAsBytes(), 'jpg', 'image/jpeg')];
+      final id = 'm_${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}${DateTime.now().microsecond.toRadixString(36)}';
+      await sb.from('m24_places').insert({
+        'id': id,
+        'data': {
+          'id': id, 'u': Api.myPhone, 'ok': 0, 'pd': 1, 'hd': 0, 'rc': 0, 'rj': 0, 'rr': '', 'ts': DateTime.now().millisecondsSinceEpoch,
+          'n': _n.text.trim(), 'c': _c, 'ph': _ph.text.trim(), 'wa': _wa.text.trim(), 'dv': _dv ? 1 : 0, 'im': im, 'la': _la, 'lo': _lo,
+        }
+      });
+      if (mounted) {
+        snack(context, 'تم الإرسال، بانتظار موافقة الإدارة');
+        Navigator.of(context).pop();
+      }
+      return;
+    } catch (_) {
+      if (mounted) snack(context, 'تعذر الإرسال، تأكد من الإنترنت');
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('أضف مكانك')),
+        body: AbsorbPointer(
+          absorbing: _busy,
+          child: ListView(padding: const EdgeInsets.all(16), children: [
+            for (final p in _mine)
+              ListTile(
+                title: Text('${p['n']}'),
+                subtitle: Text(reviewState(p)),
+                trailing: IconButton(
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: () async {
+                    await sb.from('m24_places').delete().eq('id', '${p['id']}');
+                    _load();
+                  },
+                ),
+              ),
+            if (_mine.isNotEmpty) const Divider(),
+            PhotoStrip(_im, max: 3, onChanged: () => setState(() {})),
+            const SizedBox(height: 10),
+            TextField(controller: _n, decoration: const InputDecoration(labelText: 'اسم المكان')),
+            const SizedBox(height: 10),
+            chips(kPlaceCats, _c, (v) => setState(() => _c = v)),
+            const SizedBox(height: 10),
+            TextField(controller: _ph, keyboardType: TextInputType.phone, textDirection: TextDirection.ltr, decoration: const InputDecoration(labelText: 'رقم الهاتف')),
+            const SizedBox(height: 10),
+            TextField(controller: _wa, keyboardType: TextInputType.phone, textDirection: TextDirection.ltr, decoration: const InputDecoration(labelText: 'واتساب (اختياري)')),
+            CheckboxListTile(value: _dv, onChanged: (v) => setState(() => _dv = v ?? false), title: const Text('عدنا توصيل'), contentPadding: EdgeInsets.zero),
+            OutlinedButton.icon(
+              onPressed: () async {
+                final p = await pickPoint(context);
+                if (p != null) setState(() {
+                  _la = p.$1;
+                  _lo = p.$2;
+                });
+              },
+              icon: const Icon(Icons.location_on_outlined),
+              label: Text(_la == null ? 'حدد موقع المكان على الخريطة' : 'تم تحديد الموقع ✓'),
+            ),
+          ]),
+        ),
+        bottomNavigationBar: _Bottom('أرسل للمراجعة', _busy, _send),
+      );
 }
