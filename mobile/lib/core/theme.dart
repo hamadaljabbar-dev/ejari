@@ -32,8 +32,12 @@ ThemeData appTheme(Brightness b) {
       backgroundColor: scheme.surface,
       foregroundColor: dark ? Colors.white : kBlack,
       elevation: 0,
+      scrolledUnderElevation: 0,
       centerTitle: false,
+      titleTextStyle: GoogleFonts.notoKufiArabic(fontSize: 19, fontWeight: FontWeight.w800, color: dark ? Colors.white : kBlack),
     ),
+    floatingActionButtonTheme: const FloatingActionButtonThemeData(backgroundColor: kYellow, foregroundColor: Color(0xFF121212), shape: StadiumBorder()),
+    snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
     cardTheme: CardThemeData(
       color: dark ? const Color(0xFF1C1C1C) : Colors.white,
       elevation: 0,

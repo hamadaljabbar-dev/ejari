@@ -302,7 +302,7 @@ class _ItemCard extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(12)),
-                    child: Text(it.badge, style: const TextStyle(color: kBlack, fontSize: 11, fontWeight: FontWeight.w700)),
+                    child: Text(it.badge.tr, style: const TextStyle(color: kBlack, fontSize: 11, fontWeight: FontWeight.w700)),
                   ),
                 ),
               if (it.sold)
@@ -321,8 +321,14 @@ class _ItemCard extends StatelessWidget {
             padding: const EdgeInsets.all(8),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(it.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
-              if (it.price.isNotEmpty) Text(it.price, maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w800)),
-              Text(it.place.isEmpty ? 'كركوك' : it.place, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
+              if (it.price.isNotEmpty)
+                Container(
+                  margin: const EdgeInsets.symmetric(vertical: 4),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(8)),
+                  child: Text(it.price, maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF121212))),
+                ),
+              Text((it.place.isEmpty ? 'كركوك' : it.place).tr, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
             ]),
           ),
         ]),
