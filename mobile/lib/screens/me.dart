@@ -17,6 +17,7 @@ import 'social_screens.dart';
 import 'web_page.dart';
 import 'stories.dart';
 import 'saved.dart';
+import 'extra.dart';
 import 'post.dart';
 import 'more_sections.dart';
 import '../core/models.dart';
@@ -370,10 +371,7 @@ class _AccountState extends State<_Account> {
               _group('مكافآت', [
                 meRow(context, Icons.notifications_none, const Color(0xFF2266D6), 'عمليات البحث المحفوظة', () => push(const SavedSearchesScreen())),
                 meRow(context, Icons.videocam_outlined, const Color(0xFF22B07D), 'تخفيض بالفيديو', () => push(WebPage(path: '?a=earn', title: 'تخفيض بالفيديو'.tr))),
-                meRow(context, Icons.favorite_border, const Color(0xFF8A4FD3), 'ادعُ صديقاً', () {
-                  final t = Uri.encodeComponent('${'جرّب تطبيق أجرلي'.tr}: https://ejari.site');
-                  launchUrl(Uri.parse('https://wa.me/?text=$t'), mode: LaunchMode.externalApplication);
-                }, last: true),
+                meRow(context, Icons.favorite_border, const Color(0xFF8A4FD3), 'ادعُ صديقاً', () => push(const InviteScreen()), last: true),
               ]),
             ],
             meCard(
@@ -383,8 +381,8 @@ class _AccountState extends State<_Account> {
                 meRow(context, Icons.translate, const Color(0xFF14858F), 'اللغة'.tr, () => push(const LangScreen(fromSettings: true))),
                 if (!on) meRow(context, Icons.favorite_border, const Color(0xFF2266D6), 'المفضلة', () => push(const Scaffold(body: HomeScreen(favsOnly: true)))),
                 meRow(context, Icons.apps, const Color(0xFF14858F), 'كل الأقسام', () => push(const SectionsScreen())),
-                meRow(context, Icons.call_outlined, const Color(0xFF22B07D), 'اتصل بنا', () => needs(const ChatScreen(threadKey: 'support'))),
-                meRow(context, Icons.mode_comment_outlined, const Color(0xFF8A4FD3), 'اقتراحات وشكاوي', () => needs(const ChatScreen(threadKey: 'support'))),
+                meRow(context, Icons.call_outlined, const Color(0xFF22B07D), 'اتصل بنا', () => push(const ContactScreen())),
+                meRow(context, Icons.mode_comment_outlined, const Color(0xFF8A4FD3), 'اقتراحات وشكاوي', () => push(const SuggestScreen())),
                 meRow(context, Icons.info_outline, const Color(0xFFF2662B), 'حول أجرلي', () => push(WebPage(path: 'about.html', title: 'حول أجرلي'.tr)),
                     last: true),
               ]),
