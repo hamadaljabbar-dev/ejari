@@ -18,6 +18,7 @@ import 'settings.dart';
 import 'stories.dart';
 import 'web_page.dart';
 import 'widgets.dart';
+import 'social_screens.dart';
 
 /// Listings, loaded once and filtered on the phone (the web app does the same).
 class Listings extends ChangeNotifier {
@@ -289,6 +290,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
                 actions: [
+                  if (Api.signedIn)
+                    IconButton.outlined(
+                      style: IconButton.styleFrom(side: BorderSide(color: dark ? const Color(0xFF333333) : const Color(0xFFE2E2E2)), backgroundColor: card),
+                      onPressed: () => _push(const NotifsScreen()),
+                      icon: const Icon(Icons.notifications_none, size: 22),
+                    ),
                   Padding(
                     padding: const EdgeInsetsDirectional.only(end: 10),
                     child: IconButton.outlined(
