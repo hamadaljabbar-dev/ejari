@@ -364,7 +364,7 @@ class _AddStoryScreenState extends State<AddStoryScreen> {
       final url = await Api.upload(await _f!.readAsBytes(), ext, _video ? 'video/mp4' : 'image/jpeg');
       final r = await sb.rpc('story_add', params: {'p_url': url, 'p_kind': _video ? 'v' : 'i', 'p_cap': _cap.text.trim(), 'p_lk': ''});
       final d = r is Map ? r : const {};
-      if (d['ok'] == true) {
+      if (d['ok'] case true || 1) {
         await Stories.instance.load();
         _snack('تم نشر الستوري');
         if (mounted) Navigator.of(context).pop();

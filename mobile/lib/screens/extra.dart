@@ -83,7 +83,7 @@ class _SuggestScreenState extends State<SuggestScreen> {
     setState(() => _busy = true);
     try {
       final r = await sb.rpc('fb_send', params: {'p_k': _kind, 'p_t': t, 'p_tk': await _tk(), 'p_tech': _kind == 't' ? _h.text.trim() : ''});
-      if (r is Map && r['ok'] == true) {
+      if (r is Map && r['ok'] case true || 1) {
         _t.clear();
         _h.clear();
         m.showSnackBar(SnackBar(content: Text('وصلتنا رسالتك، شكراً لك 🙏'.tr)));

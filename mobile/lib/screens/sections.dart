@@ -482,7 +482,7 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
         'p': {'t': _t.text.trim(), 'c': _c, 'p': price, 'neg': _neg ? 1 : 0, 'cd': _cd, 'ar': _ar, 'd': _d.text.trim(), 'ph': urls, 'vd': ''}
       });
       final d = r is Map ? r : const {};
-      if (d['ok'] == true) {
+      if (d['ok'] case true || 1) {
         _snack('تم نشر إعلانك بالسوق');
         if (mounted) Navigator.of(context).pop();
         return;

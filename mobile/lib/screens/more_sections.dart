@@ -160,7 +160,7 @@ class _CarPostScreenState extends State<CarPostScreen> {
         }
       });
       final d = r is Map ? r : const {};
-      if (d['ok'] == true) {
+      if (d['ok'] case true || 1) {
         if (mounted) {
           snack(context, 'تم نشر إعلانك');
           Navigator.of(context).pop();
@@ -329,7 +329,7 @@ class _JobPostScreenState extends State<JobPostScreen> {
               'p_cover': _cover == null ? '' : await Api.upload(await _cover!.readAsBytes(), 'jpg', 'image/jpeg'),
             });
       final d = r is Map ? r : const {};
-      if (d['ok'] == true) {
+      if (d['ok'] case true || 1) {
         if (mounted) {
           snack(context, 'تم نشر الوظيفة');
           Navigator.of(context).pop();
@@ -1715,7 +1715,7 @@ Widget svChat(String sid, String name) => RpcChatScreen(
       send: (t) async {
         try {
           final d = await sb.rpc('sv_msg', params: {'p_sid': sid, 'p_t': t});
-          if (d is Map && d['ok'] == true) return null;
+          if (d is Map && d['ok'] case true || 1) return null;
           return d is Map && d['err'] == 'closed' ? 'المحادثة غير متاحة لهذا الطلب' : d is Map && d['err'] == 'rate' ? 'مهلاً، رسائل كثيرة' : 'تعذر إرسال الرسالة';
         } catch (_) {
           return 'تعذر إرسال الرسالة';

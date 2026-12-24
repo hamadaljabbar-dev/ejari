@@ -57,7 +57,7 @@ class Wallet {
   static Future<void> load() async {
     try {
       final r = await sb.rpc('wallet_get');
-      if (r is Map && r['ok'] == true) {
+      if (r is Map && r['ok'] case true || 1) {
         bal = num.tryParse('${r['bal']}') ?? 0;
         tx = [for (final x in (r['tx'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
       }
@@ -240,7 +240,7 @@ class _WalletScreenState extends State<WalletScreen> with WidgetsBindingObserver
       if (x is Map) r = x;
     } catch (_) {}
     setState(() => _busy = false);
-    if (r['ok'] == true) {
+    if (r['ok'] case true || 1) {
       _code.clear();
       m.showSnackBar(SnackBar(content: Text('${'تم الشحن ✓'.tr} ${money(num.tryParse('${r['amt']}') ?? 0)}')));
       _load();
@@ -542,7 +542,7 @@ class _EarnScreenState extends State<EarnScreen> {
       if (x is Map) r = x;
     } catch (_) {}
     _busy = false;
-    if (r['ok'] == true || (r['err'] == 'wait' && r['code'] != null)) {
+    if ((r['ok'] == true || r['ok'] == 1) || (r['err'] == 'wait' && r['code'] != null)) {
       _code = '${r['code']}';
       _pct = num.tryParse('${r['pct']}') ?? 0;
       (await SharedPreferences.getInstance()).setString(
