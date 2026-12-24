@@ -1,24 +1,61 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/api.dart';
 import '../core/favs.dart';
 import '../core/social.dart';
+import '../core/theme.dart';
 import 'home.dart';
 import 'mine.dart';
 import 'sections.dart';
 import 'settings.dart';
 import 'signup.dart';
 import 'social_screens.dart';
+import 'web_page.dart';
 
 class MeScreen extends StatelessWidget {
   const MeScreen({super.key});
   @override
   Widget build(BuildContext context) => StreamBuilder<AuthState>(
         stream: sb.auth.onAuthStateChange,
-        builder: (context, _) => Api.signedIn ? const _Account() : const LoginForm(),
+        builder: (context, _) => const _Account(),
       );
 }
+
+/// Site-style pieces of the profile page: white card, coloured icon rows.
+Widget meCard(BuildContext context, Widget child, {EdgeInsets pad = const EdgeInsets.all(16)}) {
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  return Container(
+    margin: const EdgeInsets.only(bottom: 16),
+    padding: pad,
+    decoration: BoxDecoration(
+      color: dark ? const Color(0xFF1C1C1C) : Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: dark ? const Color(0xFF2C2C2C) : const Color(0xFFE4E2DA)),
+    ),
+    child: child,
+  );
+}
+
+Widget meRow(BuildContext context, IconData icon, Color c, String t, VoidCallback onTap, {bool last = false, Color? textColor}) => InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(border: last ? null : Border(bottom: BorderSide(color: Theme.of(context).dividerColor))),
+        child: Row(children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(color: c.withValues(alpha: .12), borderRadius: BorderRadius.circular(12)),
+            child: Icon(icon, color: c, size: 22),
+          ),
+          const SizedBox(width: 14),
+          Expanded(child: Text(t, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: textColor))),
+          Icon(Icons.chevron_left, color: Theme.of(context).hintColor),
+        ]),
+      ),
+    );
 
 class LoginForm extends StatefulWidget {
   const LoginForm({super.key});
@@ -38,6 +75,10 @@ class _LoginFormState extends State<LoginForm> {
       _err = null;
     });
     final e = await Api.login(_id.text, _pw.text);
+    if (e == null && mounted && Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+      return;
+    }
     if (mounted) setState(() {
       _busy = false;
       _err = e;
@@ -93,50 +134,95 @@ class _AccountState extends State<_Account> {
   @override
   void initState() {
     super.initState();
-    if (Social.instance.me.isEmpty) Social.instance.loadMe().then((_) => Favs.instance.mergeAccount()).catchError((_) {});
+    if (Api.signedIn && Social.instance.me.isEmpty) Social.instance.loadMe().then((_) => Favs.instance.mergeAccount()).catchError((_) {});
   }
 
   @override
   Widget build(BuildContext context) {
     void push(Widget w) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
+    void login() => push(const LoginForm());
+    void needs(Widget w) => Api.signedIn ? push(w) : login();
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return ListenableBuilder(
       listenable: Social.instance,
       builder: (context, _) {
-        final s = Social.instance;
+        final s = Social.instance, on = Api.signedIn;
         return Scaffold(
-          appBar: AppBar(title: const Text('حسابي'), actions: [
-            IconButton(icon: const Icon(Icons.notifications_outlined), onPressed: () => push(const NotifsScreen())),
-          ]),
-          body: ListView(children: [
-            ListTile(
-              contentPadding: const EdgeInsets.all(16),
-              leading: Avatar(s.photo, r: 30),
-              title: Text(s.name.isEmpty ? 'حسابي' : s.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
-              subtitle: Text(s.phone, textDirection: TextDirection.ltr, textAlign: TextAlign.end),
-              trailing: const Icon(Icons.edit_outlined),
-              onTap: () => push(const EditProfileScreen()),
+          appBar: AppBar(
+            toolbarHeight: 52,
+            title: Row(children: [
+              ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.asset('assets/icon.png', width: 28, height: 28)),
+              const SizedBox(width: 7),
+              Text('أجرلي', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: dark ? kYellow : const Color(0xFF7A6200))),
+            ]),
+            actions: [
+              if (on) IconButton(icon: const Icon(Icons.notifications_outlined), onPressed: () => push(const NotifsScreen())),
+              IconButton(
+                onPressed: () => themeMode.value = dark ? ThemeMode.light : ThemeMode.dark,
+                icon: Icon(dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined, size: 20),
+              ),
+            ],
+          ),
+          body: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 100), children: [
+            meCard(
+              context,
+              InkWell(
+                onTap: on ? () => push(const EditProfileScreen()) : login,
+                child: Row(children: [
+                  on ? Avatar(s.photo, r: 44) : CircleAvatar(radius: 44, backgroundColor: dark ? const Color(0xFF2C2C2C) : const Color(0xFFECE9E0)),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(on ? (s.name.isEmpty ? 'حسابي' : s.name) : 'ضيف', style: GoogleFonts.notoKufiArabic(fontSize: 22, fontWeight: FontWeight.w800)),
+                      Text(on ? s.phone : 'أنت تتصفح كضيف', style: TextStyle(color: Theme.of(context).hintColor, fontSize: 15)),
+                    ]),
+                  ),
+                  if (on) Icon(Icons.edit_outlined, color: Theme.of(context).hintColor),
+                ]),
+              ),
+              pad: const EdgeInsets.all(18),
             ),
-            const Divider(height: 1),
-            ListTile(leading: const Icon(Icons.storefront_outlined), title: const Text('صفحتي'), onTap: () => push(ProfileScreen(phone: s.phone))),
-            ListTile(leading: const Icon(Icons.list_alt), title: const Text('إعلاناتي'), onTap: () => push(const MineScreen())),
-            ListTile(
-              leading: const Icon(Icons.favorite_border),
-              title: const Text('المفضلة'),
-              onTap: () => push(const Scaffold(body: HomeScreen(favsOnly: true))),
+            if (!on)
+              meCard(
+                context,
+                Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Text('أنت تتصفح كضيف: تقدر تراسل المؤجرين بدون حساب، أما النشر فيحتاج حساب مؤجر',
+                      style: TextStyle(color: Theme.of(context).hintColor, fontSize: 15, height: 1.6)),
+                  const SizedBox(height: 14),
+                  FilledButton(onPressed: login, child: const Text('تسجيل الدخول / إنشاء حساب مؤجر', style: TextStyle(fontSize: 18))),
+                ]),
+              ),
+            if (on)
+              meCard(
+                context,
+                Column(children: [
+                  meRow(context, Icons.storefront_outlined, const Color(0xFF7A6200), 'صفحتي', () => push(ProfileScreen(phone: s.phone))),
+                  meRow(context, Icons.list_alt, const Color(0xFF2266D6), 'إعلاناتي', () => push(const MineScreen())),
+                  meRow(context, Icons.chat_bubble_outline, const Color(0xFF22B07D), 'الرسائل', () => push(const InboxScreen())),
+                  meRow(context, Icons.notifications_outlined, const Color(0xFFF2662B), 'الإشعارات', () => push(const NotifsScreen()), last: true),
+                ]),
+                pad: EdgeInsets.zero,
+              ),
+            meCard(
+              context,
+              Column(children: [
+                meRow(context, Icons.settings_outlined, const Color(0xFF7A6200), 'الإعدادات', () => needs(const SettingsScreen())),
+                meRow(context, Icons.favorite_border, const Color(0xFF2266D6), 'المفضلة', () => push(const Scaffold(body: HomeScreen(favsOnly: true)))),
+                meRow(context, Icons.apps, const Color(0xFF14858F), 'كل الأقسام', () => push(const SectionsScreen())),
+                meRow(context, Icons.call_outlined, const Color(0xFF22B07D), 'اتصل بنا', () => needs(const ChatScreen(threadKey: 'support'))),
+                meRow(context, Icons.mode_comment_outlined, const Color(0xFF8A4FD3), 'اقتراحات وشكاوي', () => needs(const ChatScreen(threadKey: 'support'))),
+                meRow(context, Icons.info_outline, const Color(0xFFF2662B), 'حول أجرلي', () => push(const WebPage(path: 'about.html', title: 'حول أجرلي')),
+                    last: !on),
+                if (on)
+                  meRow(context, Icons.logout, Colors.redAccent, 'تسجيل الخروج', () async {
+                    await Api.logout();
+                    Social.instance.clear();
+                  }, last: true, textColor: Colors.redAccent),
+              ]),
+              pad: EdgeInsets.zero,
             ),
-            ListTile(leading: const Icon(Icons.apps), title: const Text('كل الأقسام'), onTap: () => push(const SectionsScreen())),
-            ListTile(leading: const Icon(Icons.chat_bubble_outline), title: const Text('الرسائل'), onTap: () => push(const InboxScreen())),
-            ListTile(leading: const Icon(Icons.notifications_outlined), title: const Text('الإشعارات'), onTap: () => push(const NotifsScreen())),
-            ListTile(leading: const Icon(Icons.settings_outlined), title: const Text('الإعدادات'), onTap: () => push(const SettingsScreen())),
-            const Divider(),
-            ListTile(
-              leading: const Icon(Icons.logout, color: Colors.redAccent),
-              title: const Text('تسجيل الخروج', style: TextStyle(color: Colors.redAccent)),
-              onTap: () async {
-                await Api.logout();
-                Social.instance.clear();
-              },
-            ),
+            const SizedBox(height: 24),
+            Center(child: Text('© جميع الحقوق محفوظة لشركة أجرلي', style: TextStyle(color: Theme.of(context).hintColor))),
           ]),
         );
       },

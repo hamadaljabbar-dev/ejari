@@ -35,10 +35,14 @@ class FavButton extends StatelessWidget {
         listenable: Favs.instance,
         builder: (_, __) {
           final on = Favs.instance.has(id);
-          return IconButton.filledTonal(
-            style: IconButton.styleFrom(backgroundColor: Colors.black45),
-            icon: Icon(on ? Icons.favorite : Icons.favorite_border, color: on ? Colors.redAccent : Colors.white),
-            onPressed: () => Favs.instance.toggle(id),
+          return Material(
+            color: const Color(0xCC121212),
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () => Favs.instance.toggle(id),
+              child: SizedBox.square(dimension: 46, child: Icon(on ? Icons.favorite : Icons.favorite_border, size: 21, color: on ? Colors.redAccent : Colors.white)),
+            ),
           );
         },
       );
