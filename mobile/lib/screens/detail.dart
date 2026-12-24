@@ -280,15 +280,7 @@ class _DetailScreenState extends State<DetailScreen> {
                 PageView.builder(
                   itemCount: ph.length,
                   onPageChanged: (i) => setState(() => _page = i),
-                  itemBuilder: (_, i) => AnimatedBuilder(
-                    animation: _sc,
-                    builder: (_, child) {
-                      final y = _sc.hasClients ? _sc.offset : 0.0;
-                      // pull down: grows; scroll up: drifts slower than the page
-                      return Transform.translate(offset: Offset(0, y > 0 ? y * .35 : 0), child: Transform.scale(scale: y < 0 ? 1 - y / 300 : 1 + y / 1200, child: child));
-                    },
-                    child: i == 0 ? Hero(tag: 'p${p.id}', child: Img(ph[0])) : Img(ph[i]),
-                  ),
+                  itemBuilder: (_, i) => i == 0 ? Hero(tag: 'p${p.id}', child: Img(ph[0])) : Img(ph[i]),
                 ),
                 Positioned(top: 12, left: 12, child: Row(children: [_round(Icons.share_outlined, share), const SizedBox(width: 8), FavButton(p.id)])),
                 Positioned(
