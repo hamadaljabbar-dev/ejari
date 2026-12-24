@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../core/i18n.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/api.dart';
 import '../core/favs.dart';
@@ -378,6 +379,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [for (final t in types.skip(2)) _smallTile(t, _count(l.all, t))],
                   ),
                   _services(),
+                  if (!widget.favsOnly) _projects(),
                   if (pins.isNotEmpty) ...[
                     _heading('إعلانات مميزة'),
                     SizedBox(
@@ -484,6 +486,118 @@ class _HomeScreenState extends State<HomeScreen> {
         ]),
       ),
     );
+  }
+
+  static List<Map<String, dynamic>>? _proj;
+  static String _cs = '';
+
+  Future<void> _loadProj() async {
+    try {
+      final r = await sb.from('settings').select('data').eq('id', 'main').maybeSingle();
+      final d = Map<String, dynamic>.from((r?['data'] as Map?) ?? {});
+      _cs = '${d['csPhone'] ?? d['contact'] ?? ''}';
+      final l = [for (final x in (d['projects'] as List? ?? const [])) if (x is Map && x['on'] != 0) Map<String, dynamic>.from(x)]
+        ..sort((a, b) => ((b['ts'] as num?) ?? 0).compareTo((a['ts'] as num?) ?? 0));
+      if (mounted) setState(() => _proj = l);
+    } catch (_) {
+      _proj = [];
+    }
+  }
+
+  String _wa(String p) => p.replaceAll(RegExp(r'\D'), '').replaceFirst(RegExp('^0'), '964');
+
+  Widget _projects() {
+    if (_proj == null) {
+      _loadProj();
+      return const SizedBox.shrink();
+    }
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    const st = {'c': 'قيد الإنشاء', 'r': 'جاهز للتسليم', 's': 'قريباً'};
+    final head = Padding(
+      padding: const EdgeInsets.only(top: 20, bottom: 10),
+      child: Text('🏗️ ${'مشاريع جديدة في كركوك'.tr}', style: GoogleFonts.notoKufiArabic(fontSize: 18, fontWeight: FontWeight.w800)),
+    );
+    if (_proj!.isEmpty) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        head,
+        InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: () => launchUrl(Uri.parse('https://wa.me/${_wa(_cs)}'), mode: LaunchMode.externalApplication),
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: dark ? const Color(0xFF1C1C1C) : Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: kYellow, width: 1.5),
+            ),
+            child: Row(children: [
+              const Text('🏗️', style: TextStyle(fontSize: 30)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('هل أنت مطوّر عقاري؟'.tr, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                  Text('اعرض مشروعك هنا لآلاف الباحثين بكركوك'.tr, style: TextStyle(color: Theme.of(context).hintColor, fontSize: 13)),
+                ]),
+              ),
+              Text('${'تواصل معنا'.tr} ←', style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFFD9A100))),
+            ]),
+          ),
+        ),
+      ]);
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      head,
+      SizedBox(
+        height: 180,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          itemCount: _proj!.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 10),
+          itemBuilder: (_, i) {
+            final x = _proj![i], ph = (x['ph'] as List?)?.cast<dynamic>() ?? const [];
+            return InkWell(
+              borderRadius: BorderRadius.circular(18),
+              onTap: () {
+                final w = '${x['w'] ?? ''}'.trim(), t = _wa('${x['t'] ?? ''}');
+                if (w.startsWith('https://')) {
+                  launchUrl(Uri.parse(w), mode: LaunchMode.externalApplication);
+                } else if (t.isNotEmpty) {
+                  launchUrl(Uri.parse('https://wa.me/$t?text=${Uri.encodeComponent('هلا، أسأل عن مشروع ${x['n']} بتطبيق أجرلي')}'), mode: LaunchMode.externalApplication);
+                }
+              },
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(18),
+                child: SizedBox(
+                  width: 240,
+                  child: Stack(fit: StackFit.expand, children: [
+                    ph.isEmpty ? Container(color: const Color(0xFF2C2C2C)) : Img('${ph.first}'),
+                    const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, Color(0xCC000000)]))),
+                    Positioned(
+                      top: 10,
+                      right: 10,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(999)),
+                        child: Text((st[x['s']] ?? 'مشروع').tr, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF121212))),
+                      ),
+                    ),
+                    Positioned(
+                      bottom: 12,
+                      right: 12,
+                      left: 12,
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('${x['n'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.notoKufiArabic(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
+                        Text('📍 ${x['a'] ?? 'كركوك'}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                      ]),
+                    ),
+                  ]),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    ]);
   }
 
   Widget _services() {

@@ -1265,7 +1265,30 @@ class _WantsScreenState extends State<WantsScreen> {
             : AbsorbPointer(
                 absorbing: _busy,
                 child: ListView(padding: const EdgeInsets.all(16), children: [
-                  Text('اكتب شنو تدور عليه، والمكاتب اللي عدهم شي يناسبك يتواصلون وياك'.tr),
+                  Container(
+                    padding: const EdgeInsets.all(18),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(22),
+                      gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFF6B6B), Color(0xFFD92D20)]),
+                      boxShadow: const [BoxShadow(color: Color(0x40D92D20), blurRadius: 16, offset: Offset(0, 6))],
+                    ),
+                    child: Row(children: [
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('طلبات السكن'.tr, style: GoogleFonts.notoKufiArabic(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800)),
+                          const SizedBox(height: 6),
+                          Text('اكتب شنو تدور عليه، والمكاتب اللي عدهم شي يناسبك يتواصلون وياك'.tr, style: const TextStyle(color: Colors.white, height: 1.5)),
+                        ]),
+                      ),
+                      const SizedBox(width: 10),
+                      Container(
+                        width: 64,
+                        height: 64,
+                        decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x33FFFFFF)),
+                        child: const Icon(Icons.search, color: Colors.white, size: 32),
+                      ),
+                    ]),
+                  ),
                   if (_mine.isNotEmpty) ...[
                     const SizedBox(height: 12),
                     Text('طلباتي'.tr, style: TextStyle(fontWeight: FontWeight.w800)),
@@ -1292,7 +1315,7 @@ class _WantsScreenState extends State<WantsScreen> {
                   Text('نوع العقار'.tr),
                   Wrap(spacing: 6, children: [
                     for (final t in const ['apt', 'annex', 'house', 'shop', 'store', 'farm'])
-                      FilterChip(label: Text(kTypeNames[t] ?? t), selected: _ty.contains(t), onSelected: (v) => setState(() => v ? _ty.add(t) : _ty.remove(t))),
+                      FilterChip(label: Text((kTypeNames[t] ?? t).tr), selected: _ty.contains(t), onSelected: (v) => setState(() => v ? _ty.add(t) : _ty.remove(t))),
                   ]),
                   const SizedBox(height: 10),
                   DropdownButtonFormField<String>(
