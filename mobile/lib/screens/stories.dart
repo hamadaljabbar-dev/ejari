@@ -273,7 +273,7 @@ class _StoryViewerState extends State<StoryViewer> with SingleTickerProviderStat
                         await Stories.instance.load();
                         if (context.mounted) Navigator.of(context).pop();
                       },
-                    )
+                    ),
                   IconButton(icon: const Icon(Icons.close, color: Colors.white), onPressed: () => Navigator.of(context).pop()),
                 ]),
               ),
