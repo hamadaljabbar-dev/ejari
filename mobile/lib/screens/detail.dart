@@ -21,6 +21,117 @@ class DetailScreen extends StatefulWidget {
 
 class _DetailScreenState extends State<DetailScreen> {
   int _page = 0;
+  List<Map<String, dynamic>> _rt = [];
+  int _stars = 5;
+  final _note = TextEditingController();
+
+  Object get _pid => int.tryParse(widget.p.id) ?? widget.p.id;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRatings();
+  }
+
+  Future<void> _loadRatings() async {
+    try {
+      final r = await sb.from('ratings').select('data').eq('data->>pid', widget.p.id);
+      if (mounted) setState(() => _rt = [for (final x in r) Map<String, dynamic>.from(x['data'] as Map)]);
+    } catch (_) {}
+  }
+
+  void _msg(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m.tr)));
+
+  Future<void> _rate() async {
+    if (!Api.signedIn) return _msg('سجّل دخولك أولاً');
+    final me = Api.myPhone;
+    final d = {'pid': _pid, 'u': me, 's': _stars, 't': _note.text.trim()};
+    try {
+      await sb.from('ratings').upsert({'id': '${widget.p.id}|$me', 'data': d});
+      _note.clear();
+      _msg('تم إرسال التقييم');
+      _loadRatings();
+    } catch (_) {
+      _msg('صار خطأ، حاول مرة ثانية');
+    }
+  }
+
+  Widget _ratings() {
+    final avg = _rt.isEmpty ? 0.0 : _rt.map((r) => (r['s'] as num?) ?? 0).reduce((a, b) => a + b) / _rt.length;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        const Icon(Icons.star_border),
+        const SizedBox(width: 6),
+        Text('التقييمات'.tr, style: GoogleFonts.notoKufiArabic(fontSize: 18, fontWeight: FontWeight.w800)),
+        const Spacer(),
+        if (_rt.isNotEmpty) Text('${avg.toStringAsFixed(1)} ★ (${_rt.length})', style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFFD9A100))),
+      ]),
+      const SizedBox(height: 8),
+      if (_rt.isEmpty) Text('لا تقييمات'.tr, style: TextStyle(color: Theme.of(context).hintColor)),
+      for (final r in _rt.take(20))
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('★' * ((r['s'] as num?)?.toInt() ?? 0), style: const TextStyle(color: Color(0xFFD9A100))),
+            const SizedBox(width: 8),
+            Expanded(child: Text('${Social.instance.nameOf('${r['u']}')}${(r['t'] ?? '').toString().isEmpty ? '' : ': ${r['t']}'}')),
+          ]),
+        ),
+      if (Api.signedIn && widget.p.owner != Api.myPhone) ...[
+        const SizedBox(height: 10),
+        DropdownButtonFormField<int>(
+          initialValue: _stars,
+          items: [for (var n = 5; n >= 1; n--) DropdownMenuItem(value: n, child: Text('★' * n))],
+          onChanged: (v) => setState(() => _stars = v ?? 5),
+        ),
+        const SizedBox(height: 8),
+        TextField(controller: _note, decoration: InputDecoration(hintText: 'تعليق'.tr)),
+        const SizedBox(height: 8),
+        FilledButton.tonal(onPressed: _rate, child: Text('إرسال التقييم'.tr)),
+      ],
+    ]);
+  }
+
+  static const _reasons = ['إعلان وهمي أو نصب', 'معلومات أو سعر غلط', 'العقار مو متوفر', 'صور أو محتوى مسيء', 'غير ذلك'];
+
+  Future<void> _report() async {
+    if (!Api.signedIn) return _msg('سجّل دخولك أولاً');
+    var i = 0;
+    final note = TextEditingController();
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => Padding(
+          padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.of(c).viewInsets.bottom),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('إبلاغ عن إعلان'.tr, style: GoogleFonts.notoKufiArabic(fontSize: 18, fontWeight: FontWeight.w800)),
+            Text(widget.p.title, style: TextStyle(color: Theme.of(c).hintColor)),
+            for (var k = 0; k < _reasons.length; k++)
+              RadioListTile<int>(value: k, groupValue: i, onChanged: (v) => set(() => i = v ?? 0), title: Text(_reasons[k].tr), contentPadding: EdgeInsets.zero),
+            TextField(controller: note, maxLines: 2, decoration: InputDecoration(hintText: 'تفاصيل (اختياري)'.tr)),
+            const SizedBox(height: 12),
+            FilledButton.icon(onPressed: () => Navigator.pop(c, true), icon: const Icon(Icons.outlined_flag), label: Text('إرسال البلاغ'.tr)),
+          ]),
+        ),
+      ),
+    );
+    if (ok != true) return;
+    final id = '${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}${widget.p.id.hashCode.toRadixString(36)}';
+    final t = note.text.trim();
+    try {
+      await sb.from('reports').insert({
+        'id': id,
+        'data': {
+          'id': id, 'pid': _pid, 'title': widget.p.title, 'owner': widget.p.owner, 'by': Api.myPhone,
+          'r': _reasons[i], 't': t.length > 300 ? t.substring(0, 300) : t, 'st': 'new', 'ts': DateTime.now().millisecondsSinceEpoch,
+        },
+      });
+      _msg('وصل بلاغك لخدمة العملاء، شكراً');
+    } catch (_) {
+      _msg('صار خطأ، حاول مرة ثانية');
+    }
+  }
 
   Future<void> _go(Uri u) async {
     if (!await launchUrl(u, mode: LaunchMode.externalApplication) && mounted) {
@@ -233,6 +344,15 @@ class _DetailScreenState extends State<DetailScreen> {
             Expanded(child: Text('نصيحة أمان: عاين العقار بنفسك قبل أي دفع، وتأكد من السند وهوية المالك. إذا أحد طلب عربون قبل المعاينة بلّغنا.'.tr, style: TextStyle(fontSize: 13, height: 1.6))),
           ]),
         ),
+        const SizedBox(height: 16),
+        _box(_ratings()),
+        if (p.owner != Api.myPhone)
+          TextButton.icon(
+            style: TextButton.styleFrom(foregroundColor: const Color(0xFFFF7A7A), minimumSize: const Size.fromHeight(50)),
+            icon: const Icon(Icons.outlined_flag),
+            label: Text('إبلاغ عن الإعلان'.tr),
+            onPressed: _report,
+          ),
       ]),
       bottomNavigationBar: p.phone.isEmpty
           ? null

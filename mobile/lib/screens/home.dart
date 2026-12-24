@@ -13,6 +13,7 @@ import 'more_sections.dart';
 import 'sections.dart';
 import 'settings.dart';
 import 'stories.dart';
+import 'web_page.dart';
 import 'widgets.dart';
 
 /// Listings, loaded once and filtered on the phone (the web app does the same).
@@ -229,6 +230,39 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.only(top: 12), child: StoryRow())),
+              if (!widget.favsOnly)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(20),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => WebPage(path: 'about.html', title: 'حول أجرلي'.tr))),
+                      child: Container(
+                        height: 150,
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(20),
+                          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2A2A2A), Color(0xFF0E0E0E)]),
+                          border: Border.all(color: const Color(0xFFD94F8A), width: 1.5),
+                        ),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            decoration: BoxDecoration(color: const Color(0x33FFFFFF), borderRadius: BorderRadius.circular(999)),
+                            child: Row(mainAxisSize: MainAxisSize.min, children: [
+                              const Icon(Icons.info_outline, size: 16, color: Colors.white),
+                              const SizedBox(width: 5),
+                              Text('حول أجرلي'.tr, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                            ]),
+                          ),
+                          const Spacer(),
+                          Text('أجرلي'.tr, style: GoogleFonts.notoKufiArabic(color: kYellow, fontSize: 22, fontWeight: FontWeight.w800)),
+                          Text('عقارات · سيارات · خدمات · وظائف'.tr, style: const TextStyle(color: Colors.white, fontSize: 14)),
+                        ]),
+                      ),
+                    ),
+                  ),
+                ),
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
                 sliver: SliverList.list(children: [
