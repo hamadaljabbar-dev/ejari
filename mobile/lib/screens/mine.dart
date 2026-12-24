@@ -9,6 +9,7 @@ import 'post.dart';
 import 'widgets.dart';
 import 'web_page.dart';
 import '../core/theme.dart';
+import 'sections.dart' show Item, ItemDetail;
 
 class MineScreen extends StatelessWidget {
   const MineScreen({super.key});
@@ -90,13 +91,14 @@ class MineScreen extends StatelessWidget {
             return RefreshIndicator(
               onRefresh: Listings.instance.load,
               child: l.isEmpty
-                  ? ListView(children: [SizedBox(height: 160), Center(child: Text('ما عندك إعلانات بعد'.tr))])
+                  ? ListView(padding: const EdgeInsets.all(16), children: [EmptyState(icon: Icons.home_outlined, color: const Color(0xFFF2662B), title: 'ما عندك إعلانات بعد', sub: 'أضف عقارك وخلّي الناس توصلك', action: 'أضف عقار', onAction: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PostScreen()))), const _MyItems()])
                   : ListView.separated(
                       padding: const EdgeInsets.all(16),
-                      itemCount: l.length + 1,
+                      itemCount: l.length + 2,
                       separatorBuilder: (_, __) => const SizedBox(height: 10),
                       itemBuilder: (_, j) {
                         if (j == 0) return _MineStats(l);
+                        if (j == l.length + 1) return const _MyItems();
                         final p = l[j - 1];
                         return Card(
                           clipBehavior: Clip.antiAlias,
@@ -204,4 +206,70 @@ class _MineStatsState extends State<_MineStats> {
       ),
     );
   }
+}
+
+/// «سوق الجمعة» and cars ads of the user, under their listings, as on the site.
+class _MyItems extends StatefulWidget {
+  const _MyItems();
+  @override
+  State<_MyItems> createState() => _MyItemsState();
+}
+
+class _MyItemsState extends State<_MyItems> {
+  List<Item> _m = [], _c = [];
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final ph = Api.myPhone;
+      final r = await Future.wait([sb.rpc('market_by', params: {'p_u': ph}), sb.rpc('cars_by', params: {'p_u': ph})]);
+      List<Item> f(Object? x, String k) => [for (final e in (x as List? ?? const [])) Item(k, Map<String, dynamic>.from(e as Map))];
+      if (mounted) setState(() {
+        _m = f(r[0], 'm');
+        _c = f(r[1], 'c');
+      });
+    } catch (_) {}
+  }
+
+  Widget _sec(String t, List<Item> l) {
+    if (l.isEmpty) return const SizedBox.shrink();
+    final now = DateTime.now().millisecondsSinceEpoch;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const SizedBox(height: 14),
+      Text('$t (${l.length})', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 8),
+      for (final it in l)
+        Builder(builder: (context) {
+          final ex = (num.tryParse('${it.d['ex'] ?? ''}') ?? 0).toInt(), days = ((ex - now) / 86400000).ceil();
+          return Card(
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ItemDetail(it))),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                if (it.photos.isNotEmpty) SizedBox(height: 170, child: Img(it.photos.first)),
+                Padding(
+                  padding: const EdgeInsets.all(10),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(it.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                    Text(it.price, style: TextStyle(color: Theme.of(context).hintColor)),
+                    const SizedBox(height: 4),
+                    Text(
+                      it.sold ? 'تم البيع'.tr : ex > now ? '${'ينتهي بعد'.tr} $days ${'يوم'.tr}' : 'منتهي'.tr,
+                      style: TextStyle(fontSize: 12, color: it.sold || ex <= now ? Colors.redAccent : Theme.of(context).hintColor),
+                    ),
+                  ]),
+                ),
+              ]),
+            ),
+          );
+        }),
+    ]);
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [_sec('🛒 ${'سوق الجمعة'.tr}', _m), _sec('🚗 ${'السيارات'.tr}', _c)]);
 }

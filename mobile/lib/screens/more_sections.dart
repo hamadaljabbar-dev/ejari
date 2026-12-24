@@ -770,7 +770,7 @@ class _Places24ScreenState extends State<Places24Screen> {
           if (_loading)
             const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
           else if (l.isEmpty)
-            Padding(padding: EdgeInsets.all(40), child: Center(child: Text('ماكو أماكن هنا بعد'.tr)))
+            const EmptyState(icon: Icons.place_outlined, color: Color(0xFFF5B800), title: 'ما أضفت أي مكان بعد', sub: 'أضف مكانك اللي يشتغل 24 ساعة حتى يطلع للناس على الخريطة')
           else
             for (final p in l)
               Card(
@@ -1033,7 +1033,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
           child: _loading
               ? const Center(child: CircularProgressIndicator())
               : ListView(padding: const EdgeInsets.all(16), children: [
-                  if (_l.isEmpty) Padding(padding: EdgeInsets.all(40), child: Center(child: Text('ما عندك طلبات'.tr))),
+                  if (_l.isEmpty) const EmptyState(icon: Icons.home_outlined, color: Color(0xFFF2662B), title: 'ماعندك طلبات سكن', sub: 'انشر طلب وخلّي المؤجرين يجونك'),
                   for (final o in _l)
                     Card(
                       margin: const EdgeInsets.only(bottom: 10),
@@ -1598,7 +1598,7 @@ class _LinesMineScreenState extends State<LinesMineScreen> {
                         ]),
                       ),
                     ),
-                  if (_mine.isEmpty) Padding(padding: EdgeInsets.all(40), child: Center(child: Text('ما نشرت أي خط بعد'.tr))),
+                  if (_mine.isEmpty) const EmptyState(icon: Icons.person_outline, color: Color(0xFF2E9BD6), title: 'ما نشرت أي إعلان بعد', sub: 'انشر خطك إذا كابتن أو اكتب طلبك إذا تدور على كابتن'),
                   for (final p in _mine)
                     Card(
                       child: Padding(

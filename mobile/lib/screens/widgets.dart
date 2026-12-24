@@ -198,3 +198,33 @@ class _Meta extends StatelessWidget {
         Text(text.tr, style: TextStyle(color: Theme.of(context).hintColor, fontSize: 13)),
       ]);
 }
+
+/// Empty page as on the site: a glowing coloured circle, a title, a line and an optional button.
+class EmptyState extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String title, sub, action;
+  final VoidCallback? onAction;
+  const EmptyState({super.key, required this.icon, required this.color, required this.title, this.sub = '', this.action = '', this.onAction});
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
+        child: Column(children: [
+          Container(
+            width: 120,
+            height: 120,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: LinearGradient(colors: [color.withValues(alpha: .75), color]),
+              boxShadow: [BoxShadow(color: color.withValues(alpha: .35), blurRadius: 30, spreadRadius: 6)],
+            ),
+            child: Icon(icon, size: 52, color: Colors.white),
+          ),
+          const SizedBox(height: 18),
+          Text(title.tr, textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          if (sub.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(sub.tr, textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).hintColor))),
+          if (action.isNotEmpty && onAction != null)
+            Padding(padding: const EdgeInsets.only(top: 16), child: SizedBox(width: double.infinity, height: 48, child: FilledButton(onPressed: onAction, child: Text(action.tr)))),
+        ]),
+      );
+}
