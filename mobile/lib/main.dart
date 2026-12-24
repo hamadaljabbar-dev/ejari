@@ -6,6 +6,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'core/applock.dart';
+import 'core/fx.dart';
 import 'core/i18n.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -141,6 +142,7 @@ class _RootState extends State<Root> {
   }
 
   void _tap(int i) {
+    Fx.tap();
     if (i == 1) return _go(const ReelsScreen());
     if (i == 2) {
       _add();

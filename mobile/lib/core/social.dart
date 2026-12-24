@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'fx.dart';
 import 'package:flutter/foundation.dart';
 
 import 'api.dart';
@@ -42,6 +43,7 @@ class Social extends ChangeNotifier {
   Map<String, dynamic> me = {};
   final Map<String, Map<String, dynamic>> users = {}; // phone -> profile data
   List<Thread> threads = [];
+  int _seen = -1;
   List<Map<String, dynamic>> notifs = [];
 
   String get phone => Api.myPhone;
@@ -104,6 +106,11 @@ class Social extends ChangeNotifier {
     final list = [for (final e in by.entries) Thread(e.key, e.value..sort((x, y) => x.ts.compareTo(y.ts)))];
     final s = [for (final r in sup) Msg(Map<String, dynamic>.from(r['data'] as Map))]..sort((x, y) => x.ts.compareTo(y.ts));
     list.sort((x, y) => y.last.ts.compareTo(x.last.ts));
+    // a new message from someone else since the last load: ding, as the site does
+    int inc(List<Thread> l) => l.fold(0, (n, t) => n + t.msgs.where((m) => m.from != me && m.from != 'u').length);
+    final before = _seen, now = inc(list) + s.where((m) => m.from != 'u').length;
+    _seen = now;
+    if (before >= 0 && now > before) Fx.msg();
     threads = [Thread('support', s), ...list];
     notifyListeners();
   }
@@ -115,6 +122,7 @@ class Social extends ChangeNotifier {
     final me = phone, now = DateTime.now().millisecondsSinceEpoch, key = '$propId|$renter';
     final d = {'f': me, 'ts': now, 'k': key, 'a': owner, 'b': renter, 't': text};
     await sb.from('dms').insert({'id': _rid(), 'data': d});
+    Fx.send();
     await _notify({'k': 'm', 'to': me == owner ? renter : owner, 'pid': propId});
     _append(key, d);
   }
@@ -122,6 +130,7 @@ class Social extends ChangeNotifier {
   Future<void> sendSupport(String text) async {
     final d = {'f': 'u', 't': text, 'ts': DateTime.now().millisecondsSinceEpoch, 'th': phone};
     await sb.from('msgs').insert({'id': _rid(), 'data': d});
+    Fx.send();
     _append('support', d);
   }
 

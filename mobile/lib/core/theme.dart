@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -21,6 +22,10 @@ ThemeData appTheme(Brightness b) {
     titleLarge: head.titleLarge?.copyWith(fontWeight: FontWeight.w700),
   ).apply(bodyColor: dark ? const Color(0xFFF6F4EE) : const Color(0xFF121212), displayColor: dark ? const Color(0xFFF6F4EE) : const Color(0xFF121212));
   return ThemeData(
+    pageTransitionsTheme: const PageTransitionsTheme(builders: {
+      TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+      TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+    }),
     useMaterial3: true,
     colorScheme: scheme,
     textTheme: text,

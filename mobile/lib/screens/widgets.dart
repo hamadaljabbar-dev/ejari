@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/favs.dart';
+import '../core/fx.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
 import 'detail.dart';
@@ -28,9 +29,16 @@ class Img extends StatelessWidget {
   }
 }
 
-class FavButton extends StatelessWidget {
+class FavButton extends StatefulWidget {
   final String id;
   const FavButton(this.id, {super.key});
+  @override
+  State<FavButton> createState() => _FavButtonState();
+}
+
+class _FavButtonState extends State<FavButton> {
+  double _s = 1;
+  String get id => widget.id;
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: Favs.instance,
@@ -41,8 +49,22 @@ class FavButton extends StatelessWidget {
             shape: const CircleBorder(),
             child: InkWell(
               customBorder: const CircleBorder(),
-              onTap: () => Favs.instance.toggle(id),
-              child: SizedBox.square(dimension: 46, child: Icon(on ? Icons.favorite : Icons.favorite_border, size: 21, color: on ? Colors.redAccent : Colors.white)),
+              onTap: () async {
+                if (!on) Fx.ok(); else Fx.tap();
+                setState(() => _s = 1.35);
+                Favs.instance.toggle(id);
+                await Future.delayed(const Duration(milliseconds: 160));
+                if (mounted) setState(() => _s = 1);
+              },
+              child: SizedBox.square(
+                dimension: 46,
+                child: AnimatedScale(
+                  scale: _s,
+                  duration: const Duration(milliseconds: 160),
+                  curve: Curves.easeOutBack,
+                  child: Icon(on ? Icons.favorite : Icons.favorite_border, size: 21, color: on ? Colors.redAccent : Colors.white),
+                ),
+              ),
             ),
           );
         },
@@ -63,10 +85,13 @@ class PropCard extends StatelessWidget {
           decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999), border: border == null ? null : Border.all(color: border)),
           child: child,
         );
-    return Card(
+    return Pressable(child: FadeIn(child: Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailScreen(p))),
+        onTap: () {
+          Fx.tap();
+          Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailScreen(p)));
+        },
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           AspectRatio(
             aspectRatio: 4 / 3,
@@ -155,7 +180,7 @@ class PropCard extends StatelessWidget {
           ),
         ]),
       ),
-    );
+    )));
   }
 }
 

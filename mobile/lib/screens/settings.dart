@@ -7,6 +7,7 @@ import '../core/api.dart';
 import '../core/social.dart';
 import '../core/theme.dart';
 import '../core/applock.dart';
+import '../core/fx.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'social_screens.dart';
 import 'widgets.dart';
@@ -158,6 +159,8 @@ class _SettingsBodyState extends State<_SettingsBody> {
           _row(Icons.notifications_none, const Color(0xFF2266D6), 'أصوات التطبيق', () {}, end: Switch(value: _snd, onChanged: (v) async {
             setState(() => _snd = v);
             (await SharedPreferences.getInstance()).setBool('snd', v);
+            Fx.setOn(v);
+            if (v) Fx.ok();
           })),
           ValueListenableBuilder(
             valueListenable: themeMode,
