@@ -1,6 +1,7 @@
 import 'package:app/core/api.dart';
 import 'package:app/core/models.dart';
 import 'package:app/core/social.dart';
+import 'package:app/screens/sections.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -41,5 +42,12 @@ void main() {
     expect(t.other('07800000001'), '07800000002');
     expect(t.other('07800000002'), '07800000001');
     expect(t.propId, '5');
+  });
+  test('car items read make, model, year and dollar price', () {
+    final c = Item('c', {'mk': 'جيب', 'md': 'شيروكي', 'yr': 2011, 'p': 15500, 'cu': 'u', 'fu': 'b', 'u': '07700000000'});
+    expect(c.title, 'جيب شيروكي 2011');
+    expect(c.price, r'$15,500');
+    expect(c.badge, 'بنزين');
+    expect(Item('m', {'p': 50000, 'c': 'elec', 'ph': ['x']}).price, '50,000 د.ع');
   });
 }

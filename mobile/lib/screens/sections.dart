@@ -1,0 +1,493 @@
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../core/api.dart';
+import '../core/models.dart';
+import '../core/places.dart';
+import '../core/theme.dart';
+import 'web_page.dart';
+import 'widgets.dart';
+
+// Labels copied from the web app (MKC, MKS, CRF, CRG, CRC, CRPL, CROG, JTY, JWT).
+const kMarketCats = {'furn': '🛋️ أثاث', 'elec': '🔌 أجهزة كهربائية', 'phone': '📱 موبايلات وإلكترونيات', 'kids': '🧸 ملابس وأطفال', 'tools': '🛠️ أدوات ومعدات', 'other': '📦 أخرى'};
+const kMarketCond = {'n': 'جديد تقريباً', 'g': 'مستعمل بحالة جيدة', 'r': 'يحتاج صيانة'};
+const kFuel = {'b': 'بنزين', 'd': 'ديزل', 'h': 'هايبرد', 'e': 'كهرباء'};
+const kGear = {'a': 'أوتوماتيك', 'm': 'عادي'};
+const kCarCond = {'f': 'فحص كامل', 'i': 'وارد', 'c': 'مصدوم'};
+const kPlate = {'p': 'خصوصي', 't': 'أجرة', 'l': 'حمل'};
+const kOrigin = {'us': 'أمريكي', 'gc': 'خليجي', 'kr': 'كوري', 'cn': 'صيني', 'eu': 'أوروبي', 'ia': 'وكالة عراقية'};
+const kJobType = {'f': 'دوام كامل', 'p': 'دوام جزئي', 'c': 'عقد'};
+const kWorkplace = {'school': 'مدرسة', 'clinic': 'عيادة / مستشفى', 'company': 'شركة', 'shop': 'محل / مطعم', 'factory': 'مصنع / ورشة', 'other': 'أخرى'};
+
+String _s(Object? v) => v == null ? '' : '$v';
+List<String> _photos(Map m) => [for (final x in (m['ph'] as List? ?? const [])) '$x'];
+
+/// One item of the market, cars or jobs sections, as the list RPCs return it.
+class Item {
+  final String kind; // m market, c cars, j jobs
+  final Map<String, dynamic> d;
+  Item(this.kind, this.d);
+  String get id => _s(d['id']);
+  String get title => kind == 'c' ? [_s(d['mk']), _s(d['md']), _s(d['yr'])].where((e) => e.isNotEmpty).join(' ') : _s(d['t']);
+  String get desc => _s(d['d']);
+  String get owner => _s(d['u']);
+  String get phone => _s(d['ph2']).isNotEmpty ? _s(d['ph2']) : owner;
+  List<String> get photos => kind == 'j' ? [if (_s(d['cover']).isNotEmpty) _s(d['cover'])] : _photos(d);
+  String get video => _s(d['vd']);
+  bool get sold => _s(d['st']) == 's';
+  bool get negotiable => _s(d['neg']) == '1';
+  String get place => [_s(d['g']), _s(d['ar'])].where((e) => e.isNotEmpty).join(' · ');
+  String get price {
+    if (kind == 'j') return _s(d['sal']);
+    final p = num.tryParse(_s(d['p'])) ?? 0;
+    if (kind == 'c' && _s(d['cu']) == 'u') return '\$${money(p).replaceAll(' د.ع', '')}';
+    return money(p);
+  }
+
+  String get badge => switch (kind) {
+        'm' => kMarketCats[_s(d['c'])] ?? '',
+        'c' => kFuel[_s(d['fu'])] ?? '',
+        _ => kJobType[_s(d['ty'])] ?? kJobType['f']!,
+      };
+
+  List<List<String>> get facts {
+    final f = <List<String>>[];
+    void add(String k, String v) {
+      if (v.isNotEmpty) f.add([k, v]);
+    }
+
+    if (kind == 'm') {
+      add('القسم', kMarketCats[_s(d['c'])] ?? '');
+      add('الحالة', kMarketCond[_s(d['cd'])] ?? '');
+    } else if (kind == 'c') {
+      add('الشركة', _s(d['mk']));
+      add('الموديل', _s(d['md']));
+      add('السنة', _s(d['yr']));
+      if ((num.tryParse(_s(d['km'])) ?? 0) > 0) add('العداد', '${money(num.parse(_s(d['km']))).replaceAll(' د.ع', '')} كم');
+      add('الوقود', kFuel[_s(d['fu'])] ?? '');
+      add('القير', kGear[_s(d['gb'])] ?? '');
+      add('الحالة', kCarCond[_s(d['cd'])] ?? '');
+      add('اللون', _s(d['cl']));
+      add('المنشأ', kOrigin[_s(d['og'])] ?? '');
+      add('اللوحة', kPlate[_s(d['pl'])] ?? '');
+    } else {
+      add('الجهة', _s(d['co']));
+      add('نوع العمل', kWorkplace[_s(d['wt'])] ?? '');
+      add('نوع الدوام', kJobType[_s(d['ty'])] ?? '');
+      add('الراتب', _s(d['sal']));
+    }
+    add('المكان', place);
+    return f;
+  }
+}
+
+Future<List<Item>> loadItems(String kind, {String? cat, String? q, int off = 0}) async {
+  final fn = {'m': 'market_list', 'c': 'cars_list', 'j': 'jobs_list'}[kind]!;
+  final params = <String, dynamic>{'p_q': (q ?? '').isEmpty ? null : q, 'p_off': off};
+  if (kind == 'm') params['p_cat'] = cat;
+  if (kind == 'c') params['p_fu'] = cat;
+  if (kind == 'j') params['p_ty'] = cat;
+  final r = await sb.rpc(fn, params: params);
+  return [if (r is List) for (final x in r) if (x is Map) Item(kind, Map<String, dynamic>.from(x))];
+}
+
+// ---------------- hub
+
+class SectionsScreen extends StatelessWidget {
+  const SectionsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    void push(Widget w) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
+    void web(String a, String t) => push(WebPage(path: '?a=$a', title: t));
+    final tiles = <(String, IconData, VoidCallback)>[
+      ('السيارات', Icons.directions_car_outlined, () => push(const ItemsScreen(kind: 'c'))),
+      ('السوق', Icons.storefront_outlined, () => push(const ItemsScreen(kind: 'm'))),
+      ('الوظائف', Icons.work_outline, () => push(const ItemsScreen(kind: 'j'))),
+      ('الخدمات والفنيين', Icons.handyman_outlined, () => web('svc', 'الخدمات والفنيين')),
+      ('التوصيل', Icons.delivery_dining_outlined, () => web('dlv', 'التوصيل')),
+      ('الخطوط', Icons.route_outlined, () => web('ln', 'الخطوط')),
+      ('24 ساعة', Icons.schedule_outlined, () => web('m24', '24 ساعة')),
+      ('طلبات السكن', Icons.house_outlined, () => web('wants', 'طلبات السكن')),
+    ];
+    return Scaffold(
+      appBar: AppBar(title: const Text('الأقسام', style: TextStyle(fontWeight: FontWeight.w800))),
+      body: GridView.count(
+        crossAxisCount: 2,
+        padding: const EdgeInsets.all(16),
+        mainAxisSpacing: 12,
+        crossAxisSpacing: 12,
+        childAspectRatio: 1.35,
+        children: [
+          for (final t in tiles)
+            Card(
+              child: InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: t.$3,
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  CircleAvatar(radius: 26, backgroundColor: kYellow, child: Icon(t.$2, color: kBlack, size: 28)),
+                  const SizedBox(height: 10),
+                  Text(t.$1, style: const TextStyle(fontWeight: FontWeight.w700)),
+                ]),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------- list
+
+class ItemsScreen extends StatefulWidget {
+  final String kind;
+  const ItemsScreen({super.key, required this.kind});
+  @override
+  State<ItemsScreen> createState() => _ItemsScreenState();
+}
+
+class _ItemsScreenState extends State<ItemsScreen> {
+  List<Item> _l = [];
+  bool _loading = true, _more = false;
+  String? _err, _cat;
+  String _q = '';
+
+  String get _title => const {'m': 'السوق', 'c': 'السيارات', 'j': 'الوظائف'}[widget.kind]!;
+  Map<String, String> get _cats => switch (widget.kind) { 'm' => kMarketCats, 'c' => kFuel, _ => kJobType };
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load({bool more = false}) async {
+    setState(() {
+      _loading = true;
+      _err = null;
+    });
+    try {
+      final r = await loadItems(widget.kind, cat: _cat, q: _q, off: more ? _l.length : 0);
+      _l = more ? [..._l, ...r] : r;
+      _more = r.length >= 60;
+    } catch (_) {
+      _err = 'تعذر التحميل. اسحب للتحديث';
+    }
+    if (mounted) setState(() => _loading = false);
+  }
+
+  void _add() {
+    if (!Api.signedIn) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('سجّل دخولك من «حسابي» حتى تنشر')));
+      return;
+    }
+    final w = widget.kind == 'm'
+        ? const MarketPostScreen()
+        : WebPage(path: widget.kind == 'c' ? '?a=car' : '?a=jobs', title: widget.kind == 'c' ? 'السيارات' : 'الوظائف');
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => w)).then((_) => _load());
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(_title)),
+        floatingActionButton: FloatingActionButton.extended(
+          backgroundColor: kYellow,
+          foregroundColor: kBlack,
+          onPressed: _add,
+          icon: const Icon(Icons.add),
+          label: Text(widget.kind == 'j' ? 'انشر وظيفة' : 'أضف إعلان'),
+        ),
+        body: RefreshIndicator(
+          onRefresh: _load,
+          child: CustomScrollView(slivers: [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+                child: TextField(
+                  textInputAction: TextInputAction.search,
+                  decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'ابحث'),
+                  onSubmitted: (v) {
+                    _q = v.trim();
+                    _load();
+                  },
+                ),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: 48,
+                child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12), children: [
+                  for (final e in {null: 'الكل', ..._cats}.entries)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                      child: ChoiceChip(
+                        label: Text(e.value),
+                        selected: _cat == e.key,
+                        showCheckmark: false,
+                        onSelected: (_) {
+                          _cat = e.key;
+                          _load();
+                        },
+                      ),
+                    ),
+                ]),
+              ),
+            ),
+            if (_loading && _l.isEmpty)
+              const SliverFillRemaining(child: Center(child: CircularProgressIndicator()))
+            else if (_err != null && _l.isEmpty)
+              SliverFillRemaining(child: Center(child: Text(_err!)))
+            else if (_l.isEmpty)
+              const SliverFillRemaining(child: Center(child: Text('ماكو إعلانات هنا بعد')))
+            else
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(12, 6, 12, 100),
+                sliver: SliverGrid.builder(
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: .72),
+                  itemCount: _l.length + (_more ? 1 : 0),
+                  itemBuilder: (_, i) {
+                    if (i == _l.length) {
+                      if (!_loading) _load(more: true);
+                      return const Center(child: CircularProgressIndicator());
+                    }
+                    return _ItemCard(_l[i]);
+                  },
+                ),
+              ),
+          ]),
+        ),
+      );
+}
+
+class _ItemCard extends StatelessWidget {
+  final Item it;
+  const _ItemCard(this.it);
+  @override
+  Widget build(BuildContext context) {
+    final ph = it.photos;
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ItemDetail(it))),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Expanded(
+            child: Stack(fit: StackFit.expand, children: [
+              ph.isEmpty
+                  ? Container(color: kYellow.withValues(alpha: .25), child: Icon(it.kind == 'j' ? Icons.work_outline : Icons.image_outlined, size: 40))
+                  : Img(ph.first),
+              if (it.badge.isNotEmpty)
+                Positioned(
+                  top: 6,
+                  right: 6,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(12)),
+                    child: Text(it.badge, style: const TextStyle(color: kBlack, fontSize: 11, fontWeight: FontWeight.w700)),
+                  ),
+                ),
+              if (it.sold)
+                Positioned(
+                  bottom: 6,
+                  right: 6,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(color: Colors.blueGrey, borderRadius: BorderRadius.circular(12)),
+                    child: const Text('تم البيع', style: TextStyle(color: Colors.white, fontSize: 11)),
+                  ),
+                ),
+            ]),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(8),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(it.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+              if (it.price.isNotEmpty) Text(it.price, maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w800)),
+              Text(it.place.isEmpty ? 'كركوك' : it.place, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+// ---------------- detail
+
+class ItemDetail extends StatelessWidget {
+  final Item it;
+  const ItemDetail(this.it, {super.key});
+
+  Future<void> _go(BuildContext context, Uri u) async {
+    if (!await launchUrl(u, mode: LaunchMode.externalApplication) && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('ما تكدر تفتح هذا الرابط على هذا الجهاز')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ph = it.photos, th = Theme.of(context);
+    final intl = it.phone.startsWith('0') ? '964${it.phone.substring(1)}' : it.phone;
+    return Scaffold(
+      appBar: AppBar(title: Text(it.title, overflow: TextOverflow.ellipsis)),
+      body: ListView(padding: const EdgeInsets.only(bottom: 100), children: [
+        if (ph.isNotEmpty) SizedBox(height: 300, child: PageView(children: [for (final u in ph) Img(u)])),
+        if (it.video.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+            child: OutlinedButton.icon(onPressed: () => _go(context, Uri.parse(it.video)), icon: const Icon(Icons.play_circle_outline), label: const Text('شوف الفيديو')),
+          ),
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (it.price.isNotEmpty) Text(it.price, style: th.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+            if (it.negotiable) Text('قابل للتفاوض', style: TextStyle(color: th.hintColor)),
+            if (it.sold) const Text('تم البيع', style: TextStyle(color: Colors.blueGrey, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            Text(it.title, style: th.textTheme.titleLarge),
+            const SizedBox(height: 12),
+            Card(
+              child: Column(children: [
+                for (final f in it.facts) ListTile(dense: true, title: Text(f[0], style: TextStyle(color: th.hintColor)), trailing: Text(f[1], style: th.textTheme.bodyLarge)),
+              ]),
+            ),
+            if (it.desc.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              SelectableText(it.desc, style: th.textTheme.bodyLarge?.copyWith(height: 1.6)),
+            ],
+          ]),
+        ),
+      ]),
+      bottomNavigationBar: it.phone.length < 11 || it.sold
+          ? null
+          : SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: Row(children: [
+                  Expanded(child: FilledButton.icon(icon: const Icon(Icons.call), label: const Text('اتصال'), onPressed: () => _go(context, Uri.parse('tel:${it.phone}')))),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(backgroundColor: const Color(0xFF25D366), foregroundColor: Colors.white),
+                      icon: const Icon(Icons.chat),
+                      label: const Text('واتساب'),
+                      onPressed: () => _go(context, Uri.parse('https://wa.me/$intl?text=${Uri.encodeComponent('مرحبا، بخصوص إعلانك على أجرلي: ${it.title}')}')),
+                    ),
+                  ),
+                ]),
+              ),
+            ),
+    );
+  }
+}
+
+// ---------------- post to the market
+
+class MarketPostScreen extends StatefulWidget {
+  const MarketPostScreen({super.key});
+  @override
+  State<MarketPostScreen> createState() => _MarketPostScreenState();
+}
+
+class _MarketPostScreenState extends State<MarketPostScreen> {
+  final _t = TextEditingController(), _p = TextEditingController(), _d = TextEditingController();
+  String _c = '', _cd = 'g', _ar = '';
+  bool _neg = false, _busy = false;
+  final List<XFile> _ph = [];
+
+  void _snack(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+
+  Future<void> _send() async {
+    if (_t.text.trim().length < 3) return _snack('اكتب اسم الغرض');
+    if (_c.isEmpty) return _snack('اختار القسم');
+    final price = int.tryParse(_p.text.trim());
+    if (price == null || price < 0) return _snack('اكتب السعر بالأرقام');
+    if (_ph.isEmpty) return _snack('أضف صورة وحدة على الأقل');
+    setState(() => _busy = true);
+    try {
+      final urls = [for (final f in _ph) await Api.upload(await f.readAsBytes(), 'jpg', 'image/jpeg')];
+      final r = await sb.rpc('market_add', params: {
+        'p': {'t': _t.text.trim(), 'c': _c, 'p': price, 'neg': _neg ? 1 : 0, 'cd': _cd, 'ar': _ar, 'd': _d.text.trim(), 'ph': urls, 'vd': ''}
+      });
+      final d = r is Map ? r : const {};
+      if (d['ok'] == true) {
+        _snack('تم نشر إعلانك بالسوق');
+        if (mounted) Navigator.of(context).pop();
+        return;
+      }
+      _snack(d['err'] == 'limit' ? 'وصلت للحد (5 إعلانات فعالة)' : d['err'] == 'auth' ? 'سجّل دخولك حتى تنشر' : 'تعذر النشر، تأكد من البيانات وحاول مرة ثانية');
+    } catch (_) {
+      _snack('تعذر النشر، تأكد من الإنترنت');
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('أضف للسوق')),
+        body: AbsorbPointer(
+          absorbing: _busy,
+          child: ListView(padding: const EdgeInsets.all(16), children: [
+            SizedBox(
+              height: 90,
+              child: ListView(scrollDirection: Axis.horizontal, children: [
+                if (_ph.length < 6)
+                  OutlinedButton(
+                    onPressed: () async {
+                      final l = await ImagePicker().pickMultiImage(maxWidth: 1400, maxHeight: 1400, imageQuality: 80, limit: 6 - _ph.length);
+                      setState(() => _ph.addAll(l.take(6 - _ph.length)));
+                    },
+                    child: const Icon(Icons.add_a_photo_outlined),
+                  ),
+                for (var i = 0; i < _ph.length; i++)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: GestureDetector(
+                      onLongPress: () => setState(() => _ph.removeAt(i)),
+                      child: ClipRRect(borderRadius: BorderRadius.circular(10), child: _Thumb(_ph[i])),
+                    ),
+                  ),
+              ]),
+            ),
+            const Text('اضغط مطولاً على الصورة حتى تشيلها', style: TextStyle(fontSize: 12)),
+            const SizedBox(height: 12),
+            TextField(controller: _t, decoration: const InputDecoration(labelText: 'شنو تبيع؟')),
+            const SizedBox(height: 12),
+            Wrap(spacing: 8, runSpacing: 4, children: [
+              for (final e in kMarketCats.entries) ChoiceChip(label: Text(e.value), selected: _c == e.key, showCheckmark: false, onSelected: (_) => setState(() => _c = e.key)),
+            ]),
+            const SizedBox(height: 12),
+            TextField(controller: _p, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'السعر (دينار)')),
+            CheckboxListTile(value: _neg, onChanged: (v) => setState(() => _neg = v ?? false), title: const Text('قابل للتفاوض'), contentPadding: EdgeInsets.zero),
+            Wrap(spacing: 8, children: [
+              for (final e in kMarketCond.entries) ChoiceChip(label: Text(e.value), selected: _cd == e.key, showCheckmark: false, onSelected: (_) => setState(() => _cd = e.key)),
+            ]),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              initialValue: _ar.isEmpty ? null : _ar,
+              decoration: const InputDecoration(labelText: 'المنطقة'),
+              items: [for (final a in kAreas) DropdownMenuItem(value: a[0] as String, child: Text(a[0] as String))],
+              onChanged: (v) => setState(() => _ar = v ?? ''),
+            ),
+            const SizedBox(height: 12),
+            TextField(controller: _d, maxLines: 4, decoration: const InputDecoration(hintText: 'تفاصيل (اختياري)')),
+          ]),
+        ),
+        bottomNavigationBar: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            child: FilledButton(onPressed: _busy ? null : _send, child: _busy ? const CircularProgressIndicator() : const Text('نشر الإعلان')),
+          ),
+        ),
+      );
+}
+
+class _Thumb extends StatelessWidget {
+  final XFile f;
+  const _Thumb(this.f);
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+        future: f.readAsBytes(),
+        builder: (_, s) => s.hasData ? Image.memory(s.data!, width: 90, height: 90, fit: BoxFit.cover, cacheWidth: 200) : const SizedBox(width: 90),
+      );
+}

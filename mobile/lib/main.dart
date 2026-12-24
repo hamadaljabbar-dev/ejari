@@ -13,6 +13,7 @@ import 'screens/detail.dart';
 import 'screens/home.dart';
 import 'screens/me.dart';
 import 'screens/post.dart';
+import 'screens/sections.dart';
 import 'screens/settings.dart';
 import 'core/social.dart';
 import 'screens/web_page.dart';
@@ -60,19 +61,19 @@ class Root extends StatefulWidget {
 
 class _RootState extends State<Root> {
   int _tab = 0;
-  static const _pages = [HomeScreen(), HomeScreen(favsOnly: true), MeScreen()];
+  static const _pages = [HomeScreen(), SectionsScreen(), HomeScreen(favsOnly: true), MeScreen()];
 
   @override
   Widget build(BuildContext context) => Scaffold(
         body: IndexedStack(index: _tab, children: _pages),
-        floatingActionButton: FloatingActionButton.extended(
+        floatingActionButton: _tab == 1 ? null : FloatingActionButton.extended(
           backgroundColor: kYellow,
           foregroundColor: kBlack,
           icon: const Icon(Icons.add),
           label: const Text('أضف إعلان', style: TextStyle(fontWeight: FontWeight.w700)),
           onPressed: () {
             if (!Api.signedIn) {
-              setState(() => _tab = 2);
+              setState(() => _tab = 3);
               ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('سجّل دخولك حتى تنشر إعلان')));
               return;
             }
@@ -84,6 +85,7 @@ class _RootState extends State<Root> {
           onDestinationSelected: (i) => setState(() => _tab = i),
           destinations: const [
             NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'الرئيسية'),
+            NavigationDestination(icon: Icon(Icons.apps_outlined), selectedIcon: Icon(Icons.apps), label: 'الأقسام'),
             NavigationDestination(icon: Icon(Icons.favorite_border), selectedIcon: Icon(Icons.favorite), label: 'المفضلة'),
             NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'حسابي'),
           ],
