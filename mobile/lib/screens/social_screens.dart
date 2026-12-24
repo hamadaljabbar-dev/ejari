@@ -42,7 +42,8 @@ class Avatar extends StatelessWidget {
 // ---------------- inbox
 
 class InboxScreen extends StatefulWidget {
-  const InboxScreen({super.key});
+  final bool tab;
+  const InboxScreen({super.key, this.tab = false});
   @override
   State<InboxScreen> createState() => _InboxScreenState();
 }
@@ -62,7 +63,7 @@ class _InboxScreenState extends State<InboxScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text('الرسائل'.tr)),
+        appBar: AppBar(title: Text('الرسائل'.tr), automaticallyImplyLeading: !widget.tab),
         body: ListenableBuilder(
           listenable: Social.instance,
           builder: (context, _) {
