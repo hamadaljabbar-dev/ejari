@@ -7,6 +7,8 @@ import 'detail.dart';
 import 'home.dart';
 import 'post.dart';
 import 'widgets.dart';
+import 'web_page.dart';
+import '../core/theme.dart';
 
 class MineScreen extends StatelessWidget {
   const MineScreen({super.key});
@@ -52,7 +54,7 @@ class MineScreen extends StatelessWidget {
       } else if (a == 'view') {
         await Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailScreen(p)));
       } else if (a == 'renew') {
-        msg.showSnackBar(SnackBar(content: Text('التجديد المدفوع متوفر قريباً. حالياً: حطه مباع ورجعه متاح'.tr)));
+        await Navigator.of(context).push(MaterialPageRoute(builder: (_) => WebPage(path: '?a=mine', title: 'تجديد'.tr)));
       } else if (a == 'del') {
         final ok = await showDialog<bool>(
           context: context,
@@ -91,10 +93,11 @@ class MineScreen extends StatelessWidget {
                   ? ListView(children: [SizedBox(height: 160), Center(child: Text('ما عندك إعلانات بعد'.tr))])
                   : ListView.separated(
                       padding: const EdgeInsets.all(16),
-                      itemCount: l.length,
+                      itemCount: l.length + 1,
                       separatorBuilder: (_, __) => const SizedBox(height: 10),
-                      itemBuilder: (_, i) {
-                        final p = l[i];
+                      itemBuilder: (_, j) {
+                        if (j == 0) return _MineStats(l);
+                        final p = l[j - 1];
                         return Card(
                           clipBehavior: Clip.antiAlias,
                           child: InkWell(
@@ -132,4 +135,73 @@ class MineScreen extends StatelessWidget {
           },
         ),
       );
+}
+
+
+/// «إحصائيات إعلاناتك» with a 7/30-day switch, from the same my_stats numbers the site shows.
+class _MineStats extends StatefulWidget {
+  final List<Prop> mine;
+  const _MineStats(this.mine);
+  @override
+  State<_MineStats> createState() => _MineStatsState();
+}
+
+class _MineStatsState extends State<_MineStats> {
+  bool _30 = true;
+  List<Map>? _r;
+
+  @override
+  void initState() {
+    super.initState();
+    sb.rpc('my_stats').then((r) {
+      if (mounted) setState(() => _r = [for (final x in r as List) x as Map]);
+    }).catchError((_) {});
+  }
+
+  int _n(String k, [String? pid]) => (_r ?? const [])
+      .where((x) => x['k'] == k && (pid == null || '${x['pid']}' == pid))
+      .fold(0, (a, x) => a + (int.tryParse('${x[_30 ? 'n30' : 'n7']}') ?? 0));
+
+  @override
+  Widget build(BuildContext context) {
+    final v = _n('v'), c = _n('c'), w = _n('w');
+    Prop? top;
+    var tv = 0;
+    for (final p in widget.mine) {
+      final n = _n('v', p.id);
+      if (n > tv) (tv, top) = (n, p);
+    }
+    Widget box(String n, String t, IconData ic) => Expanded(
+          child: Container(
+            margin: const EdgeInsets.all(4),
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            decoration: BoxDecoration(border: Border.all(color: Theme.of(context).dividerColor), borderRadius: BorderRadius.circular(16)),
+            child: Column(children: [
+              Text(n, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Color(0xFF7A6200))),
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(ic, size: 15), const SizedBox(width: 4), Text(t.tr)]),
+            ]),
+          ),
+        );
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Expanded(child: Text('📊 ${'إحصائيات إعلاناتك'.tr}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
+            for (final d in [7, 30])
+              Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: ChoiceChip(showCheckmark: false, selectedColor: kYellow, label: Text('$d ${'يوم'.tr}'), selected: _30 == (d == 30), onSelected: (_) => setState(() => _30 = d == 30)),
+              ),
+          ]),
+          const SizedBox(height: 8),
+          Row(children: [box('$v', 'مشاهدة', Icons.visibility_outlined), box('$c', 'اتصال', Icons.call_outlined), box('$w', 'واتساب', Icons.chat_outlined)]),
+          const SizedBox(height: 8),
+          if (v > 0)
+            Text('${'نسبة التواصل'.tr}: ${((c + w) * 100 / v).round()}% ${'من المشاهدين تواصلوا وياك'.tr}', style: const TextStyle(fontSize: 13)),
+          if (top != null) Text('⚡ ${'أكثر إعلان مشاهدة'.tr}: ${top.title} ($tv)', style: const TextStyle(fontSize: 13)),
+        ]),
+      ),
+    );
+  }
 }

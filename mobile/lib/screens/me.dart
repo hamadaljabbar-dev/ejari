@@ -16,6 +16,7 @@ import 'signup.dart';
 import 'social_screens.dart';
 import 'web_page.dart';
 import 'stories.dart';
+import 'saved.dart';
 import 'post.dart';
 import 'more_sections.dart';
 import '../core/models.dart';
@@ -146,9 +147,13 @@ class _AccountState extends State<_Account> {
   }
 
   int _v = 0, _c = 0;
+  bool _ss = false;
 
   Future<void> _stats() async {
     try {
+      sb.from('searches').select('id').eq('data->>u', Api.myPhone).limit(1).then((x) {
+        if (mounted) setState(() => _ss = x.isNotEmpty);
+      }).catchError((_) {});
       final r = await sb.rpc('my_stats');
       var v = 0, c = 0;
       for (final x in (r as List)) {
@@ -309,6 +314,40 @@ class _AccountState extends State<_Account> {
                 ]);
               }),
               const SizedBox(height: 16),
+              Builder(builder: (context) {
+                final mine = Listings.instance.all.where((p) => p.owner == s.phone).isNotEmpty;
+                final ck = [
+                  ('${s.me['photo'] ?? ''}'.isNotEmpty, 'أضف صورتك الشخصية', () => push(const EditProfileScreen())),
+                  ('${s.me['un'] ?? ''}'.isNotEmpty, 'اختار اسم مستخدم', () => push(const EditProfileScreen())),
+                  (mine, 'انشر أول إعلان', () => push(const PostScreen())),
+                  (_ss, 'احفظ عملية بحث للتنبيهات', () => push(const SavedSearchesScreen())),
+                ];
+                final done = ck.where((x) => x.$1).length, nx = ck.where((x) => !x.$1).firstOrNull;
+                return Card(
+                  margin: const EdgeInsets.only(bottom: 14),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(children: [
+                      SizedBox(
+                        width: 58,
+                        height: 58,
+                        child: Stack(alignment: Alignment.center, children: [
+                          SizedBox.expand(child: CircularProgressIndicator(value: done / 4, strokeWidth: 6, color: kYellow, backgroundColor: kYellow.withValues(alpha: .2))),
+                          Text('${done * 25}%', style: const TextStyle(fontWeight: FontWeight.w800)),
+                        ]),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('اكتمال ملفك'.tr, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                          Text((nx?.$2 ?? 'ملفك جاهز ويثق فيه المستأجرين').tr, style: TextStyle(color: Theme.of(context).hintColor)),
+                        ]),
+                      ),
+                      if (nx != null) FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(80, 44)), onPressed: nx.$3, child: Text('أكمل'.tr)),
+                    ]),
+                  ),
+                );
+              }),
               _group('لأصحاب المحلات والخطوط', [
                 meRow(context, Icons.local_shipping_outlined, const Color(0xFF2266D6), 'سجّل محلك للتوصيل (غاز، ماء…)', () => push(const ProviderJoinScreen())),
                 meRow(context, Icons.place_outlined, const Color(0xFF22B07D), 'أضف محلك بـ 24 ساعة', () => push(const Places24Screen())),
@@ -319,6 +358,9 @@ class _AccountState extends State<_Account> {
                 meRow(context, Icons.chat_bubble_outline, const Color(0xFF22B07D), 'رسائل العقارات', () => push(const InboxScreen())),
                 meRow(context, Icons.add_circle_outline, const Color(0xFF8A4FD3), 'أضف عقار', () => push(const PostScreen())),
                 meRow(context, Icons.house_outlined, const Color(0xFFF2662B), 'طلبات السكن', () => push(const WantsScreen())),
+                meRow(context, Icons.notifications_none, const Color(0xFF7A6200), 'طلباتي للسكن', () => push(WebPage(path: '?a=wmine', title: 'طلباتي للسكن'.tr))),
+                meRow(context, Icons.person_outline, const Color(0xFF2266D6), 'طلبات العائلة الخاصة', () => push(WebPage(path: '?a=apps', title: 'طلبات العائلة الخاصة'.tr))),
+                meRow(context, Icons.settings_outlined, const Color(0xFF22B07D), 'خدمات الصيانة والنقل', () => push(const ServicesScreen())),
                 meRow(context, Icons.notifications_none, const Color(0xFF7A6200), 'الإشعارات', () => push(const NotifsScreen()), last: true),
               ]),
               _group('المحفظة والترويج', [
@@ -326,6 +368,8 @@ class _AccountState extends State<_Account> {
                 meRow(context, Icons.rocket_launch_outlined, const Color(0xFFF2662B), 'روّج إعلانك', () => push(WebPage(path: '?a=mine', title: 'روّج إعلانك'.tr)), last: true),
               ]),
               _group('مكافآت', [
+                meRow(context, Icons.notifications_none, const Color(0xFF2266D6), 'عمليات البحث المحفوظة', () => push(const SavedSearchesScreen())),
+                meRow(context, Icons.videocam_outlined, const Color(0xFF22B07D), 'تخفيض بالفيديو', () => push(WebPage(path: '?a=earn', title: 'تخفيض بالفيديو'.tr))),
                 meRow(context, Icons.favorite_border, const Color(0xFF8A4FD3), 'ادعُ صديقاً', () {
                   final t = Uri.encodeComponent('${'جرّب تطبيق أجرلي'.tr}: https://ejari.site');
                   launchUrl(Uri.parse('https://wa.me/?text=$t'), mode: LaunchMode.externalApplication);
