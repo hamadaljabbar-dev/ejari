@@ -248,3 +248,22 @@ class CardSkeleton extends StatelessWidget {
     );
   }
 }
+
+/// Counts up from zero to the number in [text] (keeps any non-digit suffix).
+class CountUp extends StatelessWidget {
+  final String text;
+  final TextStyle? style;
+  const CountUp(this.text, {super.key, this.style});
+  @override
+  Widget build(BuildContext context) {
+    final m = RegExp(r'^(\d+)(.*)$').firstMatch(text.replaceAll(',', ''));
+    if (m == null) return Text(text, style: style);
+    final n = int.parse(m.group(1)!), rest = m.group(2)!;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: n.toDouble()),
+      duration: Duration(milliseconds: 600 + (n.clamp(0, 900))),
+      curve: Curves.easeOutCubic,
+      builder: (_, v, __) => Text('${v.round()}$rest', style: style),
+    );
+  }
+}

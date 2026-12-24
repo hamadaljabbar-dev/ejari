@@ -210,6 +210,7 @@ class _ChatScreenState extends State<ChatScreen> {
   final _c = TextEditingController();
   Timer? _poll;
   bool _sending = false;
+  String? _reply; // quoted text of the message being answered
 
   bool get _support => widget.threadKey == 'support';
 
@@ -232,8 +233,12 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Future<void> _send([String? quick]) async {
-    final t = (quick ?? _c.text).trim();
+    var t = (quick ?? _c.text).trim();
     if (t.isEmpty || _sending) return;
+    if (_reply != null) {
+      final q = _reply!.split('\n').last;
+      t = '↩ «${q.length > 40 ? '${q.substring(0, 40)}…' : q}»\n$t';
+    }
     setState(() => _sending = true);
     try {
       if (_support) {
@@ -245,6 +250,7 @@ class _ChatScreenState extends State<ChatScreen> {
         await Social.instance.sendDm(parts[0], owner, parts[1], t);
       }
       _c.clear();
+      _reply = null;
     } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر الإرسال، تأكد من الإنترنت'.tr)));
     }
@@ -306,7 +312,18 @@ class _ChatScreenState extends State<ChatScreen> {
                 itemBuilder: (_, i) {
                   final m = msgs[i];
                   final mine = _support ? m.from == 'u' : m.from == me;
-                  return Align(
+                  return Dismissible(
+                    key: ValueKey('r${m.ts}${m.from}'),
+                    direction: DismissDirection.horizontal,
+                    dismissThresholds: const {DismissDirection.startToEnd: .25, DismissDirection.endToStart: .25},
+                    background: const Align(alignment: AlignmentDirectional.centerStart, child: Padding(padding: EdgeInsets.all(12), child: Icon(Icons.reply, color: kYellow))),
+                    secondaryBackground: const Align(alignment: AlignmentDirectional.centerEnd, child: Padding(padding: EdgeInsets.all(12), child: Icon(Icons.reply, color: kYellow))),
+                    confirmDismiss: (_) async {
+                      Fx.tap();
+                      setState(() => _reply = m.text);
+                      return false;
+                    },
+                    child: Align(
                     alignment: mine ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
                     child: Container(
                       constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * .78),
@@ -317,7 +334,16 @@ class _ChatScreenState extends State<ChatScreen> {
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        SelectableText(m.text, style: TextStyle(color: mine ? kBlack : null, fontSize: 15)),
+                        if (m.text.startsWith('↩ «') && m.text.contains('»\n')) ...[
+                          Container(
+                            margin: const EdgeInsets.only(bottom: 4),
+                            padding: const EdgeInsetsDirectional.fromSTEB(8, 3, 8, 3),
+                            decoration: BoxDecoration(color: Colors.black.withValues(alpha: .08), borderRadius: BorderRadius.circular(8), border: BorderDirectional(start: BorderSide(color: mine ? kBlack : kYellow, width: 3))),
+                            child: Text(m.text.substring(3, m.text.indexOf('»\n')), maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: mine ? Colors.black54 : Theme.of(context).hintColor)),
+                          ),
+                          SelectableText(m.text.substring(m.text.indexOf('»\n') + 2), style: TextStyle(color: mine ? kBlack : null, fontSize: 15)),
+                        ] else
+                          SelectableText(m.text, style: TextStyle(color: mine ? kBlack : null, fontSize: 15)),
                         Row(mainAxisSize: MainAxisSize.min, children: [
                           Text(ago(m.ts), style: TextStyle(fontSize: 10, color: mine ? Colors.black54 : Theme.of(context).hintColor)),
                           if (mine && !_support) ...[
@@ -330,11 +356,27 @@ class _ChatScreenState extends State<ChatScreen> {
                         ]),
                       ]),
                     ),
-                  );
+                  ));
                 },
               ),
             ),
-            if (quick.isNotEmpty)
+            if (_reply != null)
+              Container(
+                margin: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+                padding: const EdgeInsetsDirectional.fromSTEB(12, 6, 4, 6),
+                decoration: BoxDecoration(
+                  color: kYellow.withValues(alpha: .12),
+                  borderRadius: BorderRadius.circular(12),
+                  border: const BorderDirectional(start: BorderSide(color: kYellow, width: 4)),
+                ),
+                child: Row(children: [
+                  const Icon(Icons.reply, size: 18, color: Color(0xFF7A6200)),
+                  const SizedBox(width: 6),
+                  Expanded(child: Text(_reply!.split('\n').last, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                  IconButton(visualDensity: VisualDensity.compact, icon: const Icon(Icons.close, size: 18), onPressed: () => setState(() => _reply = null)),
+                ]),
+              ),
+            if (quick.isNotEmpty && _reply == null)
               SizedBox(
                 height: 52,
                 child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 8), children: [

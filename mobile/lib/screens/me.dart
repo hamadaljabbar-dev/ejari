@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/fx.dart';
 import '../core/i18n.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -181,7 +182,7 @@ class _AccountState extends State<_Account> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [const Spacer(), Icon(ic, color: Colors.white70, size: 26)]),
               const Spacer(),
-              Text(n, style: GoogleFonts.notoKufiArabic(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800, height: 1)),
+              CountUp(n, style: GoogleFonts.notoKufiArabic(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800, height: 1)),
               Text(t.tr, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
             ]),
           ),
