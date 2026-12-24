@@ -2,6 +2,8 @@ import 'dart:io';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../core/favs.dart';
+import '../core/fx.dart';
 import '../core/i18n.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -438,6 +440,8 @@ class _ReelsScreenState extends State<ReelsScreen> {
   late final List<Prop> _l = Listings.instance.all.where((p) => p.visible && p.video.isNotEmpty && p.status != 'u').toList();
   final Map<int, VideoPlayerController> _c = {};
   int _cur = 0;
+  int _heartN = 0;
+  Offset? _heartAt;
 
   @override
   void initState() {
@@ -483,16 +487,42 @@ class _ReelsScreenState extends State<ReelsScreen> {
                 itemCount: _l.length,
                 onPageChanged: (i) {
                   _cur = i;
+                  _heartN = 0;
                   _prep(i);
                 },
                 itemBuilder: (_, i) {
                   final p = _l[i], v = _c[i];
                   return GestureDetector(
                     onTap: () => v == null ? null : (v.value.isPlaying ? v.pause() : v.play()),
+                    onDoubleTapDown: (d) => _heartAt = d.localPosition,
+                    onDoubleTap: () {
+                      if (!Favs.instance.has(p.id)) Favs.instance.toggle(p.id);
+                      Fx.ok();
+                      setState(() => _heartN++);
+                    },
                     child: Stack(fit: StackFit.expand, children: [
                       v != null && v.value.isInitialized
                           ? Center(child: AspectRatio(aspectRatio: v.value.aspectRatio, child: VideoPlayer(v)))
                           : Stack(fit: StackFit.expand, children: [Img(p.thumb), const Center(child: CircularProgressIndicator())]),
+                      if (_heartN > 0 && i == _cur)
+                        Positioned(
+                          left: (_heartAt?.dx ?? MediaQuery.sizeOf(context).width / 2) - 60,
+                          top: (_heartAt?.dy ?? MediaQuery.sizeOf(context).height / 2) - 60,
+                          child: IgnorePointer(
+                            child: TweenAnimationBuilder<double>(
+                              key: ValueKey(_heartN),
+                              tween: Tween(begin: 0, end: 1),
+                              duration: const Duration(milliseconds: 800),
+                              builder: (_, t, __) => Opacity(
+                                opacity: t < .7 ? 1 : (1 - t) / .3,
+                                child: Transform.scale(
+                                  scale: t < .3 ? .4 + t * 3 : 1.3 - (t - .3) * .3,
+                                  child: const Icon(Icons.favorite, color: Colors.redAccent, size: 120, shadows: [Shadow(blurRadius: 20, color: Colors.black54)]),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
                       Positioned(
                         left: 0,
                         right: 0,

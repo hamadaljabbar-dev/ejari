@@ -37,6 +37,7 @@ Future<void> main() async {
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(statusBarColor: Colors.transparent));
   await Future.wait([Api.init(), Favs.instance.load(), loadThemeMode(), L.init()]);
   if (Api.signedIn) Social.instance.loadMe().then((_) => Favs.instance.mergeAccount()).catchError((_) {});
+  Social.instance.onIncoming = _banner;
   if (Api.signedIn) Social.instance.startLive().catchError((_) {});
   Api.onSignIn = () {
     Social.instance.loadMe().then((_) => Favs.instance.mergeAccount()).catchError((_) {});
@@ -308,4 +309,61 @@ Future<void> _push() async {
     if (init != null) open(init);
     FirebaseMessaging.onMessageOpenedApp.listen(open);
   } catch (_) {}
+}
+
+/// A small banner that drops from the top when a message arrives on another screen; a tap opens the chat.
+OverlayEntry? _bn;
+void _banner(String key, String from, String text) {
+  final o = navKey.currentState?.overlay;
+  if (o == null) return;
+  _bn?.remove();
+  final s = Social.instance, name = from == 'support' ? 'خدمة العملاء'.tr : s.nameOf(from);
+  late OverlayEntry e;
+  void close() {
+    if (_bn == e) _bn = null;
+    if (e.mounted) e.remove();
+  }
+
+  e = OverlayEntry(
+    builder: (c) => Positioned(
+      top: MediaQuery.paddingOf(c).top + 8,
+      left: 12,
+      right: 12,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: -1, end: 0),
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutBack,
+        builder: (_, t, child) => Transform.translate(offset: Offset(0, t * 90), child: child),
+        child: Material(
+          elevation: 8,
+          borderRadius: BorderRadius.circular(18),
+          color: Theme.of(c).brightness == Brightness.dark ? const Color(0xFF242424) : Colors.white,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: () {
+              close();
+              navKey.currentState?.push(MaterialPageRoute(builder: (_) => ChatScreen(threadKey: key)));
+            },
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(children: [
+                from == 'support' ? const CircleAvatar(backgroundColor: kYellow, child: Icon(Icons.support_agent, color: kBlack)) : Avatar(s.photoOf(from), r: 20),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                    Text(name, style: const TextStyle(fontWeight: FontWeight.w800)),
+                    Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ]),
+                ),
+                const Icon(Icons.chevron_left),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  _bn = e;
+  o.insert(e);
+  Future.delayed(const Duration(seconds: 4), close);
 }

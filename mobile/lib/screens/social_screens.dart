@@ -9,6 +9,7 @@ import 'package:image_picker/image_picker.dart';
 import '../core/api.dart';
 import '../core/models.dart';
 import '../core/social.dart';
+import '../core/fx.dart';
 import '../core/theme.dart';
 import 'detail.dart';
 import 'home.dart';
@@ -217,12 +218,14 @@ class _ChatScreenState extends State<ChatScreen> {
     super.initState();
     Social.instance.openThread = widget.threadKey;
     Social.instance.markRead(widget.threadKey);
+    Social.instance.openTyping(widget.threadKey);
     _poll = Timer.periodic(const Duration(seconds: 20), (_) => Social.instance.loadChats().then((_) => Social.instance.markRead(widget.threadKey)).catchError((_) {}));
   }
 
   @override
   void dispose() {
     if (Social.instance.openThread == widget.threadKey) Social.instance.openThread = null;
+    Social.instance.closeTyping();
     Social.instance.markRead(widget.threadKey);
     _poll?.cancel();
     super.dispose();
@@ -269,7 +272,21 @@ class _ChatScreenState extends State<ChatScreen> {
                 ? Text('خدمة العملاء'.tr)
                 : InkWell(
                     onTap: other.isEmpty ? null : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ProfileScreen(phone: other))),
-                    child: Row(children: [Avatar(s.photoOf(other), r: 17), const SizedBox(width: 8), Expanded(child: Text(s.nameOf(other), overflow: TextOverflow.ellipsis))]),
+                    child: Row(children: [
+                      Avatar(s.photoOf(other), r: 17),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                          Text(s.nameOf(other), overflow: TextOverflow.ellipsis),
+                          AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 200),
+                            child: s.typing(widget.threadKey)
+                                ? Text('يكتب الآن…'.tr, key: const ValueKey(1), style: const TextStyle(fontSize: 12, color: Color(0xFF22B07D), fontWeight: FontWeight.w700))
+                                : const SizedBox(key: ValueKey(0)),
+                          ),
+                        ]),
+                      ),
+                    ]),
                   ),
           ),
           body: Column(children: [
@@ -301,7 +318,16 @@ class _ChatScreenState extends State<ChatScreen> {
                       ),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         SelectableText(m.text, style: TextStyle(color: mine ? kBlack : null, fontSize: 15)),
-                        Text(ago(m.ts), style: TextStyle(fontSize: 10, color: mine ? Colors.black54 : Theme.of(context).hintColor)),
+                        Row(mainAxisSize: MainAxisSize.min, children: [
+                          Text(ago(m.ts), style: TextStyle(fontSize: 10, color: mine ? Colors.black54 : Theme.of(context).hintColor)),
+                          if (mine && !_support) ...[
+                            const SizedBox(width: 4),
+                            Builder(builder: (_) {
+                              final seen = s.readBy(widget.threadKey, other) >= m.ts;
+                              return Text(seen ? '✓✓' : '✓', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: seen ? const Color(0xFF2266D6) : Colors.black45));
+                            }),
+                          ],
+                        ]),
                       ]),
                     ),
                   );
@@ -336,6 +362,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       maxLines: 4,
                       textInputAction: TextInputAction.send,
                       onSubmitted: (_) => _send(),
+                      onChanged: (_) => Social.instance.sendTyping(widget.threadKey),
                       decoration: InputDecoration(
                         hintText: 'اكتب رسالة'.tr,
                         fillColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF262626) : Colors.white,
@@ -676,13 +703,35 @@ class _NotifsScreenState extends State<NotifsScreen> {
                             }
                           },
                         ));
-                        if (!head) return row;
+                        final swipe = Dismissible(
+                          key: ValueKey('${n['_id'] ?? n['ts']}'),
+                          background: Container(
+                            margin: const EdgeInsets.only(bottom: 10),
+                            decoration: BoxDecoration(color: const Color(0xFFE53935), borderRadius: BorderRadius.circular(16)),
+                            alignment: AlignmentDirectional.centerEnd,
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            child: const Icon(Icons.delete_outline, color: Colors.white),
+                          ),
+                          secondaryBackground: Container(
+                            margin: const EdgeInsets.only(bottom: 10),
+                            decoration: BoxDecoration(color: const Color(0xFFE53935), borderRadius: BorderRadius.circular(16)),
+                            alignment: AlignmentDirectional.centerStart,
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            child: const Icon(Icons.delete_outline, color: Colors.white),
+                          ),
+                          onDismissed: (_) {
+                            Fx.tap();
+                            Social.instance.deleteNotif(n);
+                          },
+                          child: row,
+                        );
+                        if (!head) return swipe;
                         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                           Padding(
                             padding: const EdgeInsets.fromLTRB(4, 10, 4, 8),
                             child: Text(day(n).tr, style: TextStyle(color: Theme.of(context).hintColor, fontWeight: FontWeight.w600)),
                           ),
-                          row,
+                          swipe,
                         ]);
                       },
                     ),

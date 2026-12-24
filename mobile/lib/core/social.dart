@@ -155,8 +155,8 @@ class Social extends ChangeNotifier {
 
   Future<void> loadNotifs() async {
     if (!Api.signedIn) return;
-    final rows = await sb.from('notifs').select('data').eq('data->>to', phone).order('created_at', ascending: false).limit(60);
-    notifs = [for (final r in rows) Map<String, dynamic>.from(r['data'] as Map)];
+    final rows = await sb.from('notifs').select('id,data').eq('data->>to', phone).order('created_at', ascending: false).limit(60);
+    notifs = [for (final r in rows) {...Map<String, dynamic>.from(r['data'] as Map), '_id': r['id']}];
     notifyListeners();
   }
 
@@ -172,6 +172,69 @@ class Social extends ChangeNotifier {
     } catch (_) {}
   }
 
+  // reads (the site's ✓✓): key -> reader -> ts
+  final Map<String, Map<String, int>> _rd = {};
+  final Map<String, int> _typing = {};
+  void Function(String key, String from, String text)? onIncoming;
+
+  int readBy(String key, String who) => _rd[key]?[who] ?? 0;
+  bool typing(String key) => (_typing[key] ?? 0) > DateTime.now().millisecondsSinceEpoch;
+
+  Future<void> loadReads() async {
+    try {
+      final r = await sb.from('reads').select('data');
+      for (final x in r) {
+        final d = x['data'];
+        if (d is Map) (_rd['${d['k']}'] ??= {})['${d['by']}'] = (num.tryParse('${d['ts']}') ?? 0).toInt();
+      }
+      final me = phone;
+      _rd.forEach((k, v) {
+        final t = v[me] ?? 0;
+        if (t > (_read[k] ?? 0)) _read[k] = t;
+      });
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  // «يكتب الآن…»: a broadcast channel per chat, joined while it is open (nothing is stored)
+  int _lastTyping = 0;
+  RealtimeChannel? _ty;
+  String? _tyKey;
+  static String _h(String k) {
+    var h = 0x811c9dc5;
+    for (final c in k.codeUnits) {
+      h = ((h ^ c) * 0x01000193) & 0xffffffff;
+    }
+    return h.toRadixString(36);
+  }
+
+  void openTyping(String key) {
+    if (!Api.signedIn || key == 'support' || _tyKey == key) return;
+    closeTyping();
+    _tyKey = key;
+    _ty = sb.channel('ty-${_h(key)}')
+      ..onBroadcast(event: 'typing', callback: (p) {
+        if ('${p['by'] ?? ''}' == phone || '${p['k']}' != key) return;
+        _typing[key] = DateTime.now().millisecondsSinceEpoch + 4000;
+        notifyListeners();
+        Future.delayed(const Duration(milliseconds: 4100), notifyListeners);
+      })
+      ..subscribe();
+  }
+
+  void closeTyping() {
+    if (_ty != null) sb.removeChannel(_ty!);
+    _ty = null;
+    _tyKey = null;
+  }
+
+  void sendTyping(String key) {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (now - _lastTyping < 2500 || _ty == null || _tyKey != key) return;
+    _lastTyping = now;
+    _ty!.sendBroadcastMessage(event: 'typing', payload: {'k': key, 'by': phone});
+  }
+
   int unreadIn(Thread t) {
     final r = _read[t.key] ?? 0, me = phone;
     return t.msgs.where((m) => m.ts > r && m.from != me && !(t.support && m.from == 'u')).length;
@@ -182,9 +245,19 @@ class Social extends ChangeNotifier {
   Future<void> markRead(String key) async {
     final t = threads.where((x) => x.key == key).firstOrNull;
     if (t == null || t.msgs.isEmpty) return;
+    final was = _read[key] ?? 0;
     _read[key] = t.last.ts;
     notifyListeners();
     (await SharedPreferences.getInstance()).setString('ejari_read', jsonEncode(_read));
+    // tell the other side, as the site does (reads table)
+    final me = phone, other = t.support ? '' : t.other(me);
+    final lastIn = t.msgs.where((m) => m.from != me).fold(0, (a, m) => m.ts > a ? m.ts : a);
+    if (t.support || other.isEmpty || lastIn == 0 || readBy(key, me) >= lastIn || (was >= t.last.ts && readBy(key, me) > 0)) return;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    (_rd[key] ??= {})[me] = now;
+    try {
+      await sb.from('reads').upsert({'id': '$key|$me', 'data': {'k': key, 'by': me, 'to': other, 'ts': now}});
+    } catch (_) {}
   }
 
   /// Starts once signed in: loads the chats and listens for new messages, so they arrive at once.
@@ -192,6 +265,7 @@ class Social extends ChangeNotifier {
     if (!Api.signedIn || _live != null) return;
     await _loadRead();
     final first = _read.isEmpty;
+    await loadReads();
     try {
       await loadChats();
     } catch (_) {}
@@ -219,18 +293,39 @@ class Social extends ChangeNotifier {
       _seen++;
       Fx.msg();
       final k = table == 'dms' ? '${m['k']}' : 'support';
-      if (openThread == k) markRead(k);
+      _typing.remove(k);
+      if (openThread == k) {
+        markRead(k);
+      } else {
+        onIncoming?.call(k, table == 'dms' ? '${m['f']}' : 'support', '${m['t'] ?? ''}');
+      }
     }
 
     _live = sb.channel('live-$phone')
       ..onPostgresChanges(event: PostgresChangeEvent.insert, schema: 'public', table: 'dms', callback: (x) => onRow('dms', x.newRecord))
       ..onPostgresChanges(event: PostgresChangeEvent.insert, schema: 'public', table: 'msgs', callback: (x) => onRow('msgs', x.newRecord))
+      ..onPostgresChanges(event: PostgresChangeEvent.all, schema: 'public', table: 'reads', callback: (x) {
+        final d = x.newRecord['data'];
+        if (d is Map) {
+          (_rd['${d['k']}'] ??= {})['${d['by']}'] = (num.tryParse('${d['ts']}') ?? 0).toInt();
+          notifyListeners();
+        }
+      })
+
       ..subscribe();
   }
 
   void stopLive() {
     if (_live != null) sb.removeChannel(_live!);
     _live = null;
+  }
+
+  Future<void> deleteNotif(Map<String, dynamic> n) async {
+    notifs.remove(n);
+    notifyListeners();
+    try {
+      await sb.from('notifs').delete().eq('id', '${n['_id']}');
+    } catch (_) {}
   }
 
   void clear() {
