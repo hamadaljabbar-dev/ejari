@@ -184,6 +184,7 @@ class _HomeScreenState extends State<HomeScreen> {
               Row(
                 children: [
                   Expanded(
+                    flex: 2,
                     child: OutlinedButton(
                       onPressed: () {
                         mn.clear();
@@ -198,7 +199,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    flex: 2,
+                    flex: 3,
                     child: FilledButton(onPressed: () => Navigator.pop(c, true), child: Text('عرض النتائج'.tr)),
                   ),
                 ],

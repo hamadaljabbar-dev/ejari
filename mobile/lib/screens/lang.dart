@@ -44,7 +44,7 @@ class _LangScreenState extends State<LangScreen> {
           child: Column(children: [
             Expanded(
               child: ListView(padding: const EdgeInsets.fromLTRB(20, 40, 20, 20), children: [
-                Center(child: Image.asset('assets/logo.png', width: 190, color: dark ? Colors.white : null, colorBlendMode: dark ? BlendMode.srcATop : null)),
+                Center(child: Image.asset(dark ? 'assets/logo_dark.png' : 'assets/logo.png', width: 190)),
                 const SizedBox(height: 14),
                 Text('عقارات · سيارات · خدمات · وظائف'.tr, textAlign: TextAlign.center, style: GoogleFonts.notoKufiArabic(fontSize: 16, fontWeight: FontWeight.w700, color: hint)),
                 const SizedBox(height: 44),
