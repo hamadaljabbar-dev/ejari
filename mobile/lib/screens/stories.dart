@@ -435,6 +435,7 @@ class ReelsScreen extends StatefulWidget {
 }
 
 class _ReelsScreenState extends State<ReelsScreen> {
+  final _pg = PageController();
   late final List<Prop> _l = Listings.instance.all.where((p) => p.visible && p.video.isNotEmpty && p.status != 'u').toList();
   final Map<int, VideoPlayerController> _c = {};
   int _cur = 0;
@@ -478,6 +479,7 @@ class _ReelsScreenState extends State<ReelsScreen> {
         body: _l.isEmpty
             ? Center(child: Text('ماكو فيديوهات حالياً'.tr, style: TextStyle(color: Colors.white)))
             : PageView.builder(
+                controller: _pg,
                 scrollDirection: Axis.vertical,
                 itemCount: _l.length,
                 onPageChanged: (i) {
@@ -497,30 +499,78 @@ class _ReelsScreenState extends State<ReelsScreen> {
                         right: 0,
                         bottom: 0,
                         child: Container(
-                          padding: const EdgeInsets.fromLTRB(16, 40, 16, 28),
+                          padding: const EdgeInsets.fromLTRB(16, 60, 16, 28),
                           decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, Colors.black87])),
-                          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                            Expanded(
-                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                                Text(money(p.price) + (p.isRent ? ' / شهرياً' : ''), style: const TextStyle(color: kYellow, fontSize: 20, fontWeight: FontWeight.w800)),
-                                Text(p.title, style: const TextStyle(color: Colors.white, fontSize: 16)),
-                                Text('${p.typeLabel} · ${p.city}', style: const TextStyle(color: Colors.white70)),
-                              ]),
-                            ),
-                            Column(mainAxisSize: MainAxisSize.min, children: [
-                              FavButton(p.id),
-                              const SizedBox(height: 8),
-                              IconButton.filled(
-                                style: IconButton.styleFrom(backgroundColor: kYellow, foregroundColor: kBlack),
-                                icon: const Icon(Icons.info_outline),
-                                onPressed: () {
-                                  v?.pause();
-                                  Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailScreen(p)));
-                                },
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                            if (p.city.isNotEmpty)
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                                decoration: BoxDecoration(color: kBlack, borderRadius: BorderRadius.circular(999), border: Border.all(color: kYellow, width: 2)),
+                                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                  const Icon(Icons.location_on_outlined, color: kYellow, size: 18),
+                                  const SizedBox(width: 4),
+                                  Text(p.city, style: const TextStyle(color: kYellow, fontWeight: FontWeight.w800, fontSize: 16)),
+                                ]),
                               ),
+                            const SizedBox(height: 8),
+                            Text(p.title, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
+                            const SizedBox(height: 8),
+                            Row(children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(16)),
+                                child: Text(money(p.price) + (p.isRent ? ' / ${'شهرياً'.tr}' : ''),
+                                    style: const TextStyle(color: kBlack, fontSize: 18, fontWeight: FontWeight.w800)),
+                              ),
+                              const SizedBox(width: 8),
+                              if (p.size.isNotEmpty)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                  decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(16)),
+                                  child: Text('📐 ${p.size} م²', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16)),
+                                ),
                             ]),
                           ]),
                         ),
+                      ),
+                      PositionedDirectional(
+                        end: 14,
+                        bottom: 200,
+                        child: Column(children: [
+                          FavButton(p.id),
+                          const SizedBox(height: 14),
+                          IconButton(
+                            icon: const Icon(Icons.home_outlined, color: Colors.white, size: 30),
+                            onPressed: () {
+                              v?.pause();
+                              Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailScreen(p)));
+                            },
+                          ),
+                          const SizedBox(height: 8),
+                          IconButton(
+                            icon: const Icon(Icons.person_outline, color: Colors.white, size: 30),
+                            onPressed: () {
+                              v?.pause();
+                              Navigator.of(context).push(MaterialPageRoute(builder: (_) => ProfileScreen(phone: p.owner)));
+                            },
+                          ),
+                        ]),
+                      ),
+                      PositionedDirectional(
+                        start: 14,
+                        top: MediaQuery.of(context).size.height * .42,
+                        child: Column(children: [
+                          for (final up in [true, false])
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: IconButton.filled(
+                                style: IconButton.styleFrom(backgroundColor: kYellow, foregroundColor: kBlack, minimumSize: const Size(56, 56)),
+                                icon: Icon(up ? Icons.arrow_drop_up : Icons.arrow_drop_down, size: 32),
+                                onPressed: () => _pg.animateToPage((i + (up ? -1 : 1)).clamp(0, _l.length - 1),
+                                    duration: const Duration(milliseconds: 300), curve: Curves.easeOut),
+                              ),
+                            ),
+                        ]),
                       ),
                     ]),
                   );

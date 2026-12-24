@@ -12,6 +12,7 @@ import '../core/theme.dart';
 import 'detail.dart';
 import 'home.dart';
 import 'widgets.dart';
+import 'more_sections.dart' show openUrl, waLink;
 
 Prop? propById(String id) {
   for (final p in Listings.instance.all) {
@@ -268,11 +269,21 @@ class _ChatScreenState extends State<ChatScreen> {
                 },
               ),
             ),
-            if (th.msgs.isEmpty)
+            if (quick.isNotEmpty)
               SizedBox(
-                height: 44,
+                height: 52,
                 child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 8), children: [
-                  for (final q in quick) Padding(padding: const EdgeInsets.all(4), child: ActionChip(label: Text(q), onPressed: () => _send(q))),
+                  for (final q in quick)
+                    Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: ActionChip(
+                        backgroundColor: kYellow.withValues(alpha: .15),
+                        side: BorderSide(color: kYellow.withValues(alpha: .6)),
+                        shape: const StadiumBorder(),
+                        label: Text(q, style: const TextStyle(fontWeight: FontWeight.w600)),
+                        onPressed: () => _send(q),
+                      ),
+                    ),
                 ]),
               ),
             SafeArea(
@@ -289,15 +300,47 @@ class _ChatScreenState extends State<ChatScreen> {
                       decoration: InputDecoration(hintText: 'اكتب رسالة'.tr, isDense: true),
                     ),
                   ),
-                  const SizedBox(width: 6),
-                  IconButton.filled(
-                    style: IconButton.styleFrom(backgroundColor: kYellow, foregroundColor: kBlack),
-                    onPressed: _sending ? null : _send,
-                    icon: const Icon(Icons.send),
+                  const SizedBox(width: 8),
+                  SizedBox(
+                    height: 50,
+                    child: FilledButton(onPressed: _sending ? null : _send, child: Text('إرسال'.tr, style: const TextStyle(fontWeight: FontWeight.w800))),
                   ),
                 ]),
               ),
             ),
+            if (!_support)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 0, 8, 10),
+                child: Row(children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 52,
+                      child: FilledButton.tonalIcon(
+                        onPressed: () {
+                          final mine = Listings.instance.all.where((p) => p.owner == me).toList();
+                          if (mine.isEmpty) return;
+                          _send('${mine.first.title} https://ejari.site/?p=${mine.first.id}');
+                        },
+                        icon: const Icon(Icons.home_outlined),
+                        label: Text('شارك إعلانك'.tr),
+                      ),
+                    ),
+                  ),
+                  if (prop != null && prop.phone.isNotEmpty && prop.owner != me) ...[
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: SizedBox(
+                        height: 52,
+                        child: FilledButton.icon(
+                          onPressed: () => openUrl(waLink(prop.phone, 'هلا، أسأل عن إعلانك ${prop.title} بتطبيق أجرلي')),
+                          icon: const Icon(Icons.chat),
+                          label: Text('فتح واتساب'.tr),
+                        ),
+                      ),
+                    ),
+                  ],
+                ]),
+              ),
           ]),
         );
       },
@@ -451,6 +494,7 @@ class NotifsScreen extends StatefulWidget {
 }
 
 class _NotifsScreenState extends State<NotifsScreen> {
+  String _f = '';
   @override
   void initState() {
     super.initState();
@@ -470,22 +514,53 @@ class _NotifsScreenState extends State<NotifsScreen> {
           listenable: Social.instance,
           builder: (context, _) {
             final s = Social.instance;
-            final l = s.notifs.where((n) => kNotifText.containsKey(n['k']) || '${n['t'] ?? ''}'.isNotEmpty).toList();
+            final all = s.notifs.where((n) => kNotifText.containsKey(n['k']) || '${n['t'] ?? ''}'.isNotEmpty).toList();
+            final l = _f.isEmpty ? all : all.where((n) => n['k'] == _f).toList();
+            final now = DateTime.now(), today = DateTime(now.year, now.month, now.day).millisecondsSinceEpoch;
+            String day(Map n) {
+              final t = _t(n['ts']);
+              return t >= today ? 'اليوم' : (t >= today - 86400000 ? 'أمس' : 'أقدم');
+            }
+            const kinds = {'m': (Icons.chat_bubble_outline, Color(0xFF14A3A3)), 'v': (Icons.visibility_outlined, Color(0xFF2E7CF6)), 'f': (Icons.favorite_border, Color(0xFFE0457B))};
+            Widget chip(String k, Widget label) => Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 8),
+                  child: ChoiceChip(showCheckmark: false, label: label, selected: _f == k, onSelected: (_) => setState(() => _f = k)),
+                );
             return RefreshIndicator(
               onRefresh: _load,
               child: l.isEmpty
                   ? ListView(children: [SizedBox(height: 160), Center(child: Text('ماكو إشعارات'.tr))])
-                  : ListView.separated(
+                  : ListView.builder(
                       padding: const EdgeInsets.all(16),
-                      itemCount: l.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 0),
-                      itemBuilder: (_, i) {
+                      itemCount: l.length + 1,
+                      itemBuilder: (_, j) {
+                        if (j == 0) {
+                          return SizedBox(
+                            height: 52,
+                            child: ListView(scrollDirection: Axis.horizontal, children: [
+                              chip('', Text('${'الكل'.tr} ${all.length}')),
+                              for (final e in kinds.entries)
+                                chip(e.key, Row(mainAxisSize: MainAxisSize.min, children: [
+                                  Icon(e.value.$1, size: 18),
+                                  const SizedBox(width: 4),
+                                  Text('${all.where((n) => n['k'] == e.key).length}'),
+                                ])),
+                            ]),
+                          );
+                        }
+                        final i = j - 1;
                         final n = l[i], from = '${n['from'] ?? ''}', k = '${n['k']}';
+                        final head = i == 0 || day(l[i - 1]) != day(n);
                         final p = propById('${n['pid'] ?? ''}');
                         final who = from == 'support' || from.isEmpty ? 'أجرلي'.tr : s.nameOf(from);
                         final txt = kNotifText[k]?.tr ?? '${n['t']}';
-                        return _Row(ListTile(
-                          leading: from == 'support' || from.isEmpty ? const CircleAvatar(backgroundColor: kYellow, child: Icon(Icons.notifications, color: kBlack)) : Avatar(s.photoOf(from)),
+                        final kd = kinds[k];
+                        final row = _Row(ListTile(
+                          leading: kd != null
+                              ? CircleAvatar(radius: 24, backgroundColor: kd.$2, child: Icon(kd.$1, color: Colors.white))
+                              : from == 'support' || from.isEmpty
+                                  ? const CircleAvatar(radius: 24, backgroundColor: kYellow, child: Icon(Icons.notifications, color: kBlack))
+                                  : Avatar(s.photoOf(from), r: 24),
                           title: Text('$who $txt'),
                           subtitle: Text([if (p != null) p.title, ago(_t(n['ts']))].join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis),
                           onTap: () {
@@ -502,6 +577,14 @@ class _NotifsScreenState extends State<NotifsScreen> {
                             }
                           },
                         ));
+                        if (!head) return row;
+                        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(4, 10, 4, 8),
+                            child: Text(day(n).tr, style: TextStyle(color: Theme.of(context).hintColor, fontWeight: FontWeight.w600)),
+                          ),
+                          row,
+                        ]);
                       },
                     ),
             );
