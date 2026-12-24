@@ -542,6 +542,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SliverToBoxAdapter(
                   child: Padding(padding: EdgeInsets.only(top: 12), child: StoryRow()),
                 ),
+                SliverToBoxAdapter(child: _renew()),
                 if (!widget.favsOnly)
                   SliverToBoxAdapter(
                     child: Padding(
@@ -811,6 +812,61 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   String _wa(String p) => p.replaceAll(RegExp(r'\D'), '').replaceFirst(RegExp('^0'), '964');
+
+  static List<Map<String, dynamic>>? _exp;
+
+  Future<void> _loadExp() async {
+    _exp = [];
+    try {
+      final ph = Api.myPhone, d = DateTime.now().millisecondsSinceEpoch;
+      final r = await Future.wait([sb.rpc('market_by', params: {'p_u': ph}), sb.rpc('cars_by', params: {'p_u': ph})]);
+      final l = <Map<String, dynamic>>[];
+      for (var k = 0; k < 2; k++) {
+        for (final x in (r[k] as List? ?? const [])) {
+          final m = Map<String, dynamic>.from(x as Map), ex = (m['ex'] as num?)?.toInt() ?? 0;
+          if (m['st'] == 'a' && ex > d && ex - d < 172800000) l.add(m);
+        }
+      }
+      if (mounted) setState(() => _exp = l);
+    } catch (_) {}
+  }
+
+  Widget _renew() {
+    if (widget.favsOnly || !Api.signedIn) return const SizedBox.shrink();
+    if (_exp == null) {
+      _loadExp();
+      return const SizedBox.shrink();
+    }
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final d = DateTime.now().millisecondsSinceEpoch;
+    return Column(children: [
+      for (final x in _exp!)
+        Container(
+          margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: dark ? const Color(0xFF1C1C1C) : Colors.white,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: dark ? const Color(0xFF2C2C2C) : const Color(0xFFE4E2DA)),
+          ),
+          child: Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${x['t'] ?? [x['mk'], x['md'], x['yr']].where((e) => e != null).join(' ')}',
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.notoKufiArabic(fontSize: 18, fontWeight: FontWeight.w800)),
+                Text('${'ينتهي إعلانك بعد'.tr} ${(((x['ex'] as num) - d) / 86400000).ceil().clamp(1, 99)} ${'يوم'.tr}',
+                    style: TextStyle(color: Theme.of(context).hintColor, fontSize: 15)),
+              ]),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(minimumSize: const Size(110, 52), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+              onPressed: () => _push(WebPage(path: '', title: 'جدّد'.tr)),
+              child: Text('جدّد'.tr, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+            ),
+          ]),
+        ),
+    ]);
+  }
 
   Widget _projects() {
     if (_proj == null) {
