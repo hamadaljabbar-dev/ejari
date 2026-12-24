@@ -4,6 +4,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
+import 'core/applock.dart';
 import 'core/i18n.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -59,7 +60,7 @@ class AjarliApp extends StatelessWidget {
         locale: Locale(L.lang.value == 'ku' ? 'ar' : L.lang.value),
         supportedLocales: const [Locale('ar'), Locale('tr'), Locale('en')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        home: L.chosen ? const Root() : const LangScreen(),
+        home: L.chosen ? const LockGate(child: Root()) : const LangScreen(),
       ));
 }
 

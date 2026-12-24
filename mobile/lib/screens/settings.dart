@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../core/api.dart';
 import '../core/social.dart';
 import '../core/theme.dart';
+import '../core/applock.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'social_screens.dart';
 import 'widgets.dart';
@@ -85,7 +86,7 @@ class _SettingsBody extends StatefulWidget {
 }
 
 class _SettingsBodyState extends State<_SettingsBody> {
-  bool _snd = true, _hl = false;
+  bool _snd = true, _hl = false, _bio = false;
 
   @override
   void initState() {
@@ -93,6 +94,7 @@ class _SettingsBodyState extends State<_SettingsBody> {
     SharedPreferences.getInstance().then((p) => setState(() {
           _snd = p.getBool('snd') ?? true;
           _hl = p.getString('ejari_hl') == '1';
+          _bio = p.getBool('bio') ?? false;
         }));
   }
 
@@ -184,6 +186,21 @@ class _SettingsBodyState extends State<_SettingsBody> {
               (await SharedPreferences.getInstance()).setString('ejari_hl', v ? '1' : '0');
               sb.rpc('touch_seen', params: {'p_hide': v}).catchError((_) => null);
             })),
+          _row(Icons.sports_esports_outlined, const Color(0xFFF2662B), 'استراحة (ألعاب)',
+              () => _push(WebPage(path: '', title: 'استراحة (ألعاب)'.tr, js: 'try{openGame()}catch(_){}'))),
+          _row(Icons.fingerprint, const Color(0xFF2266D6), 'الدخول السهل', () {}, end: Switch(value: _bio, onChanged: (v) async {
+            final m = ScaffoldMessenger.of(context);
+            if (v) {
+              if (!await AppLock.can()) {
+                m.showSnackBar(SnackBar(content: Text('جهازك ما يدعم البصمة أو قفل الشاشة غير مفعّل'.tr)));
+                return;
+              }
+              if (!await AppLock.check()) return;
+            }
+            await AppLock.set(v);
+            setState(() => _bio = v);
+            m.showSnackBar(SnackBar(content: Text((v ? 'تفعّل الدخول السهل' : 'تم إيقاف الدخول السهل').tr)));
+          })),
         ]),
         if (on)
           _group('الحساب', [

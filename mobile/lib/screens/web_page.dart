@@ -11,7 +11,8 @@ const kHost = 'ejari.site';
 class WebPage extends StatefulWidget {
   final String path; // e.g. '?a=add'
   final String title;
-  const WebPage({super.key, required this.path, required this.title});
+  final String js; // run once the page has loaded
+  const WebPage({super.key, required this.path, required this.title, this.js = ''});
   @override
   State<WebPage> createState() => _WebPageState();
 }
@@ -38,6 +39,7 @@ class _WebPageState extends State<WebPage> {
         onPageFinished: (_) {
           // This build is not the Play one: drop the site's store mode so payments show.
           _c.runJavaScript("try{if(localStorage.getItem('ejari_src')==='play'){localStorage.removeItem('ejari_src');location.reload()}}catch(_){}");
+          if (widget.js.isNotEmpty) Future.delayed(const Duration(milliseconds: 900), () => _c.runJavaScript(widget.js));
           if (mounted) setState(() => _loading = false);
         },
       ))
