@@ -1,6 +1,9 @@
 import 'dart:convert';
+import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'models.dart';
@@ -54,8 +57,51 @@ class Api {
       }
       if (rows.length < 1000) break;
     }
-    return out.where((p) => p.visible).toList()..sort((a, b) => b.sortKey.compareTo(a.sortKey));
+    out.sort((a, b) => b.sortKey.compareTo(a.sortKey));
+    return out;
   }
+
+  /// The account's phone: the server signs users in as <phone>@<domain>.
+  static String get myPhone => phoneOf(sb.auth.currentUser?.email);
+  static String phoneOf(String? email) => (email ?? '').split('@').first;
+
+  static String get myId => sb.auth.currentUser?.id ?? '';
+
+  /// Uploads a photo or video and returns its public URL. Tries the site's R2 endpoint first,
+  /// then Supabase storage, like stUp() on the web.
+  static Future<String> upload(Uint8List bytes, String ext, String type) async {
+    final path = '$myId/${DateTime.now().millisecondsSinceEpoch}-${Random().nextInt(1 << 30).toRadixString(36)}.$ext';
+    final tok = sb.auth.currentSession?.accessToken ?? '';
+    try {
+      final r = await http.post(Uri.parse('https://ejari.site/api/up?b=media&p=${Uri.encodeComponent(path)}'),
+          headers: {'Authorization': 'Bearer $tok', 'Content-Type': type}, body: bytes);
+      if (r.statusCode >= 200 && r.statusCode < 300) return 'https://media.ejari.site/$path';
+    } catch (_) {}
+    await sb.storage.from('media').uploadBinary(path, bytes,
+        fileOptions: FileOptions(contentType: type, cacheControl: '31536000'));
+    return sb.storage.from('media').getPublicUrl(path);
+  }
+
+  /// New listing: waits for review (ok 0, pd 1), like pub0() on the web for a free post.
+  static Future<void> addProp(Map<String, dynamic> d) async {
+    final id = DateTime.now().millisecondsSinceEpoch;
+    final data = {...d, 'id': id, 'st': 'a', 'owner': myPhone, 'ok': 0, 'pd': 1};
+    await sb.from('props').insert({'id': '$id', 'data': data});
+  }
+
+  static Future<void> updateProp(Prop p, Map<String, dynamic> patch) async {
+    final data = {...p.raw, ...patch};
+    if (_isOn(p.raw['rj'])) {
+      data['rj'] = 0;
+      data['pd'] = 1;
+      data['rr'] = '';
+    }
+    await sb.from('props').update({'data': data}).eq('id', p.id);
+  }
+
+  static Future<void> deleteProp(Prop p) => sb.from('props').delete().eq('id', p.id);
+
+  static bool _isOn(Object? v) => v == 1 || v == '1' || v == true;
 
   static Future<void> savePushToken(String token) async {
     if (!signedIn) return;

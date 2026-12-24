@@ -48,6 +48,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   List<Prop> _filtered(List<Prop> all) => all.where((p) {
+        if (!p.visible) return false;
         if (widget.favsOnly && !Favs.instance.has(p.id)) return false;
         if (_purpose.isNotEmpty && p.purpose != _purpose) return false;
         if (_type.isNotEmpty && p.type != _type) return false;

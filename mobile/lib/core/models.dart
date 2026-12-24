@@ -13,6 +13,7 @@ const _legacy = {
 const kPublisher = {'o': 'مالك', 'f': 'مكتب عقاري', 'b': 'دلال'};
 const kDeed = {'m': 'الطابو الصرف', 'j': 'الطابو المشترك', 'z': 'عقد زراعي', 't': 'قيد مؤقت', 's': 'مساطحة / حق تصرف'};
 const kFloor = {'g': 'أرضي', '2': 'الطابق الثاني', '3': 'الطابق الثالث', '4': 'رابع فأكثر'};
+const kStatus = {'a': 'متاح', 'r': 'مؤجر', 's': 'مباع', 'u': 'غير متاح'};
 const kUtil = {'o': 'على المؤجر', 't': 'على المستأجر'};
 
 String _s(Object? v) => v == null ? '' : v.toString();
@@ -47,7 +48,34 @@ class Prop {
   bool get pinned => _s(raw['pin']).isNotEmpty && _s(raw['pin']) != '0';
   double? get lat => double.tryParse(_s(raw['lat']));
   double? get lng => double.tryParse(_s(raw['lng']));
-  bool get visible => _s(raw['ok']) == '1' || raw['ok'] == true;
+  bool _on(String k) => _s(raw[k]) == '1' || raw[k] == true;
+  bool get approved => _on('ok');
+  bool get pending => _on('pd');
+  bool get rejected => _on('rj');
+  String get rejectReason => _s(raw['rr']);
+  String get owner => _s(raw['owner']);
+  String get status => _s(raw['st']).isEmpty ? 'a' : _s(raw['st']);
+  String get statusLabel => kStatus[status] ?? '';
+
+  /// Posted or last renewed time; listings show for 10 days after it (fresh() on the web).
+  int get postedAt {
+    final rn = int.tryParse(_s(raw['rn'])) ?? 0;
+    if (rn > 0) return rn;
+    final ts = int.tryParse(_s(raw['ts'])) ?? 0;
+    if (ts > 0) return ts;
+    final i = int.tryParse(id) ?? 0;
+    return i > 1e12 ? i : 0;
+  }
+
+  int daysLeft([DateTime? now]) {
+    final t = postedAt;
+    if (t == 0) return 10;
+    final ms = 10 * 864e5 - ((now ?? DateTime.now()).millisecondsSinceEpoch - t);
+    return ms <= 0 ? 0 : (ms / 864e5).ceil();
+  }
+
+  bool fresh([DateTime? now]) => postedAt == 0 || daysLeft(now) > 0;
+  bool get visible => approved && fresh();
   num get sortKey => (pinned ? 1e15 : 0) + (num.tryParse(id) ?? 0);
 
   /// photos may be a JSON list or a stringified list: pick every URL either way.

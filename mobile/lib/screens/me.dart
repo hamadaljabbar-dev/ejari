@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/api.dart';
+import 'mine.dart';
 import 'web_page.dart';
 
 class MeScreen extends StatelessWidget {
@@ -76,13 +77,13 @@ class _Account extends StatelessWidget {
   const _Account();
   @override
   Widget build(BuildContext context) {
-    final phone = sb.auth.currentUser?.userMetadata?['phone']?.toString() ?? '';
+    final phone = Api.myPhone;
     void web(String path, String title) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => WebPage(path: path, title: title)));
     return Scaffold(
       appBar: AppBar(title: const Text('حسابي')),
       body: ListView(children: [
         if (phone.isNotEmpty) ListTile(leading: const Icon(Icons.person), title: Text(phone, textDirection: TextDirection.ltr)),
-        ListTile(leading: const Icon(Icons.list_alt), title: const Text('إعلاناتي'), onTap: () => web('?a=mine', 'إعلاناتي')),
+        ListTile(leading: const Icon(Icons.list_alt), title: const Text('إعلاناتي'), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MineScreen()))),
         ListTile(leading: const Icon(Icons.chat_bubble_outline), title: const Text('الرسائل'), onTap: () => web('?a=inbox', 'الرسائل')),
         ListTile(leading: const Icon(Icons.settings_outlined), title: const Text('الإعدادات'), onTap: () => web('?a=me', 'الإعدادات')),
         const Divider(),

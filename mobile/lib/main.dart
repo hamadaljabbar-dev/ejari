@@ -12,6 +12,7 @@ import 'core/theme.dart';
 import 'screens/detail.dart';
 import 'screens/home.dart';
 import 'screens/me.dart';
+import 'screens/post.dart';
 import 'screens/web_page.dart';
 
 final navKey = GlobalKey<NavigatorState>();
@@ -61,7 +62,14 @@ class _RootState extends State<Root> {
           foregroundColor: kBlack,
           icon: const Icon(Icons.add),
           label: const Text('أضف إعلان', style: TextStyle(fontWeight: FontWeight.w700)),
-          onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WebPage(path: '?a=add', title: 'أضف إعلان'))),
+          onPressed: () {
+            if (!Api.signedIn) {
+              setState(() => _tab = 2);
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('سجّل دخولك حتى تنشر إعلان')));
+              return;
+            }
+            Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PostScreen()));
+          },
         ),
         bottomNavigationBar: NavigationBar(
           selectedIndex: _tab,

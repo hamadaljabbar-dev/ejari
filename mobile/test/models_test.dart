@@ -1,3 +1,4 @@
+import 'package:app/core/api.dart';
 import 'package:app/core/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -22,5 +23,16 @@ void main() {
   test('only approved listings are visible', () {
     expect(Prop({'ok': '1'}).visible, true);
     expect(Prop({'ok': '0'}).visible, false);
+  });
+  test('listings expire 10 days after posting or renewal', () {
+    final now = DateTime.fromMillisecondsSinceEpoch(1800000000000);
+    final day = 86400000;
+    expect(Prop({'id': '${1800000000000 - 3 * day}'}).daysLeft(now), 7);
+    expect(Prop({'id': '${1800000000000 - 11 * day}'}).fresh(now), false);
+    expect(Prop({'id': '${1800000000000 - 11 * day}', 'rn': 1800000000000 - day}).fresh(now), true);
+  });
+  test('phone comes from the sign-in email', () {
+    expect(Api.phoneOf('07701234567@ejari.site'), '07701234567');
+    expect(Api.phoneOf(null), '');
   });
 }
