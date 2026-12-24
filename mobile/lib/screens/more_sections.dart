@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
@@ -8,6 +10,7 @@ import '../core/api.dart';
 import '../core/models.dart';
 import '../core/places.dart';
 import '../core/theme.dart';
+import 'map_pick.dart';
 import 'sections.dart';
 import 'widgets.dart';
 
@@ -99,6 +102,7 @@ class _CarPostScreenState extends State<CarPostScreen> {
   String _fu = 'b', _gb = 'a', _cd = 'f', _cu = 'i', _pl = 'p', _og = '', _g = 'كركوك', _ar = '';
   bool _neg = false, _busy = false;
   final List<XFile> _ph = [];
+  XFile? _vd;
 
   Future<void> _send() async {
     final yr = int.tryParse(_yr.text.trim()) ?? 0, price = int.tryParse(_p.text.trim());
@@ -109,10 +113,11 @@ class _CarPostScreenState extends State<CarPostScreen> {
     setState(() => _busy = true);
     try {
       final urls = [for (final f in _ph) await Api.upload(await f.readAsBytes(), 'jpg', 'image/jpeg')];
+      final vd = _vd == null ? '' : await Api.upload(await _vd!.readAsBytes(), 'mp4', 'video/mp4');
       final r = await sb.rpc('cars_add', params: {
         'p': {
           'mk': _mk.text.trim(), 'md': _md.text.trim(), 'yr': yr, 'km': int.tryParse(_km.text.trim()) ?? 0, 'fu': _fu, 'gb': _gb, 'cl': _cl.text.trim(),
-          'cd': _cd, 'g': _g, 'ar': _g == 'كركوك' ? _ar : '', 'p': price, 'cu': _cu, 'neg': _neg ? 1 : 0, 'd': _d.text.trim(), 'ph': urls, 'vd': '',
+          'cd': _cd, 'g': _g, 'ar': _g == 'كركوك' ? _ar : '', 'p': price, 'cu': _cu, 'neg': _neg ? 1 : 0, 'd': _d.text.trim(), 'ph': urls, 'vd': vd,
           'pl': _pl, 'pn': '', 'og': _og, 'sn': '',
         }
       });
@@ -138,6 +143,20 @@ class _CarPostScreenState extends State<CarPostScreen> {
           absorbing: _busy,
           child: ListView(padding: const EdgeInsets.all(16), children: [
             PhotoStrip(_ph, max: 10, onChanged: () => setState(() {})),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: () async {
+                final v = await ImagePicker().pickVideo(source: ImageSource.gallery, maxDuration: const Duration(seconds: 90));
+                if (v == null) return;
+                if (await v.length() > 60 * 1024 * 1024) {
+                  if (context.mounted) snack(context, 'حجم الفيديو كبير (الحد 60 ميغا)');
+                  return;
+                }
+                setState(() => _vd = v);
+              },
+              icon: const Icon(Icons.videocam_outlined),
+              label: Text(_vd == null ? 'أضف فيديو (اختياري)' : 'تم اختيار الفيديو ✓'),
+            ),
             const SizedBox(height: 12),
             Row(children: [
               Expanded(child: TextField(controller: _mk, decoration: const InputDecoration(labelText: 'الشركة', hintText: 'تويوتا'))),
@@ -308,14 +327,14 @@ class _JobPostScreenState extends State<JobPostScreen> {
             const SizedBox(height: 8),
             OutlinedButton.icon(
               onPressed: () async {
-                final p = await myPosition(context);
+                final p = await pickPoint(context);
                 if (p != null) setState(() {
                   _la = p.$1;
                   _lo = p.$2;
                 });
               },
               icon: const Icon(Icons.my_location),
-              label: Text(_la == null ? 'استخدم موقعي الحالي (اختياري)' : 'تم تحديد الموقع ✓'),
+              label: Text(_la == null ? 'حدد الموقع على الخريطة (اختياري)' : 'تم تحديد الموقع ✓'),
             ),
             const SizedBox(height: 10),
             TextField(controller: _d, maxLines: 5, maxLength: 2000, decoration: const InputDecoration(hintText: 'تفاصيل الوظيفة والمتطلبات')),
@@ -441,6 +460,13 @@ class _LinesScreenState extends State<LinesScreen> {
                           icon: const Icon(Icons.phone_outlined),
                           label: Text('${p['sh']}' == '1' ? 'اعرض الرقم' : 'اطلب الرقم'),
                         ),
+                      IconButton(
+                        tooltip: 'راسل',
+                        onPressed: () {
+                          if (!needLogin(context)) Navigator.of(context).push(MaterialPageRoute(builder: (_) => lnChat('${p['id']}', '${p['fa']} ← ${p['to']}')));
+                        },
+                        icon: const Icon(Icons.chat_bubble_outline),
+                      ),
                       const Spacer(),
                       if ((p['la'] as num? ?? 0) != 0)
                         IconButton(onPressed: () => openUrl('https://www.google.com/maps/search/?api=1&query=${p['la']},${p['lo']}'), icon: const Icon(Icons.map_outlined)),
@@ -564,14 +590,14 @@ class _LinePostScreenState extends State<LinePostScreen> {
             ),
             OutlinedButton.icon(
               onPressed: () async {
-                final p = await myPosition(context);
+                final p = await pickPoint(context);
                 if (p != null) setState(() {
                   _la = p.$1;
                   _lo = p.$2;
                 });
               },
               icon: const Icon(Icons.my_location),
-              label: Text(_la == null ? 'حدد نقطة الالتقاء (موقعي الحالي)' : 'تم تحديد نقطة الالتقاء ✓'),
+              label: Text(_la == null ? 'حدد نقطة الالتقاء على الخريطة' : 'تم تحديد نقطة الالتقاء ✓'),
             ),
           ]),
         ),
@@ -824,14 +850,14 @@ class _ProviderScreenState extends State<ProviderScreen> {
             const SizedBox(height: 8),
             OutlinedButton.icon(
               onPressed: () async {
-                final p = await myPosition(context);
+                final p = await pickPoint(context);
                 if (p != null) setState(() {
                   _la = p.$1;
                   _lo = p.$2;
                 });
               },
               icon: const Icon(Icons.my_location),
-              label: Text(_la == null ? 'حدد موقعي الحالي' : 'تم تحديد موقعك ✓'),
+              label: Text(_la == null ? 'حدد موقعي على الخريطة' : 'تم تحديد موقعك ✓'),
             ),
           ],
           const SizedBox(height: 10),
@@ -978,7 +1004,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
             child: ListView(padding: const EdgeInsets.all(16), children: [
               if (_mine.isNotEmpty) ...[
                 const Text('طلباتي', style: TextStyle(fontWeight: FontWeight.w800)),
-                for (final x in _mine.take(5))
+                for (final x in _mine.take(5)) ...[
                   Card(
                     margin: const EdgeInsets.symmetric(vertical: 4),
                     child: ListTile(
@@ -987,6 +1013,42 @@ class _ServicesScreenState extends State<ServicesScreen> {
                       trailing: _phoneRe.hasMatch('${x['tp']}') ? IconButton(onPressed: () => openUrl('tel:${x['tp']}'), icon: const Icon(Icons.call)) : null,
                     ),
                   ),
+                  if ('${x['tech'] ?? ''}'.isNotEmpty && x['st'] != 'cx')
+                    Wrap(spacing: 6, children: [
+                      OutlinedButton.icon(
+                        onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => svChat('${x['id']}', '${x['tn'] ?? ''}'))),
+                        icon: const Icon(Icons.chat_bubble_outline),
+                        label: const Text('راسل الفني'),
+                      ),
+                      if (x['st'] == 'prog')
+                        OutlinedButton.icon(
+                          onPressed: () async {
+                            final r = await sb.rpc('sv_loc_get', params: {'p_sid': x['id']});
+                            if (r is Map && r['la'] != null) {
+                              openUrl('https://www.google.com/maps/search/?api=1&query=${r['la']},${r['lo']}');
+                            } else if (context.mounted) {
+                              snack(context, 'موقع الفني مو متاح هسه');
+                            }
+                          },
+                          icon: const Icon(Icons.location_on_outlined),
+                          label: const Text('وين الفني؟'),
+                        ),
+                      if (x['st'] == 'done' && x['rt'] == null)
+                        for (var n = 1; n <= 5; n++)
+                          IconButton(
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () async {
+                              try {
+                                final ok = await sb.rpc('sv_rate', params: {'p_sid': x['id'], 'p_stars': n, 'p_note': ''});
+                                if (context.mounted) snack(context, ok == true ? 'شكراً لتقييمك' : 'الطلب مقيَّم من قبل');
+                              } catch (_) {}
+                              _load();
+                            },
+                            icon: const Icon(Icons.star_border, color: kYellow),
+                          ),
+                      if (x['rt'] != null) Text('تقييمك: ${'★' * ((x['rt'] as num?)?.toInt() ?? 0)}', style: const TextStyle(color: kYellow)),
+                    ]),
+                ],
                 const Divider(height: 28),
               ],
               const Text('شنو تحتاج؟', style: TextStyle(fontWeight: FontWeight.w800)),
@@ -999,14 +1061,14 @@ class _ServicesScreenState extends State<ServicesScreen> {
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: () async {
-                  final p = await myPosition(context);
+                  final p = await pickPoint(context);
                   if (p != null) setState(() {
                   _la = p.$1;
                   _lo = p.$2;
                 });
                 },
                 icon: const Icon(Icons.my_location),
-                label: Text(_la == null ? 'حدد موقعي الحالي' : 'تم تحديد موقعك ✓'),
+                label: Text(_la == null ? 'حدد موقعي على الخريطة' : 'تم تحديد موقعك ✓'),
               ),
               const SizedBox(height: 10),
               TextField(controller: _addr, decoration: const InputDecoration(labelText: 'العنوان', hintText: 'المنطقة، أقرب نقطة دالة')),
@@ -1243,4 +1305,122 @@ class _LinesMineScreenState extends State<LinesMineScreen> {
                 ]),
               ),
       );
+}
+
+// ======================= RPC-backed chats (technician and lines)
+
+class RpcChatScreen extends StatefulWidget {
+  final String title;
+  final Future<List<Map<String, dynamic>>> Function() load;
+  final Future<String?> Function(String t) send; // returns an error text
+  const RpcChatScreen({super.key, required this.title, required this.load, required this.send});
+  @override
+  State<RpcChatScreen> createState() => _RpcChatScreenState();
+}
+
+class _RpcChatScreenState extends State<RpcChatScreen> {
+  List<Map<String, dynamic>> _l = [];
+  final _c = TextEditingController();
+  Timer? _t;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+    _t = Timer.periodic(const Duration(seconds: 8), (_) => _load());
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final l = await widget.load();
+      if (mounted) setState(() => _l = l..sort((a, b) => (a['ts'] as num? ?? 0).compareTo(b['ts'] as num? ?? 0)));
+    } catch (_) {}
+  }
+
+  Future<void> _send() async {
+    final t = _c.text.trim();
+    if (t.isEmpty || _busy) return;
+    setState(() => _busy = true);
+    final e = await widget.send(t);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (e != null) return snack(context, e);
+    _c.clear();
+    _load();
+  }
+
+  bool _mine(Map<String, dynamic> m) => m['me'] == true || m['f'] == Api.myPhone;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(widget.title)),
+        body: Column(children: [
+          Expanded(
+            child: _l.isEmpty
+                ? const Center(child: Text('ابدأ المحادثة'))
+                : ListView(reverse: true, padding: const EdgeInsets.all(12), children: [
+                    for (final m in _l.reversed)
+                      Align(
+                        alignment: _mine(m) ? AlignmentDirectional.centerStart : AlignmentDirectional.centerEnd,
+                        child: Container(
+                          margin: const EdgeInsets.symmetric(vertical: 3),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          constraints: const BoxConstraints(maxWidth: 300),
+                          decoration: BoxDecoration(color: _mine(m) ? kYellow : Theme.of(context).colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(14)),
+                          child: Text('${m['t'] ?? ''}', style: TextStyle(color: _mine(m) ? kBlack : null)),
+                        ),
+                      ),
+                  ]),
+          ),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Row(children: [
+                Expanded(child: TextField(controller: _c, minLines: 1, maxLines: 4, decoration: const InputDecoration(hintText: 'اكتب رسالة'))),
+                IconButton.filled(onPressed: _busy ? null : _send, icon: const Icon(Icons.send)),
+              ]),
+            ),
+          ),
+        ]),
+      );
+}
+
+List<Map<String, dynamic>> rows(dynamic r) => [for (final x in (r as List? ?? const [])) if (x is Map) Map<String, dynamic>.from(x)];
+
+Widget svChat(String sid, String name) => RpcChatScreen(
+      title: name.isEmpty ? 'الفني' : name,
+      load: () async => rows(await sb.rpc('sv_msgs', params: {'p_sid': sid, 'p_since': 0})),
+      send: (t) async {
+        try {
+          final d = await sb.rpc('sv_msg', params: {'p_sid': sid, 'p_t': t});
+          if (d is Map && d['ok'] == true) return null;
+          return d is Map && d['err'] == 'closed' ? 'المحادثة غير متاحة لهذا الطلب' : d is Map && d['err'] == 'rate' ? 'مهلاً، رسائل كثيرة' : 'تعذر إرسال الرسالة';
+        } catch (_) {
+          return 'تعذر إرسال الرسالة';
+        }
+      },
+    );
+
+Widget lnChat(String post, String title) {
+  var th = '';
+  return RpcChatScreen(
+    title: title,
+    load: () async => rows(await sb.rpc('ln_chat_get', params: {'p_th': th, 'p_post': th.isEmpty ? post : null})),
+    send: (t) async {
+      try {
+        final r = await sb.rpc('ln_chat_send', params: {'p_post': post, 'p_th': th, 'p_t': t});
+        if ('${r ?? ''}'.isNotEmpty) th = '$r';
+        return null;
+      } catch (e) {
+        return rpcErr(e, const {'not_driver': 'لازم يكون عندك إعلان كابتن فعّال حتى تراسل', 'rate': 'رسائل هواية، انتظر شوية', 'own_post': 'هذا إعلانك', 'login': 'سجّل دخولك حتى تراسل'}, 'ما وصلت الرسالة، حاول مرة ثانية');
+      }
+    },
+  );
 }

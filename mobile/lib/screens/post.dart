@@ -1,13 +1,13 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../core/api.dart';
 import '../core/models.dart';
 import '../core/places.dart';
 import 'home.dart';
+import 'map_pick.dart';
 import 'widgets.dart';
 
 /// Add a listing, or edit one of mine when [edit] is given.
@@ -91,18 +91,11 @@ class _PostScreenState extends State<PostScreen> {
   }
 
   Future<void> _locate() async {
-    var perm = await Geolocator.checkPermission();
-    if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
-    if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) return _snack('اسمح للتطبيق بالموقع من الإعدادات');
-    try {
-      final p = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(timeLimit: Duration(seconds: 20)));
-      setState(() {
-        _lat = double.parse(p.latitude.toStringAsFixed(5));
-        _lng = double.parse(p.longitude.toStringAsFixed(5));
-      });
-    } catch (_) {
-      _snack('تعذر تحديد الموقع. شغّل الـ GPS وجرّب مرة ثانية');
-    }
+    final p = await pickPoint(context);
+    if (p != null) setState(() {
+      _lat = p.$1;
+      _lng = p.$2;
+    });
   }
 
   Future<String> _up(_Media m, String kind) async {
@@ -325,7 +318,7 @@ class _PostScreenState extends State<PostScreen> {
               OutlinedButton.icon(
                 onPressed: _locate,
                 icon: const Icon(Icons.my_location),
-                label: Text(_lat == null ? 'حدد موقعي الحالي (إذا أنت بالعقار)' : 'الموقع: ${_lat!.toStringAsFixed(4)}, ${_lng!.toStringAsFixed(4)} · حدّث'),
+                label: Text(_lat == null ? 'حدد موقع العقار على الخريطة' : 'الموقع: ${_lat!.toStringAsFixed(4)}, ${_lng!.toStringAsFixed(4)} · حدّث'),
               ),
               _sec('التفاصيل'),
               TextFormField(controller: _desc, maxLines: 5, maxLength: 1500, decoration: const InputDecoration(hintText: 'اكتب تفاصيل العقار')),
