@@ -16,7 +16,13 @@ async function fcmAuth() {
   const raw = Deno.env.get("FCM_SA");
   if (!raw) return null;
   let sa: any;
-  try { sa = JSON.parse(raw.trim()); } catch { throw new Error("FCM_SA is not valid JSON (length " + raw.length + ")"); }
+  try { sa = JSON.parse(raw.trim()); } catch {
+    // Pasting the file can turn the key's "\\n" escapes into real line breaks or curly quotes: read the three fields directly.
+    const t = raw.replace(/[\u201c\u201d]/g, '"');
+    const f = (k: string) => (t.match(new RegExp('"' + k + '"\\s*:\\s*"([\\s\\S]*?)"\\s*[,}]')) || [])[1];
+    sa = { project_id: f("project_id"), client_email: f("client_email"), private_key: (f("private_key") || "").replace(/\\n/g, "\n") };
+    if (!sa.private_key) throw new Error("FCM_SA is not valid JSON (length " + raw.length + ", starts " + JSON.stringify(t.trim().slice(0, 2)) + ")");
+  }
   if (!sa.private_key || !sa.client_email || !sa.project_id) throw new Error("FCM_SA is missing private_key/client_email/project_id");
   const now = Math.floor(Date.now() / 1000);
   const head = b64u(JSON.stringify({ alg: "RS256", typ: "JWT" }));
