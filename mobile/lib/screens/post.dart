@@ -195,14 +195,42 @@ class _PostScreenState extends State<PostScreen> {
     }
   }
 
-  Widget _sec(String t) => Padding(
+  /// Groups the form into white rounded cards, one per section heading, like the site.
+  List<Widget> _cards(List<Widget> all) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final out = <Widget>[];
+    var cur = <Widget>[];
+    void flush() {
+      if (cur.isEmpty) return;
+      out.add(Container(
+        margin: const EdgeInsets.only(top: 14),
+        padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+        decoration: BoxDecoration(
+          color: dark ? const Color(0xFF1C1C1C) : Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: dark ? const Color(0xFF2C2C2C) : const Color(0xFFE4E2DA)),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: cur),
+      ));
+      cur = [];
+    }
+
+    for (final w in all) {
+      if (w is _SecHead) flush();
+      (w is _SecHead || cur.isNotEmpty ? cur : out).add(w);
+    }
+    flush();
+    return out;
+  }
+
+  Widget _sec(String t) => _SecHead(Padding(
         padding: const EdgeInsets.only(top: 22, bottom: 10),
         child: Row(children: [
           Container(width: 4, height: 20, decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(4))),
           const SizedBox(width: 8),
           Text(t.tr, style: GoogleFonts.notoKufiArabic(fontSize: 17, fontWeight: FontWeight.w800)),
         ]),
-      );
+      ));
 
   Widget _chips(Map<String, String> m, String v, ValueChanged<String> on) => Wrap(spacing: 8, runSpacing: 4, children: [
         for (final e in m.entries) ChoiceChip(
@@ -233,7 +261,7 @@ class _PostScreenState extends State<PostScreen> {
           absorbing: _busy,
           child: Form(
             key: _form,
-            child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 120), children: [
+            child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 120), children: _cards([
               if (_editing && widget.edit!.rejected && widget.edit!.rejectReason.isNotEmpty)
                 Card(
                   color: Colors.red.withValues(alpha: .12),
@@ -351,7 +379,7 @@ class _PostScreenState extends State<PostScreen> {
                 _sec('حالة العقار'),
                 _chips(kStatus, _st, (v) => _st = v),
               ],
-            ]),
+            ])),
           ),
         ),
         bottomNavigationBar: SafeArea(
@@ -402,3 +430,11 @@ class _PostScreenState extends State<PostScreen> {
       );
 }
 
+
+
+class _SecHead extends StatelessWidget {
+  final Widget child;
+  const _SecHead(this.child);
+  @override
+  Widget build(BuildContext context) => child;
+}

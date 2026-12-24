@@ -209,23 +209,29 @@ class _ItemsScreenState extends State<ItemsScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(_title)),
-        floatingActionButton: FloatingActionButton.extended(
-          backgroundColor: kYellow,
-          foregroundColor: kBlack,
-          onPressed: _add,
-          icon: const Icon(Icons.add),
-          label: Text(widget.kind == 'j' ? 'انشر وظيفة' : 'أضف إعلان'),
-        ),
+        appBar: AppBar(),
         body: RefreshIndicator(
           onRefresh: _load,
           child: CustomScrollView(slivers: [
             SliverToBoxAdapter(
               child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: Row(children: [
+                  Expanded(child: Text(_title.tr, style: GoogleFonts.notoKufiArabic(fontSize: 26, fontWeight: FontWeight.w800, color: Theme.of(context).brightness == Brightness.dark ? kYellow : const Color(0xFF7A6200)))),
+                  FilledButton.icon(
+                    onPressed: _add,
+                    icon: const Icon(Icons.add_circle_outline),
+                    label: Text((widget.kind == 'j' ? 'انشر وظيفة' : widget.kind == 'm' ? 'بيع غرضك' : 'بيع سيارتك').tr),
+                  ),
+                ]),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
                 child: TextField(
                   textInputAction: TextInputAction.search,
-                  decoration: InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'ابحث'.tr),
+                  decoration: InputDecoration(prefixIcon: Icon(Icons.search), hintText: (widget.kind == 'm' ? 'ابحث عن غرض...' : 'ابحث').tr),
                   onSubmitted: (v) {
                     _q = v.trim();
                     _load();
