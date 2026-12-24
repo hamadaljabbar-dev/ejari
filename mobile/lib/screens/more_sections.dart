@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../core/i18n.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
@@ -26,6 +27,41 @@ const kServices = {
 const kSvStatus = {'new': 'جديد', 'prog': 'قيد التنفيذ', 'done': 'تم', 'cx': 'ملغي'};
 const kVehicles = {'st': '🛺 ستوتة', 'kk': '🛻 حمل كيا', 'pk': '🛻 بيك أب', 'tr': '🚚 شاحنة', 'dp': '🚛 قلاب'};
 const kDays = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+
+/// The site's picker: grey rounded tiles with a big emoji and a label, 3 a row.
+Widget emojiGrid(BuildContext context, Map<String, String> m, bool Function(String) isOn, void Function(String) tap) {
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  return GridView.count(
+    crossAxisCount: 3,
+    shrinkWrap: true,
+    physics: const NeverScrollableScrollPhysics(),
+    mainAxisSpacing: 10,
+    crossAxisSpacing: 10,
+    childAspectRatio: .95,
+    children: [
+      for (final e in m.entries)
+        Builder(builder: (context) {
+          final on = isOn(e.key), sp = e.value.indexOf(' ');
+          return Material(
+            color: on ? kYellow.withValues(alpha: .25) : (dark ? const Color(0xFF242424) : const Color(0xFFE6E9ED)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: on ? kYellow : Colors.transparent, width: 2)),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(18),
+              onTap: () => tap(e.key),
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Text(e.value.substring(0, sp), style: const TextStyle(fontSize: 30)),
+                  const SizedBox(height: 6),
+                  Text(e.value.substring(sp + 1).tr, textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                ]),
+              ),
+            ),
+          );
+        }),
+    ],
+  );
+}
 
 void snack(BuildContext c, String m) => ScaffoldMessenger.of(c).showSnackBar(SnackBar(content: Text(m.tr)));
 
@@ -462,23 +498,55 @@ class _LinesScreenState extends State<LinesScreen> {
                 child: Padding(
                   padding: const EdgeInsets.all(12),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('${p['fa']} ← ${p['to']}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                    const SizedBox(height: 4),
-                    Text('الذهاب ${p['hf'] ?? ''}${'${p['ht'] ?? ''}'.isEmpty ? '' : ' · العودة ${p['ht']}'}'),
-                    Text([for (final d in (p['dy'] as List? ?? const [])) if (d is int && d >= 0 && d < 7) kDays[d]].join('، '), style: TextStyle(color: Theme.of(context).hintColor, fontSize: 12)),
-                    if (p['k'] == 'd')
-                      Text('${p['st'] ?? 0} مقاعد · ${(p['pr'] as num? ?? 0) > 0 ? money(p['pr'] as num) : 'السعر بالاتفاق'}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                    Row(children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                        decoration: BoxDecoration(color: p['k'] == 'd' ? kYellow : const Color(0xFF4FA3F7), borderRadius: BorderRadius.circular(999)),
+                        child: Text((p['k'] == 'd' ? '🚗 كابتن' : '🙋 يدور على كابتن').tr,
+                            style: TextStyle(fontWeight: FontWeight.w800, color: p['k'] == 'd' ? const Color(0xFF121212) : Colors.white)),
+                      ),
+                      const Spacer(),
+                      Text('🕒 ${'الساعة'.tr}: ${p['hf'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                    ]),
+                    const SizedBox(height: 12),
+                    Row(children: [
+                      const Icon(Icons.circle, size: 14, color: Color(0xFF7A6200)),
+                      const SizedBox(width: 8),
+                      Text('${'من'.tr}: ', style: TextStyle(color: Theme.of(context).hintColor)),
+                      Text('${p['fa']}', style: GoogleFonts.notoKufiArabic(fontWeight: FontWeight.w800, fontSize: 17)),
+                    ]),
+                    Padding(padding: const EdgeInsetsDirectional.only(start: 6), child: Container(width: 2, height: 14, color: Theme.of(context).hintColor)),
+                    Row(children: [
+                      const Icon(Icons.circle, size: 14, color: Color(0xFF22C55E)),
+                      const SizedBox(width: 8),
+                      Text('${'إلى'.tr}: ', style: TextStyle(color: Theme.of(context).hintColor)),
+                      Text('${p['to']}', style: GoogleFonts.notoKufiArabic(fontWeight: FontWeight.w800, fontSize: 17)),
+                    ]),
+                    const SizedBox(height: 10),
+                    Wrap(spacing: 8, runSpacing: 8, children: [
+                      for (final t in [
+                        if ('${p['ht'] ?? ''}'.isNotEmpty) '${'يرجع'.tr} ${p['ht']}',
+                        '📅 ${[for (final d in (p['dy'] as List? ?? const [])) if (d is int && d >= 0 && d < 7) kDays[d].tr].join('، ')}',
+                        if (p['k'] == 'd') '💺 ${'فاضي'.tr} ${p['st'] ?? 0} ${'مقاعد'.tr}',
+                        if (p['k'] == 'd') '💰 ${(p['pr'] as num? ?? 0) > 0 ? money(p['pr'] as num) : 'السعر بالاتفاق'.tr}',
+                      ])
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF2A2A2A) : const Color(0xFFECEDEF), borderRadius: BorderRadius.circular(999)),
+                          child: Text(t),
+                        ),
+                    ]),
                     const SizedBox(height: 8),
                     Row(children: [
                       if (_phones['${p['id']}'] case final ph? when _phoneRe.hasMatch(ph)) ...[
-                        FilledButton.icon(onPressed: () => openUrl('tel:$ph'), icon: const Icon(Icons.call), label: Text(ph, textDirection: TextDirection.ltr)),
+                        Expanded(child: FilledButton.icon(onPressed: () => openUrl('tel:$ph'), icon: const Icon(Icons.call_outlined), label: Text('اتصل'.tr))),
                         const SizedBox(width: 8),
-                        IconButton.filledTonal(onPressed: () => openUrl(waLink(ph)), icon: const Icon(Icons.chat)),
+                        Expanded(child: FilledButton.icon(onPressed: () => openUrl(waLink(ph)), icon: const Icon(Icons.chat), label: Text('واتساب'.tr))),
                       ] else
-                        OutlinedButton.icon(
+                        FilledButton.icon(
                           onPressed: () => _phone(p),
                           icon: const Icon(Icons.phone_outlined),
-                          label: Text('${p['sh']}' == '1' ? 'اعرض الرقم' : 'اطلب الرقم'),
+                          label: Text(('${p['sh']}' == '1' ? 'اعرض الرقم' : 'اطلب الرقم').tr),
                         ),
                       IconButton(
                         tooltip: 'راسل'.tr,
@@ -487,7 +555,6 @@ class _LinesScreenState extends State<LinesScreen> {
                         },
                         icon: const Icon(Icons.chat_bubble_outline),
                       ),
-                      const Spacer(),
                       if ((p['la'] as num? ?? 0) != 0)
                         IconButton(onPressed: () => openUrl('https://www.google.com/maps/search/?api=1&query=${p['la']},${p['lo']}'), icon: const Icon(Icons.map_outlined)),
                     ]),
@@ -759,7 +826,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.all(16), children: [
-          chips(kDlvKinds, _k, (v) => setState(() => _k = v)),
+          emojiGrid(context, kDlvKinds, (k) => k == _k, (k) => setState(() => _k = k)),
           const SizedBox(height: 10),
           areaDropdown(_area, (v) => setState(() => _area = v), label: 'منطقتك'.tr),
           const SizedBox(height: 10),
@@ -1094,34 +1161,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
               ],
               Text('الخدمات المطلوبة (تقدر تختار أكثر من وحدة)'.tr, style: TextStyle(color: Theme.of(context).hintColor)),
               const SizedBox(height: 6),
-              GridView.count(
-                crossAxisCount: 3,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 10,
-                crossAxisSpacing: 10,
-                childAspectRatio: .95,
-                children: [
-                  for (final e in kServices.entries)
-                    Builder(builder: (context) {
-                      final on = _ks.contains(e.key), sp = e.value.indexOf(' ');
-                      final dark = Theme.of(context).brightness == Brightness.dark;
-                      return Material(
-                        color: on ? kYellow.withValues(alpha: .25) : (dark ? const Color(0xFF242424) : const Color(0xFFE6E9ED)),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: on ? kYellow : Colors.transparent, width: 2)),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(18),
-                          onTap: () => setState(() => on ? _ks.remove(e.key) : _ks.add(e.key)),
-                          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                            Text(e.value.substring(0, sp), style: const TextStyle(fontSize: 30)),
-                            const SizedBox(height: 6),
-                            Text(e.value.substring(sp + 1).tr, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
-                          ]),
-                        ),
-                      );
-                    }),
-                ],
-              ),
+              emojiGrid(context, kServices, _ks.contains, (k) => setState(() => _ks.contains(k) ? _ks.remove(k) : _ks.add(k))),
               if (_needVh) ...[const SizedBox(height: 10), Text('نوع السيارة'.tr), chips(kVehicles, _vh, (v) => setState(() => _vh = v))],
               const SizedBox(height: 12),
               OutlinedButton.icon(

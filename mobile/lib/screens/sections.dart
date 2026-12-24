@@ -333,6 +333,15 @@ class _ItemCard extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(it.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: GoogleFonts.notoKufiArabic(fontSize: 18, fontWeight: FontWeight.w800)),
+              if (it.kind == 'm' && kMarketCond['${it.d['cd'] ?? ''}'] != null) ...[
+                const SizedBox(height: 8),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  decoration: BoxDecoration(color: kYellow.withValues(alpha: .1), borderRadius: BorderRadius.circular(999), border: Border.all(color: kYellow.withValues(alpha: .5))),
+                  child: Text(kMarketCond['${it.d['cd']}']!.tr, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700)),
+                ),
+              ],
             ]),
           ),
         ]),

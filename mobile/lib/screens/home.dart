@@ -72,6 +72,8 @@ class _HomeScreenState extends State<HomeScreen> {
   String _gov = '';
   String _city = '';
   String _q = '';
+  int _minP = 0, _maxP = 0, _minRooms = 0;
+  String _sort = 'new';
 
   @override
   void initState() {
@@ -89,8 +91,78 @@ class _HomeScreenState extends State<HomeScreen> {
         if (_type.isNotEmpty && p.type != _type) return false;
         if (!_place(p)) return false;
         if (_q.isNotEmpty && !('${p.title} ${p.city} ${p.desc} ${kTypeNames[p.type] ?? ''}').contains(_q)) return false;
+        if (_minP > 0 && p.price < _minP) return false;
+        if (_maxP > 0 && p.price > _maxP) return false;
+        if (_minRooms > 0 && (int.tryParse(p.rooms) ?? 0) < _minRooms) return false;
         return true;
-      }).toList();
+      }).toList()
+        ..sort((a, b) => switch (_sort) {
+              'low' => a.price.compareTo(b.price),
+              'high' => b.price.compareTo(a.price),
+              _ => 0,
+            });
+
+  Future<void> _filters() async {
+    final mn = TextEditingController(text: _minP > 0 ? '$_minP' : ''), mx = TextEditingController(text: _maxP > 0 ? '$_maxP' : '');
+    var rooms = _minRooms, sort = _sort;
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => Padding(
+          padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.of(c).viewInsets.bottom),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('الفلاتر'.tr, style: GoogleFonts.notoKufiArabic(fontSize: 19, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 14),
+            Row(children: [
+              Expanded(child: TextField(controller: mn, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'أقل سعر'.tr))),
+              const SizedBox(width: 10),
+              Expanded(child: TextField(controller: mx, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'أعلى سعر'.tr))),
+            ]),
+            const SizedBox(height: 14),
+            Text('الغرف'.tr),
+            const SizedBox(height: 6),
+            Wrap(spacing: 8, children: [
+              for (final n in [0, 1, 2, 3, 4, 5])
+                ChoiceChip(label: Text(n == 0 ? 'الكل'.tr : '$n+'), selected: rooms == n, showCheckmark: false, onSelected: (_) => set(() => rooms = n)),
+            ]),
+            const SizedBox(height: 14),
+            Text('الترتيب'.tr),
+            const SizedBox(height: 6),
+            Wrap(spacing: 8, children: [
+              for (final e in const {'new': 'الأحدث', 'low': 'الأرخص', 'high': 'الأغلى'}.entries)
+                ChoiceChip(label: Text(e.value.tr), selected: sort == e.key, showCheckmark: false, onSelected: (_) => set(() => sort = e.key)),
+            ]),
+            const SizedBox(height: 18),
+            Row(children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () {
+                    mn.clear();
+                    mx.clear();
+                    set(() {
+                      rooms = 0;
+                      sort = 'new';
+                    });
+                  },
+                  child: Text('مسح الفلتر'.tr),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(flex: 2, child: FilledButton(onPressed: () => Navigator.pop(c, true), child: Text('عرض النتائج'.tr))),
+            ]),
+          ]),
+        ),
+      ),
+    );
+    if (ok != true) return;
+    setState(() {
+      _minP = int.tryParse(mn.text.trim()) ?? 0;
+      _maxP = int.tryParse(mx.text.trim()) ?? 0;
+      _minRooms = rooms;
+      _sort = sort;
+    });
+  }
 
   int _count(List<Prop> all, String t) => all.where((p) => p.visible && p.purpose == _purpose && p.type == t && _place(p)).length;
 
@@ -214,10 +286,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       const SizedBox(width: 10),
                       InkWell(
-                        onTap: () => setState(() {
-                          _type = '';
-                          _q = '';
-                        }),
+                        onTap: _filters,
                         child: Container(
                           width: 52,
                           height: 52,
