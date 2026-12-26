@@ -90,6 +90,38 @@ async function names(phones: string[]) {
   return Object.fromEntries((data || []).map((r: any) => [r.phone, r.data?.name || ""]));
 }
 
+// iPhone (App Store build) tokens are saved as endpoint APNS_EP + token and go straight to Apple.
+// Secrets: APNS_KEY (the .p8 text), APNS_KEY_ID, APNS_TEAM_ID. Without them those rows are skipped.
+const APNS_EP = "https://api.push.apple.com/3/device/", APNS_TOPIC = "iq.ejari.app";
+let APNS: { tok: string; at: number } | null = null;
+async function apnsAuth() {
+  if (APNS && Date.now() - APNS.at < 45 * 60000) return APNS.tok; // Apple wants a token reused for 20 to 60 minutes
+  const pem = Deno.env.get("APNS_KEY"), kid = Deno.env.get("APNS_KEY_ID"), iss = Deno.env.get("APNS_TEAM_ID");
+  if (!pem || !kid || !iss) return null;
+  const der = Uint8Array.from(atob(pem.replace(/\\n/g, "").replace(/-----[^-]+-----|\s/g, "")), (c) => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey("pkcs8", der, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const head = b64u(JSON.stringify({ alg: "ES256", kid: kid.trim() })) + "." + b64u(JSON.stringify({ iss: iss.trim(), iat: Math.floor(Date.now() / 1000) }));
+  const sig = b64u(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, new TextEncoder().encode(head)));
+  APNS = { tok: head + "." + sig, at: Date.now() };
+  return APNS.tok;
+}
+// true: sent; false: token gone (row should be dropped); null: not sent.
+async function apnsSend(token: string, m: { title: string; body: string; url: string; tag: string }) {
+  if (!/^[0-9a-f]{64,200}$/i.test(token)) return false;
+  const a = await apnsAuth();
+  if (!a) return null;
+  const r = await fetch(APNS_EP + token, {
+    method: "POST",
+    headers: { authorization: "bearer " + a, "apns-topic": APNS_TOPIC, "apns-push-type": "alert", "apns-priority": "10", "apns-expiration": String(Math.floor(Date.now() / 1000) + 86400), "apns-collapse-id": m.tag.replace(/[^\w-]/g, "").slice(0, 60) || "ajarli", "content-type": "application/json" },
+    body: JSON.stringify({ aps: { alert: { title: m.title, body: m.body }, sound: "default" }, url: m.url }),
+  });
+  if (r.ok) return true;
+  const why = (await r.text()).slice(0, 200);
+  console.error("apns send " + r.status + " " + why);
+  if (r.status === 403) APNS = null;
+  return r.status === 410 || /BadDeviceToken|DeviceTokenNotForTopic/.test(why) ? false : null;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   try {
@@ -99,6 +131,11 @@ Deno.serve(async (req) => {
     if (!h?.v || req.headers.get("x-hook") !== h.v) return json({ error: "forbidden" }, 403);
     const p = await req.json();
     const k = String(p.k || "");
+    // nothing is sent to someone who blocked the sender
+    if (p.to && p.from && p.from !== "support") {
+      const { data: bl } = await db.from("blocks").select("phone").eq("phone", String(p.to)).eq("blocked", String(p.from)).maybeSingle();
+      if (bl) return json({ sent: 0 });
+    }
     // who receives it
     let q = db.from("push_subs").select("id,phone,sub");
     if (p.all) { /* everyone */ }
@@ -154,12 +191,13 @@ Deno.serve(async (req) => {
       const base = p.staff ? (r.sub?.app || "cs/") : (k === "svo" || k === "svmt" || k === "tkr" ? "tech/" : "");
       const url = base + (k === "s" ? "?a=chat" : k === "m" || k === "wc" || k === "lnc" ? "?a=inbox" : k === "msg" ? "?a=chat" : k === "ap" || k === "as" ? "?a=apps" : k === "sv" || k === "svt" || k === "svd" ? "?a=svc" : k === "svm" ? "?a=inbox" : k === "svmt" ? "?a=msgs" : k === "svo" ? "?a=offers" : k === "dlo" || k === "dpr" ? "?a=dlvp" : k === "dls" ? "?a=dlv" : k === "m24h" || k === "m2r" ? "?a=m24r" : k === "lnq" || k === "lnr" ? "?a=lnm" : k === "lna" ? "?a=ln" : k === "svn" ? "?a=svq" : k === "pend" || k === "rep" || k === "wpend" ? "?a=rev" : k === "wm" ? "?a=wants" : k === "wr" ? "?a=wres&w=" + p.pid : k === "wa" || k === "wx" || k === "wpd" ? "?a=wmine" : k === "pd" ? "?a=mine" : k === "wt" ? "?a=wal" : k === "ca" ? "?a=car" : k === "ja" || k === "jh" ? "?a=jobs" : k === "tkr" ? "" : k === "rn" || k === "bp" || k === "xd" || k === "pn" ? "?a=mine" : p.pid ? "?p=" + p.pid : "");
       const msg = JSON.stringify({ title, body: body.slice(0, 180), url, tag: k + (p.pid || p.th || "") });
-      if (String(r.sub?.endpoint || "").startsWith(FCM_EP)) {
+      const ep = String(r.sub?.endpoint || ""), via = ep.startsWith(FCM_EP) ? FCM_EP : ep.startsWith(APNS_EP) ? APNS_EP : "";
+      if (via) {
         try {
-          const ok = await fcmSend(r.sub.endpoint.slice(FCM_EP.length), { title, body: body.slice(0, 180), url, tag: k + (p.pid || p.th || "") });
+          const ok = await (via === FCM_EP ? fcmSend : apnsSend)(ep.slice(via.length), { title, body: body.slice(0, 180), url, tag: k + (p.pid || p.th || "") });
           if (ok) sent++;
           else if (ok === false) await db.from("push_subs").delete().eq("id", r.id);
-        } catch (e) { console.error("fcm delivery failed: " + (e instanceof Error ? e.message : String(e))); }
+        } catch (e) { console.error("app push delivery failed: " + (e instanceof Error ? e.message : String(e))); }
         return;
       }
       try {

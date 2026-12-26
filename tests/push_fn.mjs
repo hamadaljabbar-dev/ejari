@@ -69,3 +69,28 @@ assert.ok(full.slice(1).every(m => m.url === '?a=ln'));
 offline = true;
 assert.equal((await call('svm')).status, 500);
 console.log('5/5 + delivery + m24 + lines');
+// ---- iPhone tokens go to Apple with a valid ES256 token; dead tokens are dropped; blocked senders are silent
+{
+  const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const pem = '-----BEGIN PRIVATE KEY-----\n' + Buffer.from(await crypto.subtle.exportKey('pkcs8', kp.privateKey)).toString('base64').replace(/(.{64})/g, '$1\n') + '\n-----END PRIVATE KEY-----';
+  const TOK = 'ab'.repeat(32), EP = 'https://api.push.apple.com/3/device/' + TOK;
+  let h, blocked = null, env = { APNS_KEY: pem, APNS_KEY_ID: 'KID1234567', APNS_TEAM_ID: 'TEAM123456' }, reply = [200, ''];
+  const reqs = [], dropped = [];
+  const mk = (t) => ({ select() { return this; }, eq(k, v) { if (this.d) dropped.push(v); return this; }, in() { return this; }, delete() { this.d = 1; return this; },
+    async single() { return { data: { v: 'local' } }; }, async maybeSingle() { return { data: t === 'blocks' ? blocked : { v: {} } }; },
+    then(r) { r(this.d ? {} : { data: t === 'push_subs' ? [{ id: 'row1', phone: 'p', sub: { endpoint: EP, app: '' } }] : [] }); } });
+  const start = () => runInNewContext(stripTypeScriptTypes(code.replace(/^import .*$/gm, '')), { Response, webpush, crypto, TextEncoder, Uint8Array, atob, btoa, Date, JSON, Math, String, console: { error() {} }, createClient: () => ({ from: mk }),
+    fetch: async (u, i) => { reqs.push({ u, i }); return new Response(reply[1], { status: reply[0] }); }, Deno: { env: { get: (k) => env[k] || '' }, serve: (f) => { h = f; } } });
+  const go = async (x = {}) => (await h(new Request('https://x.invalid', { method: 'POST', headers: { 'x-hook': 'local' }, body: JSON.stringify({ k: 'm', to: 'p', from: 'q', ...x }) }))).json();
+  start();
+  assert.equal((await go()).sent, 1);
+  const { u, i } = reqs[0], body = JSON.parse(i.body), [a, b, c] = i.headers.authorization.replace('bearer ', '').split('.');
+  assert.equal(u, EP); assert.equal(i.headers['apns-topic'], 'iq.ejari.app'); assert.equal(body.url, '?a=inbox'); assert.match(body.aps.alert.title, /رسالة/);
+  assert.equal(JSON.parse(Buffer.from(b, 'base64url')).iss, 'TEAM123456');
+  assert.ok(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, kp.publicKey, Buffer.from(c, 'base64url'), Buffer.from(a + '.' + b)), 'jwt signature');
+  reply = [410, '{"reason":"Unregistered"}']; assert.equal((await go()).sent, 0); assert.ok(dropped.includes('row1'));
+  dropped.length = 0; reply = [500, '']; assert.equal((await go()).sent, 0); assert.ok(!dropped.includes('row1'));
+  reply = [200, '']; reqs.length = 0; blocked = { phone: 'p' }; assert.equal((await go()).sent, 0); assert.equal(reqs.length, 0);
+  blocked = null; env = {}; start(); assert.equal((await go()).sent, 0); assert.equal(reqs.length, 0); assert.ok(!dropped.includes('row1'));
+  console.log('apns 6/6');
+}

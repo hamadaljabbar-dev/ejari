@@ -6,7 +6,7 @@ DIST=sys.argv[1]; PORT=sys.argv[2]; B=f'http://127.0.0.1:{PORT}/'
 D=os.path.dirname(os.path.abspath(__file__))
 MOCK=open(D+'/../tools/mock_supabase.js',encoding='utf-8').read()+'\n'+open(D+'/mock_ext.js',encoding='utf-8').read()
 UA='Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'
-CAP="window.__sh=[];window.__hp=0;window.Capacitor={isNativePlatform:()=>true,Plugins:{Share:{share:async o=>{__sh.push(o)}},Haptics:{impact:async()=>{__hp++}}}};"
+CAP="window.__sh=[];window.__hp=0;window.Capacitor={isNativePlatform:()=>true,Plugins:{Share:{share:async o=>{__sh.push(o)}},Haptics:{impact:async()=>{__hp++}},PushNotifications:{addListener:(n,f)=>{(window.__pl=window.__pl||{})[n]=f},checkPermissions:async()=>({receive:window.__pp||'prompt'}),requestPermissions:async()=>({receive:window.__pp=window.__want||'granted'}),register:async()=>{__pl.registration({value:'ab'.repeat(32)})}}}};"
 R=[];ERR=[]
 def ck(n,ok,d=''):
     R.append(bool(ok));print(('PASS ' if ok else 'FAIL ')+n+(f' -- {d}' if d and not ok else ''),flush=True)
@@ -40,6 +40,13 @@ async def main():
               dispatchEvent(new MessageEvent('message',{data:{tok:'good'},origin:'https://ejari.site',source:f.contentWindow}));
               const r=await q;return [src,r.t,!!document.querySelector('iframe[title=Turnstile]')]})()""")
             ck('فحص البشر من صفحة الموقع، ويرفض غير الموقع', t==['https://ejari.site/ts?k=KEY','good',False], t)
+            r=await u.evaluate('''(async()=>{S.me={phone:'07700000001',name:'x',uid:100001};window.__rpc=[];const o=sb.rpc;sb.rpc=(n,a)=>{__rpc.push([n,a]);return Promise.resolve({data:n==='block_list'?['07700000009']:true})};
+              localStorage.removeItem('ejari_apns');await pushSub(0);const a=[pushNeed(),__rpc.length,pushCard().includes('الشاشة الرئيسية')];await pushSub(1);await new Promise(r=>setTimeout(r,50));const sv=__rpc.filter(x=>x[0]==='push_save');const b=[pushNeed(),sv.length>0&&sv[0][1].p_sub.endpoint];
+              await pushDrop();const c=(__rpc.find(x=>x[0]==='push_drop')||[,{}])[1].p_endpoint;await bkSync();const d=isBk('07700000009');localStorage.removeItem(bkK());localStorage.removeItem(bkK()+'_s');sb.rpc=o;return [a,b,c,d]})()''')
+            EP='https://api.push.apple.com/3/device/'+'ab'*32
+            ck('إشعارات الآيفون: ما تطلب إلا بضغطة المستخدم', r[0]==[True,0,False], r)
+            ck('إشعارات الآيفون: التفعيل يحفظ رمز الجهاز، والخروج يمسحه', r[1]==[False,EP] and r[2]==EP, r)
+            ck('قائمة الحظر ترجع من السيرفر', r[3]==True, r)
             w=await page(False)
             ck('الموقع العادي ما يتغير', await w.evaluate("NATIVE===false&&API===''&&SITE===location.origin&&STORE===false"))
             for q,n in ((u,'التطبيق'),(w,'الموقع')):
