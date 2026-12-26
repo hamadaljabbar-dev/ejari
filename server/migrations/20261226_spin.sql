@@ -1,5 +1,5 @@
 -- Daily lucky wheel: one free spin per phone per Baghdad day. The server picks the prize.
--- Prizes: discount code (vid_codes, same as the video discount, 3 days) or 1,000 / 5,000 IQD wallet credit (daily cap for everyone).
+-- Prizes: discount code (vid_codes, same as the video discount, 3 days) or 250 IQD wallet credit (daily cap for everyone).
 -- Settings (settings main cfg): spinOff='1' turns it off, spinCap = max wallet credit given per day in total (default 5000).
 create table if not exists public.spins (
   id uuid primary key default gen_random_uuid(),
@@ -25,18 +25,20 @@ begin
   if cfg->>'spinOff' in ('1','true') then return jsonb_build_object('err','off'); end if;
   select * into s from public.spins where phone = me and day = d;
   if found then return jsonb_build_object('err','done','prize',s.prize,'val',s.val,'code',s.code); end if;
-  -- weights: 10% 35, 25% 15, 50% 5, 1,000 IQD 3, 5,000 IQD 0.5, nothing 41.5
-  if r < 0.35 then pz := 'pct'; v := 10; slot := 1;
-  elsif r < 0.50 then pz := 'pct'; v := 25; slot := 2;
-  elsif r < 0.55 then pz := 'pct'; v := 50; slot := 3;
-  elsif r < 0.58 then pz := 'wallet'; v := 1000; slot := 5;
-  elsif r < 0.585 then pz := 'wallet'; v := 5000; slot := 4;
+  -- weights (%): 5% 30, 10% 22, 15% 13, 20% 8, 50% 1, 90% 0.2, 250 IQD 5, nothing 20.8
+  if r < 0.30 then pz := 'pct'; v := 5; slot := 1;
+  elsif r < 0.52 then pz := 'pct'; v := 10; slot := 2;
+  elsif r < 0.65 then pz := 'pct'; v := 15; slot := 3;
+  elsif r < 0.73 then pz := 'pct'; v := 20; slot := 4;
+  elsif r < 0.74 then pz := 'pct'; v := 50; slot := 5;
+  elsif r < 0.742 then pz := 'pct'; v := 90; slot := 6;
+  elsif r < 0.792 then pz := 'wallet'; v := 250; slot := 7;
   else pz := 'none'; v := 0; slot := 0; end if;
   if pz = 'wallet' then
     cap := coalesce(nullif(cfg->>'spinCap','')::bigint, 5000);
     perform pg_advisory_xact_lock(hashtext('spin_wallet'));
     select coalesce(sum(val),0) into given from public.spins where prize = 'wallet' and day = d;
-    if given + v > cap then pz := 'pct'; v := 10; slot := 1; end if;
+    if given + v > cap then pz := 'pct'; v := 5; slot := 1; end if;
   end if;
   if pz = 'pct' then
     c := 'EJV-'; for k in 1..6 loop c := c || substr(alpha, 1 + floor(random()*length(alpha))::int, 1); end loop;
