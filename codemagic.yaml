@@ -58,7 +58,8 @@ workflows:
         script: |
           set -o pipefail
           cd mobile/ios/App
-          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO | tee xcodebuild.log | tail -60
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO > xcodebuild.log 2>&1 || { grep -nE 'error:|fatal' xcodebuild.log | head -40; exit 65; }
+          tail -3 xcodebuild.log
       - name: Open the app in a simulator and take pictures
         script: |
           APP=mobile/ios/App/build/Build/Products/Release-iphonesimulator/App.app
@@ -66,6 +67,7 @@ workflows:
           xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" "$APP" && xcrun simctl launch "$UDID" iq.ejari.app
           sleep 12 && xcrun simctl io "$UDID" screenshot sim-1.png
+          xcrun simctl spawn "$UDID" launchctl list | grep iq.ejari.app || { echo 'the app is not running'; xcrun simctl spawn "$UDID" log show --last 1m --predicate 'process == "App"' | tail -40; exit 1; }
           sleep 15 && xcrun simctl io "$UDID" screenshot sim-2.png
     artifacts:
       - mobile/ios/App/xcodebuild.log
