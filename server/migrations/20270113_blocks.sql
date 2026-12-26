@@ -1,5 +1,5 @@
 -- User blocking: one row per (who blocked, who is blocked). Private: only reachable through the two functions below and the push function.
--- NOT applied to production yet (goes live with the ios-appstore branch).
+-- Applied to production.
 create table if not exists public.blocks (
   phone text not null, blocked text not null, ts timestamptz not null default now(),
   primary key (phone, blocked)
@@ -28,3 +28,18 @@ $f$;
 
 revoke all on function public.block_set(text, boolean), public.block_list() from public, anon;
 grant execute on function public.block_set(text, boolean), public.block_list() to authenticated;
+
+-- Account deletion also removes the person's blocks and notification subscriptions.
+create or replace function public.purge_phone(o text) returns void
+language plpgsql security definer set search_path to 'public' as $function$
+begin
+  delete from public.props where data->>'owner' = o;
+  delete from public.notifs where data->>'to' = o or data->>'from' = o;
+  delete from public.ratings where data->>'u' = o;
+  delete from public.msgs where data->>'th' = o;
+  delete from public.dms where data->>'a' = o or data->>'b' = o;
+  delete from public.activity where data->>'p' = o;
+  delete from public.blocks where phone = o or blocked = o;
+  delete from public.push_subs where phone = o;
+  update public.profiles set data = jsonb_set(data, '{fl}', (select coalesce(jsonb_agg(x), '[]'::jsonb) from jsonb_array_elements_text(data->'fl') x where x <> o)) where data->'fl' ? o;
+end $function$;
