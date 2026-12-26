@@ -1,6 +1,6 @@
 -- Daily lucky wheel: one free spin per phone per Baghdad day. The server picks the prize.
--- Prizes: discount code (vid_codes, same as the video discount, 3 days) or 5,000 IQD wallet credit (daily cap for everyone).
--- Settings (settings main cfg): spinOff='1' turns it off, spinCap = max wallet credit given per day in total (default 50000).
+-- Prizes: discount code (vid_codes, same as the video discount, 3 days) or 1,000 / 5,000 IQD wallet credit (daily cap for everyone).
+-- Settings (settings main cfg): spinOff='1' turns it off, spinCap = max wallet credit given per day in total (default 5000).
 create table if not exists public.spins (
   id uuid primary key default gen_random_uuid(),
   phone text not null,
@@ -25,14 +25,15 @@ begin
   if cfg->>'spinOff' in ('1','true') then return jsonb_build_object('err','off'); end if;
   select * into s from public.spins where phone = me and day = d;
   if found then return jsonb_build_object('err','done','prize',s.prize,'val',s.val,'code',s.code); end if;
-  -- weights: 10% 35, 25% 15, 50% 5, 5,000 IQD 0.5, nothing 44.5
+  -- weights: 10% 35, 25% 15, 50% 5, 1,000 IQD 3, 5,000 IQD 0.5, nothing 41.5
   if r < 0.35 then pz := 'pct'; v := 10; slot := 1;
   elsif r < 0.50 then pz := 'pct'; v := 25; slot := 2;
   elsif r < 0.55 then pz := 'pct'; v := 50; slot := 3;
-  elsif r < 0.555 then pz := 'wallet'; v := 5000; slot := 4;
+  elsif r < 0.58 then pz := 'wallet'; v := 1000; slot := 5;
+  elsif r < 0.585 then pz := 'wallet'; v := 5000; slot := 4;
   else pz := 'none'; v := 0; slot := 0; end if;
   if pz = 'wallet' then
-    cap := coalesce(nullif(cfg->>'spinCap','')::bigint, 50000);
+    cap := coalesce(nullif(cfg->>'spinCap','')::bigint, 5000);
     perform pg_advisory_xact_lock(hashtext('spin_wallet'));
     select coalesce(sum(val),0) into given from public.spins where prize = 'wallet' and day = d;
     if given + v > cap then pz := 'pct'; v := 10; slot := 1; end if;
