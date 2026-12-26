@@ -1,10 +1,19 @@
 {
   "appId": "iq.ejari.app",
   "appName": "أجرلي",
-  "webDir": "../dist",
-  "ios": { "contentInset": "always", "scheme": "ejari" },
+  "webDir": "../dist-ios",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#F5F5F2"
+  },
   "plugins": {
-    "SplashScreen": { "launchShowDuration": 800, "backgroundColor": "#F5F5F2", "showSpinner": false },
-    "StatusBar": { "style": "DARK", "backgroundColor": "#F5B800" }
+    "SplashScreen": {
+      "launchShowDuration": 800,
+      "backgroundColor": "#F5F5F2",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "DEFAULT"
+    }
   }
 }

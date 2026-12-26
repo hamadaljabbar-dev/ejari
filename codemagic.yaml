@@ -14,7 +14,9 @@ workflows:
         bundle_identifier: iq.ejari.app
     scripts:
       - name: Build web
-        script: bash scripts/build.sh
+        script: |
+          python3 -m venv /tmp/venv && . /tmp/venv/bin/activate && pip install -q pillow
+          bash scripts/build_ios.sh
       - name: Install and sync Capacitor
         script: |
           cd mobile
@@ -25,10 +27,11 @@ workflows:
       - name: Build ipa
         script: |
           cd mobile/ios/App
+          sed -i '' -E "s/CURRENT_PROJECT_VERSION = [0-9]+;/CURRENT_PROJECT_VERSION = ${PROJECT_BUILD_NUMBER:-1};/" App.xcodeproj/project.pbxproj
           xcode-project build-ipa --workspace App.xcworkspace --scheme App
     artifacts:
       - mobile/ios/App/build/ios/ipa/*.ipa
     publishing:
       app_store_connect:
         auth: integration
-        submit_to_testflight: true
+        submit_to_testflight: false # the build still reaches App Store Connect; internal testers get it without review

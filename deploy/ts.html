@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>AJARLI</title><style>html,body{margin:0;background:transparent}</style></head>
+<body><div id="t"></div>
+<script>
+// Bot check for the App Store build: Turnstile needs an https page, the app runs on capacitor://localhost.
+// The token is handed only to that origin.
+var APP='capacitor://localhost',K=new URLSearchParams(location.search).get('k')||'';
+function send(o){parent.postMessage(o,APP)}
+function ready(){try{turnstile.render('#t',{sitekey:K,appearance:'interaction-only',callback:function(v){send({tok:v})},'before-interactive-callback':function(){send({ts:'show'})},'error-callback':function(){send({tok:''})},'timeout-callback':function(){send({tok:''})}})}catch(_){send({tok:''})}}
+</script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=ready" async defer onerror="send({tok:''})"></script>
+</body></html>

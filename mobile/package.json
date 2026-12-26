@@ -2,15 +2,16 @@
   "name": "ejari-mobile",
   "version": "1.0.0",
   "private": true,
-  "description": "Capacitor wrapper (iOS) for the Ejari web app. Build web first: bash ../scripts/build.sh",
+  "description": "Capacitor wrapper (iOS) for the Ejari web app. Build web first: bash ../scripts/build_ios.sh",
   "scripts": {
     "sync": "cap sync ios",
     "open": "cap open ios"
   },
   "dependencies": {
     "@capacitor/core": "^6.2.0",
+    "@capacitor/haptics": "^6.0.0",
     "@capacitor/ios": "^6.2.0",
-    "@capacitor/push-notifications": "^6.0.0",
+    "@capacitor/share": "^6.0.0",
     "@capacitor/splash-screen": "^6.0.0",
     "@capacitor/status-bar": "^6.0.0"
   },
