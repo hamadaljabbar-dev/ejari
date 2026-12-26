@@ -35,3 +35,38 @@ workflows:
       app_store_connect:
         auth: integration
         submit_to_testflight: false # the build still reaches App Store Connect; internal testers get it without review
+  # Compiles the app for the simulator: needs no Apple account or signing. Proves the iOS project builds.
+  ios-check:
+    name: Ejari iOS check (no signing)
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      node: 20
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Build web
+        script: |
+          python3 -m venv /tmp/venv && . /tmp/venv/bin/activate && pip install -q pillow
+          bash scripts/build_ios.sh
+      - name: Install and sync Capacitor
+        script: |
+          cd mobile
+          npm ci
+          npx cap sync ios
+      - name: Compile for the simulator
+        script: |
+          set -o pipefail
+          cd mobile/ios/App
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO | tee xcodebuild.log | tail -60
+      - name: Open the app in a simulator and take pictures
+        script: |
+          APP=mobile/ios/App/build/Build/Products/Release-iphonesimulator/App.app
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];l=[x for k in sorted(d) if 'iOS' in k for x in d[k] if 'iPhone' in x['name'] and 'Pro Max' in x['name']];print(l[-1]['udid'])")
+          xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP" && xcrun simctl launch "$UDID" iq.ejari.app
+          sleep 12 && xcrun simctl io "$UDID" screenshot sim-1.png
+          sleep 15 && xcrun simctl io "$UDID" screenshot sim-2.png
+    artifacts:
+      - mobile/ios/App/xcodebuild.log
+      - sim-*.png
