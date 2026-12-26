@@ -17,7 +17,7 @@ button.w{width:auto;padding:6px 10px;font-size:13px}
 .img{height:150px;border-radius:8px;background:linear-gradient(135deg,#2C2C2C,#121212);background-size:cover;background-position:center;display:flex;align-items:flex-end;padding:8px}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0}.chips button{white-space:nowrap}.lg{width:auto;margin-bottom:6px}.tag{background:#0008;border-radius:8px;padding:2px 8px;font-size:13px}.price{color:var(--g);font-weight:700}
 .ad{background:linear-gradient(90deg,#F5B800,#F5B800);color:#111111;text-align:center;font-weight:700}
-nav{position:fixed;bottom:0;inset-inline:0;display:flex;background:#141414;border-top:1px solid #2C2C2C;padding-bottom:env(safe-area-inset-bottom,0px)}
+nav{position:fixed;bottom:0;inset-inline:0;display:flex;background:#141414;border-top:1px solid #2C2C2C;padding-bottom:env(safe-area-inset-bottom,0px)}nav:empty{display:none}
 nav button{background:none;color:var(--m);border-radius:0;margin:0;font-size:13px}nav button.on{color:var(--g)}
 .m{color:var(--m);font-size:13px}video,.big{width:100%;border-radius:8px;margin-top:6px}
 table{width:100%;font-size:13px;border-collapse:collapse}td,th{padding:4px;border-bottom:1px solid #2C2C2C;text-align:start}
@@ -1043,7 +1043,7 @@ function dismissN(r){const me=S.me.phone,k=r.dataset.k,p=r.dataset.p,f=r.dataset
 const sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone,D=L('ejari_devs');if(!D[id]||(sa&&!D[id].i)){D[id]=Object.assign(D[id]||{t:Date.now()},{i:sa?1:0});Sv('ejari_devs',D)}
 addEventListener('appinstalled',()=>{const D=L('ejari_devs');(D[id]=D[id]||{t:Date.now()}).i=1;Sv('ejari_devs',D)});
 const hb=()=>{if(document.hidden)return;const H=L('ejari_hb'),n=Date.now();Object.keys(H).forEach(k=>{if(n-H[k].t>6e5)delete H[k]});H[id]={t:n,u:(typeof S!=='undefined'&&S.me&&!S.me.guest)?S.me.phone:''};Sv('ejari_hb',H)};hb();setInterval(hb,30000);document.addEventListener('visibilitychange',hb)}catch(_){}})();
-const VER='1.0.203',GOV=['كركوك'];let OBS=ADMINAPP||localStorage.getItem('ejari_ob')?0:1,TS=0,TL=[],TLR=0;
+const VER='1.0.204',GOV=['كركوك'];let OBS=ADMINAPP||localStorage.getItem('ejari_ob')?0:1,TS=0,TL=[],TLR=0;
 const LC={ar:['AR','Arabic'],ku:['KU','Kurdish'],tr:['TR','Turkish'],en:['EN','English']};let OBP=0;
 let OBN=0;
 function obIntro(){const C=[['area','ابحث بسهولة','اختار محافظتك ومنطقتك وشوف العقارات القريبة منك'],['req','تواصل مباشرة','انشر طلب سكن وخلّي المؤجرين يتواصلون وياك'],['pin','انشر وثبّت','انشر عقارك وثبّته بأعلى الواجهة ليشوفه الكل']],x=C[OBN]||C[0],last=OBN>=C.length-1;return `<div class="ob obs"><div class="obh"><h1>شنو تلكى بأجرلي</h1></div><div class="obp c-${x[0]}" key="${OBN}">${hxSc(x[0])}</div><div class="obt" key="t${OBN}"><h3>${x[1]}</h3><span>${x[2]}</span></div><div class="obd">${C.map((_,i)=>`<i class="${i===OBN?'on':''}" onclick="OBN=${i};draw()"></i>`).join('')}</div><div class="obf"><button onclick="obNext()">${last?'ابدأ':'التالي'}</button>${last?'':`<button class="s" type="button" onclick="OBN=0;obDone()">تخطي</button>`}</div></div>`}
@@ -1280,6 +1280,8 @@ function langSheet(){sheetOpen('اللغة',`<div class="lcs" style="margin:6px 
 // Play forbids taking money for in-app digital services outside Google Play billing, so that build sells nothing.
 // App Store build (Capacitor): pages come from capacitor://localhost, so links and site functions must name the real site.
 const NATIVE=(()=>{try{return /^(capacitor|ejari):/.test(location.protocol)||!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())}catch(_){return false}})(),SITE=NATIVE?'https://ejari.site':location.origin,API=NATIVE?SITE:'',capP=n=>NATIVE&&window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins[n]||null;
+// The launch screen stays until the first real page is drawn (the plugin drops hide() calls made before it is on screen, so ask a few times).
+if(NATIVE)(()=>{const sp=capP('SplashScreen');if(!sp)return;let n=0;const t=setInterval(()=>{let b=0;try{b=BOOT}catch(_){}if(b&&!document.hidden){try{Promise.resolve(sp.hide({fadeOutDuration:200})).catch(()=>{})}catch(_){}if(++n>5)clearInterval(t)}},150)})();
 if(NATIVE)(()=>{const sh=capP('Share');if(sh){const w=navigator.share&&navigator.share.bind(navigator);try{Object.defineProperty(navigator,'share',{configurable:true,value:o=>o&&o.files&&o.files.length&&w?w(o):sh.share({title:o.title,text:o.text,url:o.url})})}catch(_){}}
 document.addEventListener('click',ev=>{const a=ev.target&&ev.target.closest&&ev.target.closest('a[target="_blank"]');if(a&&a.protocol===location.protocol)a.href=SITE+a.pathname+a.search+a.hash},true)})();
 const STORE=(()=>{try{if(NATIVE)return true;if(/^android-app:\/\/iq\.ejari\.app/.test(document.referrer||'')||new URLSearchParams(location.search).get('src')==='play')localStorage.setItem('ejari_src','play');return localStorage.getItem('ejari_src')==='play'}catch(_){return false}})();if(STORE)document.documentElement.classList.add('lite');

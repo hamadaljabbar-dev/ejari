@@ -6,7 +6,7 @@ DIST=sys.argv[1]; PORT=sys.argv[2]; B=f'http://127.0.0.1:{PORT}/'
 D=os.path.dirname(os.path.abspath(__file__))
 MOCK=open(D+'/../tools/mock_supabase.js',encoding='utf-8').read()+'\n'+open(D+'/mock_ext.js',encoding='utf-8').read()
 UA='Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'
-CAP="window.__sh=[];window.__hp=0;window.Capacitor={isNativePlatform:()=>true,Plugins:{Share:{share:async o=>{__sh.push(o)}},Haptics:{impact:async()=>{__hp++}},PushNotifications:{addListener:(n,f)=>{(window.__pl=window.__pl||{})[n]=f},checkPermissions:async()=>({receive:window.__pp||'prompt'}),requestPermissions:async()=>({receive:window.__pp=window.__want||'granted'}),register:async()=>{__pl.registration({value:'ab'.repeat(32)})}}}};"
+CAP="window.__sh=[];window.__hp=0;window.Capacitor={isNativePlatform:()=>true,Plugins:{SplashScreen:{hide:async()=>{window.__sp=(window.__sp||0)+1;window.__spb=!!BOOT}},Share:{share:async o=>{__sh.push(o)}},Haptics:{impact:async()=>{__hp++}},PushNotifications:{addListener:(n,f)=>{(window.__pl=window.__pl||{})[n]=f},checkPermissions:async()=>({receive:window.__pp||'prompt'}),requestPermissions:async()=>({receive:window.__pp=window.__want||'granted'}),register:async()=>{__pl.registration({value:'ab'.repeat(32)})}}}};"
 R=[];ERR=[]
 def ck(n,ok,d=''):
     R.append(bool(ok));print(('PASS ' if ok else 'FAIL ')+n+(f' -- {d}' if d and not ok else ''),flush=True)
@@ -31,6 +31,8 @@ async def main():
             ck('الروابط والـAPI على ejari.site', await u.evaluate("SITE==='https://ejari.site'&&API===SITE"))
             ck('ماكو طلب تثبيت أو إضافة للشاشة الرئيسية', await u.evaluate("isSA()&&!canInst()&&!pushNeed()"))
             await u.wait_for_timeout(9500)
+            ck('شاشة البداية تختفي بعد ما يجهز التطبيق', await u.evaluate('__sp===6&&__spb===true'))
+            ck('الشريط السفلي الفارغ ما يبين', await u.evaluate("(()=>{const a=getComputedStyle($('nav')).display,h=$('nav').innerHTML;$('nav').innerHTML='';const b=getComputedStyle($('nav')).display;$('nav').innerHTML=h;return a==='flex'&&b==='none'})()"))
             ck('شاشة شرح التثبيت ما تطلع', not await u.evaluate("!!$('sht')"))
             r=await u.evaluate("(async()=>{S.me={phone:'07700000001',name:'x',uid:100001};S.users=[S.me];const b=document.createElement('div');b.innerHTML=invite();document.body.appendChild(b);await navigator.share({title:'t',text:'x',url:SITE});vib(5);return [__sh.length,__hp]})()")
             ck('المشاركة والاهتزاز أصليين', r==[1,1], r)
